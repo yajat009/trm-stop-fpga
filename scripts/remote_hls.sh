@@ -1,0 +1,22 @@
+#!/bin/sh
+# Ship the repo to the EECS server and run Vitis HLS there.
+#   scripts/remote_hls.sh <top> ["csim synth cosim"] [host]
+# Needs the `balboa` ssh alias (see README) and, off campus, the UCI VPN.
+# Copies back build/hls_<top>/sol1/syn/report into reports/<top>/.
+set -e
+TOP=${1:?usage: remote_hls.sh <top> [steps] [host]}
+STEPS=${2:-"csim synth"}
+HOST=${3:-balboa}
+REMOTE_DIR=trm-stop-fpga
+cd "$(dirname "$0")/.."
+
+python3 golden/gen_vectors.py build/vectors >/dev/null
+COPYFILE_DISABLE=1 tar --no-xattrs -cf - --exclude third_party --exclude .git --exclude 'build/hls_*' --exclude reports . |
+  ssh "$HOST" "mkdir -p $REMOTE_DIR && cd $REMOTE_DIR && tar xf -"
+
+ssh "$HOST" "cd $REMOTE_DIR && bash scripts/vitis_run.sh $TOP '$STEPS'" || rc=$?
+
+mkdir -p "reports/$TOP"
+ssh "$HOST" "cd $REMOTE_DIR/build && tar cf - hls_$TOP.log hls_$TOP/sol1/syn/report" | tar xf - -C "reports/$TOP" 2>/dev/null || true
+echo "reports copied to reports/$TOP"
+exit ${rc:-0}

@@ -1,0 +1,142 @@
+
+
+================================================================
+== Synthesis Summary Report of 'top_sudoku_check'
+================================================================
++ General Information: 
+    * Date:           Tue Nov 17 18:47:09 2026
+    * Version:        2023.1 (Build 3854077 on May  4 2023)
+    * Project:        hls_top_sudoku_check
+    * Solution:       sol1 (Vivado IP Flow Target)
+    * Product family: zynquplus
+    * Target device:  xck26-sfvc784-2LV-c
+    
+
++ Performance & Resource Estimates: 
+    
+    PS: '+' for module; 'o' for loop; '*' for dataflow
+    +---------------------------+------+------+---------+---------+----------+---------+------+----------+------+----+-----------+-----------+-----+
+    |          Modules          | Issue|      | Latency | Latency | Iteration|         | Trip |          |      |    |           |           |     |
+    |          & Loops          | Type | Slack| (cycles)|   (ns)  |  Latency | Interval| Count| Pipelined| BRAM | DSP|     FF    |    LUT    | URAM|
+    +---------------------------+------+------+---------+---------+----------+---------+------+----------+------+----+-----------+-----------+-----+
+    |+ top_sudoku_check         |     -|  0.20|       90|  450.000|         -|       91|     -|        no|     -|   -|  561 (~0%)|  2452 (2%)|    -|
+    | + sudoku_check            |     -|  0.20|       89|  445.000|         -|       89|     -|        no|     -|   -|  558 (~0%)|  2438 (2%)|    -|
+    |  o cells_VITIS_LOOP_19_1  |     -|  3.65|       87|  435.000|         8|        1|    81|       yes|     -|   -|          -|          -|    -|
+    +---------------------------+------+------+---------+---------+----------+---------+------+----------+------+----+-----------+-----------+-----+
+
+
+================================================================
+== HW Interfaces
+================================================================
+* AP_MEMORY
++----------------+-----------+----------+
+| Port           | Direction | Bitwidth |
++----------------+-----------+----------+
+| clues_address0 | out       | 7        |
+| clues_q0       | in        | 4        |
+| grid_address0  | out       | 7        |
+| grid_q0        | in        | 4        |
++----------------+-----------+----------+
+
+* Other Ports
++-----------+-----------+----------+
+| Port      | Direction | Bitwidth |
++-----------+-----------+----------+
+| ap_return | out       | 1        |
++-----------+-----------+----------+
+
+* TOP LEVEL CONTROL
++-----------+------------+-----------------------------------+
+| Interface | Type       | Ports                             |
++-----------+------------+-----------------------------------+
+| ap_clk    | clock      | ap_clk                            |
+| ap_rst    | reset      | ap_rst                            |
+| ap_ctrl   | ap_ctrl_hs | ap_done ap_idle ap_ready ap_start |
++-----------+------------+-----------------------------------+
+
+
+================================================================
+== SW I/O Information
+================================================================
+* Top Function Arguments
++----------+-----------+--------------------+
+| Argument | Direction | Datatype           |
++----------+-----------+--------------------+
+| grid     | in        | ap_uint<4> const * |
+| clues    | in        | ap_uint<4> const * |
+| return   | out       | bool               |
++----------+-----------+--------------------+
+
+* SW-to-HW Mapping
++----------+----------------+---------+----------+
+| Argument | HW Interface   | HW Type | HW Usage |
++----------+----------------+---------+----------+
+| grid     | grid_address0  | port    | offset   |
+| grid     | grid_ce0       | port    |          |
+| grid     | grid_q0        | port    |          |
+| clues    | clues_address0 | port    | offset   |
+| clues    | clues_ce0      | port    |          |
+| clues    | clues_q0       | port    |          |
+| return   | ap_return      | port    |          |
++----------+----------------+---------+----------+
+
+
+================================================================
+== Bind Op Report
+================================================================
++-------------------------+-----+--------+------------+-----+--------+---------+
+| Name                    | DSP | Pragma | Variable   | Op  | Impl   | Latency |
++-------------------------+-----+--------+------------+-----+--------+---------+
+| + top_sudoku_check      | 0   |        |            |     |        |         |
+|  + sudoku_check         | 0   |        |            |     |        |         |
+|    add_ln18_fu_410_p2   | -   |        | add_ln18   | add | fabric | 0       |
+|    add_ln18_1_fu_436_p2 | -   |        | add_ln18_1 | add | fabric | 0       |
+|    add_ln21_1_fu_490_p2 | -   |        | add_ln21_1 | add | fabric | 0       |
+|    add_ln21_fu_500_p2   | -   |        | add_ln21   | add | fabric | 0       |
+|    mul_4ns_6ns_9_1_1_U2 | -   |        | mul        | mul | auto   | 0       |
+|    add_ln27_fu_711_p2   | -   |        | add_ln27   | add | fabric | 0       |
+|    sub_ln27_fu_725_p2   | -   |        | sub_ln27   | sub | fabric | 0       |
+|    add_ln19_fu_456_p2   | -   |        | add_ln19   | add | fabric | 0       |
++-------------------------+-----+--------+------------+-----+--------+---------+
+
+
+================================================================
+== Bind Storage Report
+================================================================
+  No bind storage info in design
+
+================================================================
+== Pragma Report
+================================================================
+* Valid Pragma Syntax
++-----------------+----------------------------------------------------+----------------------------------------------+
+| Type            | Options                                            | Location                                     |
++-----------------+----------------------------------------------------+----------------------------------------------+
+| pipeline        | II = 1                                             | ../hls/src/matvec.h:15 in matvec             |
+| unroll          |                                                    | ../hls/src/matvec.h:19 in matvec             |
+| inline          |                                                    | ../hls/src/requant.h:8 in sat                |
+| inline          |                                                    | ../hls/src/requant.h:16 in rshift_round      |
+| inline          |                                                    | ../hls/src/requant.h:22 in requant           |
+| pipeline        | II = 1                                             | ../hls/src/rmsnorm.h:15 in rmsnorm           |
+| unroll          |                                                    | ../hls/src/rmsnorm.h:28 in rmsnorm           |
+| pipeline        | II = 1                                             | ../hls/src/rmsnorm.h:37 in rmsnorm           |
+| inline          |                                                    | ../hls/src/stop_unit.h:19 in stop_decide     |
+| pipeline        | II = 1                                             | ../hls/src/stop_unit.h:41 in halt_logit      |
+| array_partition | variable = row complete                            | ../hls/src/sudoku_check.h:8 in sudoku_check  |
+| array_partition | variable = col complete                            | ../hls/src/sudoku_check.h:9 in sudoku_check  |
+| array_partition | variable = box complete                            | ../hls/src/sudoku_check.h:10 in sudoku_check |
+| unroll          |                                                    | ../hls/src/sudoku_check.h:13 in sudoku_check |
+| pipeline        | II = 1                                             | ../hls/src/sudoku_check.h:20 in sudoku_check |
+| unroll          |                                                    | ../hls/src/sudoku_check.h:35 in sudoku_check |
+| array_partition | variable = h type = cyclic factor = PE             | ../hls/src/swiglu.h:19 in swiglu             |
+| pipeline        | II = 1                                             | ../hls/src/swiglu.h:24 in swiglu             |
+| pipeline        | II = 1                                             | ../hls/src/swiglu.h:33 in swiglu             |
+| array_partition | variable = W type = cyclic factor = MV_PE dim = 2  | ../hls/src/units_top.cpp:16 in top_matvec    |
+| array_partition | variable = x type = cyclic factor = MV_PE          | ../hls/src/units_top.cpp:17 in top_matvec    |
+| array_partition | variable = x type = cyclic factor = MV_PE          | ../hls/src/units_top.cpp:28 in top_swiglu    |
+| array_partition | variable = Wg type = cyclic factor = MV_PE dim = 2 | ../hls/src/units_top.cpp:29 in top_swiglu    |
+| array_partition | variable = Wu type = cyclic factor = MV_PE dim = 2 | ../hls/src/units_top.cpp:30 in top_swiglu    |
+| array_partition | variable = Wd type = cyclic factor = MV_PE dim = 2 | ../hls/src/units_top.cpp:31 in top_swiglu    |
++-----------------+----------------------------------------------------+----------------------------------------------+
+
+
