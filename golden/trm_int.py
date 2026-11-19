@@ -64,30 +64,65 @@ def rsqrt_lut() -> list[int]:
 _RSQRT = rsqrt_lut()
 
 
-def rmsnorm(x: np.ndarray, g: np.ndarray, gshift: int) -> np.ndarray:
-    """x: [D] int16 (D a power of two), g: [D] int16 per-channel gain.
+RMS_G_BITS = 24          # gain is a signed 24-bit scalar
 
-    out[j] = sat16(round(x[j] * LUT[idx] * g[j] / 2^(15 + gshift + k/2 - log2(D)/2)))
-    where ss = sum(x^2), k = floor(log2(ss)) rounded down to even, and idx
-    selects ss / 2^k (in [1, 4)) with 10-bit resolution. Using the full sum
-    (not sum >> log2 D) keeps precision for small inputs; log2(D) must be even.
-    Real meaning: out = x / rms(x) * (g / 2^gshift).
+
+def rmsnorm(x: np.ndarray, g: int, gshift: int) -> np.ndarray:
+    """RMSNorm of one vector x: [N] int16 (any N), scalar gain g.
+
+    ss = sum(x^2); k = floor(log2 ss) rounded down to even; m = ss scaled
+    into [256, 1024); r = RSQRT_LUT[m - 256] ~ 2^15 * 2^(k/2) / sqrt(ss).
+    out[j] = sat16((x[j] * r * g + rnd) >> (15 + gshift + k/2)).
+    Real meaning: g = sqrt(N) / s_out * 2^gshift, so out = x / rms(x) / s_out.
+    No epsilon; ss == 0 gives zeros.
     """
-    D = x.shape[0]
-    logd = D.bit_length() - 1
-    assert 1 << logd == D and logd % 2 == 0
-    mean = int(np.sum(x.astype(np.int64) ** 2))  # sum of squares
-    if mean == 0:
-        return np.zeros(D, dtype=np.int64)
-    e = mean.bit_length() - 1
+    return rmsnorm_v(np.asarray(x, dtype=np.int64)[None, :], g, gshift)[0]
+
+
+def rmsnorm_v(X: np.ndarray, g: int, gshift: int) -> np.ndarray:
+    """Vectorized rmsnorm over the last axis of int X. Bit-identical to rmsnorm."""
+    X = np.asarray(X, dtype=np.int64)
+    ss = np.sum(X * X, axis=-1)
+    assert np.all(ss < 2**53)
+    out = np.zeros_like(X)
+    nz = ss > 0
+    if not np.any(nz):
+        return out
+    _, ex = np.frexp(ss[nz].astype(np.float64))       # exact: ss < 2^53
+    e = ex.astype(np.int64) - 1
     k = e & ~1
-    m = (mean >> (k - 8)) if k >= 8 else (mean << (8 - k))
+    m = np.where(k >= 8, ss[nz] >> np.maximum(k - 8, 0), ss[nz] << np.maximum(8 - k, 0))
     idx = m - 256
-    assert 0 <= idx < RSQRT_ENTRIES
-    r = _RSQRT[idx]
-    sh = RSQRT_FRAC + gshift + (k >> 1) - (logd >> 1)
-    return np.array([sat(rshift_round(int(x[j]) * r * int(g[j]), sh), 16)
-                     for j in range(D)], dtype=np.int64)
+    assert np.all((idx >= 0) & (idx < RSQRT_ENTRIES))
+    r = np.asarray(_RSQRT, dtype=np.int64)[idx]
+    sh = RSQRT_FRAC + gshift + (k >> 1)
+    p = X[nz] * (r * int(g))[:, None]
+    assert np.all(np.abs(p) < 2**62)
+    v = (p + (np.int64(1) << (sh - 1))[:, None]) >> sh[:, None]
+    out[nz] = np.clip(v, -32768, 32767)
+    return out
+
+
+def requant_v(acc, m, s: int, bits: int) -> np.ndarray:
+    """Vectorized requant; m may be a scalar or broadcast array (per channel)."""
+    acc = np.asarray(acc, dtype=np.int64)
+    m = np.asarray(m, dtype=np.int64)
+    p = acc * m
+    assert np.all(np.abs(p) < 2**62)
+    v = (p + (np.int64(1) << (s - 1))) >> s
+    hi = (1 << (bits - 1)) - 1
+    return np.clip(v, -hi - 1, hi)
+
+
+def rshift_round_v(v, s: int) -> np.ndarray:
+    """Round-half-up arithmetic shift; s == 0 is the identity."""
+    v = np.asarray(v, dtype=np.int64)
+    return v if s == 0 else (v + (np.int64(1) << (s - 1))) >> s
+
+
+def sat_v(v, bits: int) -> np.ndarray:
+    hi = (1 << (bits - 1)) - 1
+    return np.clip(np.asarray(v, dtype=np.int64), -hi - 1, hi)
 
 
 # ---------------------------------------------------------------------------
@@ -105,19 +140,23 @@ def silu_lut(s_in: float, s_out: float) -> list[int]:
 
 
 def swiglu(x, Wg, Wu, Wd, lut, q):
-    """x int8 [IN]; Wg, Wu int8 [HID, IN]; Wd int8 [IN, HID].
+    """x int8 [IN]; Wg, Wu int8 [HID, IN]; Wd int8 [OUT, HID].
 
-    q: dict with mg, sg, mu, su, mh, sh, md, sd (multipliers and shifts).
-    gate/up -> int8, h = requant8(silu_lut[gate] * up), out = requant16(Wd h).
+    q: mg[HID], mu[HID] and md[OUT] per-channel multipliers (or scalars),
+    mh scalar, and shifts sg, su, sh, sd.
+      gate = requant8(Wg x, mg, sg)   up = requant8(Wu x, mu, su)
+      h    = requant8(LUT[gate + 128] * up, mh, sh)
+      out  = requant16(Wd h, md, sd)
+    Accepts a batch: x may be [B, IN].
     """
-    gate = matvec(Wg, x)
-    up = matvec(Wu, x)
-    gq = [requant(a, q["mg"], q["sg"], 8) for a in gate]
-    uq = [requant(a, q["mu"], q["su"], 8) for a in up]
-    h = np.array([requant(lut[g + 128] * u, q["mh"], q["sh"], 8)
-                  for g, u in zip(gq, uq)], dtype=np.int64)
-    down = matvec(Wd, h)
-    return np.array([requant(a, q["md"], q["sd"], 16) for a in down], dtype=np.int64)
+    x = np.asarray(x, dtype=np.int64)
+    gate = requant_v(x @ np.asarray(Wg, np.int64).T, q["mg"], q["sg"], 8)
+    up = requant_v(x @ np.asarray(Wu, np.int64).T, q["mu"], q["su"], 8)
+    s = np.asarray(lut, dtype=np.int64)[gate + 128] * up
+    h = requant_v(s, q["mh"], q["sh"], 8)
+    down = h @ np.asarray(Wd, np.int64).T
+    assert np.all(np.abs(down) < 2**31)
+    return requant_v(down, q["md"], q["sd"], 16)
 
 
 # ---------------------------------------------------------------------------
@@ -164,7 +203,7 @@ N_SUP = 16
 
 
 def stop_decide(cfg: dict, rnd: int, q_halt: int, same_as_prev: bool,
-                check_ok: bool, stable_cnt: int) -> tuple[bool, int]:
+                check_ok: bool, stable_cnt: int, n_sup: int = N_SUP) -> tuple[bool, int]:
     """One stop-unit step after round `rnd` (1-based). Returns (stop, new_cnt)."""
     cnt = min(stable_cnt + 1, 31) if same_as_prev else 0
     rule = cfg["rule"]
@@ -178,4 +217,4 @@ def stop_decide(cfg: dict, rnd: int, q_halt: int, same_as_prev: bool,
         stop = check_ok
     else:
         stop = False
-    return (stop or rnd >= N_SUP), cnt
+    return (stop or rnd >= n_sup), cnt

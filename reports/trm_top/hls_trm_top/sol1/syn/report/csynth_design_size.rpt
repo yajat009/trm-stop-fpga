@@ -1,0 +1,120 @@
+================================================================
+== Design Size Report
+================================================================
+
+* Instructions per Function for each Compilation Phase
++---------------------------------+-------------------+-------------------+-------------------+----------------------+------------------+
+| Function                        | Location          | Compile/Link      | Unroll/Inline     | Performance/Pipeline | Optimizations    |
++---------------------------------+-------------------+-------------------+-------------------+----------------------+------------------+
+| + trm_top                       | trm_model.cpp:270 | 25,367            | 22,214            | 24,016               | 22,873           |
+|  + trm_load                     | trm_model.cpp:70  |  2,482            |    972            |    702               |    785           |
+|   + ld<ap_int<16>, 11, 256>     | trm_model.cpp:57  |     87            |     33            |                      |                  |
+|      next                       | trm_model.cpp:45  |     11            |      8            |                      |                  |
+|   + ld<ap_int<16>, 16, 256>     | trm_model.cpp:57  |     87            |     33            |                      |                  |
+|      next                       | trm_model.cpp:45  |     11            |      8            |                      |                  |
+|   + ld<ap_int<16>, 256>         | trm_model.cpp:49  |    152 (2 calls)  |     54 (2 calls)  |                      |                  |
+|      next                       | trm_model.cpp:45  |     22 (2 calls)  |     16 (2 calls)  |                      |                  |
+|   + ld<ap_int<8>, 11, 256>      | trm_model.cpp:57  |     87            |     33            |                      |                  |
+|      next                       | trm_model.cpp:45  |     11            |      8            |                      |                  |
+|   + ld<ap_int<8>, 256>          | trm_model.cpp:49  |    228 (3 calls)  |     81 (3 calls)  |                      |                  |
+|      next                       | trm_model.cpp:45  |     33 (3 calls)  |     24 (3 calls)  |                      |                  |
+|     next                        | trm_model.cpp:45  |     66 (6 calls)  |     48 (6 calls)  |                      |                  |
+|   + ld<ap_int<8>, 512, 128>     | trm_model.cpp:57  |    174 (2 calls)  |     66 (2 calls)  |                      |                  |
+|      next                       | trm_model.cpp:45  |     22 (2 calls)  |     16 (2 calls)  |                      |                  |
+|   + ld<ap_int<8>, 97, 512>      | trm_model.cpp:57  |     87            |     33            |                      |                  |
+|      next                       | trm_model.cpp:45  |     11            |      8            |                      |                  |
+|   + ld<ap_int<32>, 512>         | trm_model.cpp:49  |     62 (2 calls)  |     52 (2 calls)  |                      |                  |
+|      next                       | trm_model.cpp:45  |     22 (2 calls)  |     16 (2 calls)  |                      |                  |
+|   + ld<ap_int<32>, 97>          | trm_model.cpp:49  |     31            |     26            |                      |                  |
+|      next                       | trm_model.cpp:45  |     11            |      8            |                      |                  |
+|   + ld_q                        | trm_model.cpp:65  |    766 (2 calls)  |    206 (2 calls)  |     60 (2 calls)     |     64 (2 calls) |
+|      next                       | trm_model.cpp:45  |    176 (16 calls) |    128 (16 calls) |                      |                  |
+|   + ld<ap_int<8>, 768, 256>     | trm_model.cpp:57  |    174 (2 calls)  |     66 (2 calls)  |                      |                  |
+|      next                       | trm_model.cpp:45  |     22 (2 calls)  |     16 (2 calls)  |                      |                  |
+|   + ld<ap_int<8>, 256, 768>     | trm_model.cpp:57  |     87            |     33            |                      |                  |
+|      next                       | trm_model.cpp:45  |     11            |      8            |                      |                  |
+|   + ld<ap_int<32>, 768>         | trm_model.cpp:49  |     62 (2 calls)  |     52 (2 calls)  |                      |                  |
+|      next                       | trm_model.cpp:45  |     22 (2 calls)  |     16 (2 calls)  |                      |                  |
+|   + ld<ap_int<32>, 256>         | trm_model.cpp:49  |     31            |     26            |                      |                  |
+|      next                       | trm_model.cpp:45  |     11            |      8            |                      |                  |
+|    init_state                   | trm_model.cpp:177 |    158            |     69            |                      |                  |
+|  + run_round                    | trm_model.cpp:196 | 18,466 (2 calls)  | 18,934 (2 calls)  | 20,486 (2 calls)     | 19,284 (2 calls) |
+|     sat<16>                     | requant.h:7       |     58 (2 calls)  |                   |                      |                  |
+|   + net                         | trm_model.cpp:163 | 18,224 (4 calls)  | 18,796 (4 calls)  |                      |                  |
+|      sat<16>                    | requant.h:7       |    116 (4 calls)  |                   |                      |                  |
+|    + tok_mix                    | trm_model.cpp:110 |  9,040 (4 calls)  |  9,344 (4 calls)  |                      |                  |
+|     + requant<8>                | requant.h:21      |    248 (4 calls)  |                   |                      |                  |
+|        rshift_round             | requant.h:15      |     28 (4 calls)  |                   |                      |                  |
+|        sat<8>                   | requant.h:7       |    116 (4 calls)  |                   |                      |                  |
+|     + swiglu<128, 97, 512, 32>  | swiglu.h:20       |  6,476 (4 calls)  |  7,164 (4 calls)  |                      |                  |
+|        matvec<128, 512, 32>     | matvec.h:8        |  2,744 (8 calls)  |  4,304 (8 calls)  |                      |                  |
+|      + requant<8>               | requant.h:21      |    744 (12 calls) |                   |                      |                  |
+|         rshift_round            | requant.h:15      |     84 (12 calls) |                   |                      |                  |
+|         sat<8>                  | requant.h:7       |    348 (12 calls) |                   |                      |                  |
+|        matvec<512, 97, 32>      | matvec.h:8        |  1,372 (4 calls)  |  2,152 (4 calls)  |                      |                  |
+|      + requant<16>              | requant.h:21      |    248 (4 calls)  |                   |                      |                  |
+|         rshift_round            | requant.h:15      |     28 (4 calls)  |                   |                      |                  |
+|         sat<16>                 | requant.h:7       |    116 (4 calls)  |                   |                      |                  |
+|     + res_shift                 | trm_model.cpp:104 |    300 (4 calls)  |                   |                      |                  |
+|        rshift_round             | requant.h:15      |     28 (4 calls)  |                   |                      |                  |
+|       sat<16>                   | requant.h:7       |    116 (4 calls)  |                   |                      |                  |
+|     + rmsnorm<97>               | rmsnorm.h:11      |    740 (4 calls)  |  1,516 (4 calls)  |                      |                  |
+|        rshift_round             | requant.h:15      |     28 (4 calls)  |                   |                      |                  |
+|        sat<16>                  | requant.h:7       |    116 (4 calls)  |                   |                      |                  |
+|    + ch_mix                     | trm_model.cpp:139 |  8,808 (4 calls)  |  9,260 (4 calls)  |                      |                  |
+|     + requant<8>                | requant.h:21      |    248 (4 calls)  |                   |                      |                  |
+|        rshift_round             | requant.h:15      |     28 (4 calls)  |                   |                      |                  |
+|        sat<8>                   | requant.h:7       |    116 (4 calls)  |                   |                      |                  |
+|     + swiglu<256, 256, 768, 32> | swiglu.h:20       |  6,476 (4 calls)  |  7,164 (4 calls)  |                      |                  |
+|        matvec<256, 768, 32>     | matvec.h:8        |  2,744 (8 calls)  |  4,304 (8 calls)  |                      |                  |
+|      + requant<8>               | requant.h:21      |    744 (12 calls) |                   |                      |                  |
+|         rshift_round            | requant.h:15      |     84 (12 calls) |                   |                      |                  |
+|         sat<8>                  | requant.h:7       |    348 (12 calls) |                   |                      |                  |
+|        matvec<768, 256, 32>     | matvec.h:8        |  1,372 (4 calls)  |  2,152 (4 calls)  |                      |                  |
+|      + requant<16>              | requant.h:21      |    248 (4 calls)  |                   |                      |                  |
+|         rshift_round            | requant.h:15      |     28 (4 calls)  |                   |                      |                  |
+|         sat<16>                 | requant.h:7       |    116 (4 calls)  |                   |                      |                  |
+|     + res_shift                 | trm_model.cpp:104 |    300 (4 calls)  |                   |                      |                  |
+|        rshift_round             | requant.h:15      |     28 (4 calls)  |                   |                      |                  |
+|       sat<16>                   | requant.h:7       |    116 (4 calls)  |                   |                      |                  |
+|     + rmsnorm<256>              | rmsnorm.h:11      |    740 (4 calls)  |  1,516 (4 calls)  |                      |                  |
+|        rshift_round             | requant.h:15      |     28 (4 calls)  |                   |                      |                  |
+|        sat<16>                  | requant.h:7       |    116 (4 calls)  |                   |                      |                  |
+|   + tok_mix                     | trm_model.cpp:110 |                   |                   | 10,172 (4 calls)     |  9,544 (4 calls) |
+|      matvec<128, 512, 32>       | matvec.h:8        |                   |                   |  3,760 (8 calls)     |  3,792 (8 calls) |
+|      matvec<512, 97, 32>        | matvec.h:8        |                   |                   |  1,880 (4 calls)     |  1,896 (4 calls) |
+|      rmsnorm<97>                | rmsnorm.h:11      |                   |                   |  1,024 (4 calls)     |  1,080 (4 calls) |
+|   + ch_mix                      | trm_model.cpp:139 |                   |                   | 10,108 (4 calls)     |  9,476 (4 calls) |
+|      matvec<256, 768, 32>       | matvec.h:8        |                   |                   |  3,760 (8 calls)     |  3,792 (8 calls) |
+|      matvec<768, 256, 32>       | matvec.h:8        |                   |                   |  1,880 (4 calls)     |  1,896 (4 calls) |
+|      rmsnorm<256>               | rmsnorm.h:11      |                   |                   |  1,024 (4 calls)     |  1,080 (4 calls) |
+|  + finish_round                 | trm_model.cpp:243 |  4,208 (2 calls)  |  2,188 (2 calls)  |  2,658 (2 calls)     |  2,618 (2 calls) |
+|   + heads                       | trm_model.cpp:216 |  1,498 (2 calls)  |  1,350 (2 calls)  |                      |                  |
+|    + requant<8>                 | requant.h:21      |    124 (2 calls)  |                   |                      |                  |
+|       rshift_round              | requant.h:15      |     14 (2 calls)  |                   |                      |                  |
+|       sat<8>                    | requant.h:7       |     58 (2 calls)  |                   |                      |                  |
+|      halt_logit<256>            | stop_unit.h:38    |    238 (2 calls)  |     52 (2 calls)  |                      |                  |
+|      matvec<256, 11, 32>        | matvec.h:8        |    686 (2 calls)  |  1,076 (2 calls)  |                      |                  |
+|     sudoku_check                | sudoku_check.h:6  |  1,630 (2 calls)  |    624 (2 calls)  |    564 (2 calls)     |    590 (2 calls) |
+|     stop_decide                 | stop_unit.h:18    |    548 (2 calls)  |                   |                      |                  |
+|     matvec<256, 11, 32>         | matvec.h:8        |                   |                   |  1,000 (2 calls)     |  1,008 (2 calls) |
++---------------------------------+-------------------+-------------------+-------------------+----------------------+------------------+
+
+* Description of Compilation Phases
++----------------------+------------------------------------------------------------+
+| Compilation Phase    | Description                                                |
++----------------------+------------------------------------------------------------+
+| Compile/Link         | All functions are compiled and linked into a single design |
+| Unroll/Inline        | After user unroll and inline pragmas are applied           |
+| Performance/Pipeline | After performance and pipeline pragmas are applied         |
+| Optimizations        | After high level synthesis optimizations                   |
++----------------------+------------------------------------------------------------+
+
+* Design Size Message Settings
++---------------------------------------------+--------+------------------------------------------------------------------+
+| Message Setting                             | Value  | Description                                                      |
++---------------------------------------------+--------+------------------------------------------------------------------+
+| config_compile -design_size_maximum_warning | 100000 | Show a warning when total design instructions exceeds this value |
++---------------------------------------------+--------+------------------------------------------------------------------+
+
+

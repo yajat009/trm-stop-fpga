@@ -1,0 +1,166 @@
+
+
+================================================================
+== Synthesis Summary Report of 'top_rmsnorm_tok'
+================================================================
++ General Information: 
+    * Date:           Wed Nov 18 17:55:03 2026
+    * Version:        2023.1 (Build 3854077 on May  4 2023)
+    * Project:        hls_top_rmsnorm_tok
+    * Solution:       sol1 (Vivado IP Flow Target)
+    * Product family: zynquplus
+    * Target device:  xck26-sfvc784-2LV-c
+    
+
++ Performance & Resource Estimates: 
+    
+    PS: '+' for module; 'o' for loop; '*' for dataflow
+    +-------------------------------+------+------+---------+-----------+----------+---------+------+----------+---------+---------+-----------+-----------+-----+
+    |            Modules            | Issue|      | Latency |  Latency  | Iteration|         | Trip |          |         |         |           |           |     |
+    |            & Loops            | Type | Slack| (cycles)|    (ns)   |  Latency | Interval| Count| Pipelined|  BRAM   |   DSP   |     FF    |    LUT    | URAM|
+    +-------------------------------+------+------+---------+-----------+----------+---------+------+----------+---------+---------+-----------+-----------+-----+
+    |+ top_rmsnorm_tok              |     -|  0.01|      210|  1.050e+03|         -|      211|     -|        no|  1 (~0%)|  4 (~0%)|  667 (~0%)|  1762 (1%)|    -|
+    | + rmsnorm_97_s                |     -|  0.01|      209|  1.045e+03|         -|      209|     -|        no|  1 (~0%)|  4 (~0%)|  664 (~0%)|  1748 (1%)|    -|
+    |  + rmsnorm_97_Pipeline_sq     |     -|  1.42|      102|    510.000|         -|      102|     -|        no|        -|  1 (~0%)|  119 (~0%)|  116 (~0%)|    -|
+    |   o sq                        |     -|  3.65|      100|    500.000|         5|        1|    97|       yes|        -|        -|          -|          -|    -|
+    |  + rmsnorm_97_Pipeline_zero   |     -|  1.64|       99|    495.000|         -|       99|     -|        no|        -|        -|    9 (~0%)|   55 (~0%)|    -|
+    |   o zero                      |     -|  3.65|       97|    485.000|         1|        1|    97|       yes|        -|        -|          -|          -|    -|
+    |  + rmsnorm_97_Pipeline_scale  |     -|  0.01|      102|    510.000|         -|      102|     -|        no|        -|  3 (~0%)|  362 (~0%)|  504 (~0%)|    -|
+    |   o scale                     |     -|  3.65|      100|    500.000|         5|        1|    97|       yes|        -|        -|          -|          -|    -|
+    +-------------------------------+------+------+---------+-----------+----------+---------+------+----------+---------+---------+-----------+-----------+-----+
+
+
+================================================================
+== HW Interfaces
+================================================================
+* AP_MEMORY
++----------------+-----------+----------+
+| Port           | Direction | Bitwidth |
++----------------+-----------+----------+
+| out_r_address0 | out       | 7        |
+| out_r_d0       | out       | 16       |
+| x_address0     | out       | 7        |
+| x_q0           | in        | 16       |
++----------------+-----------+----------+
+
+* Other Ports
++--------+---------+-----------+----------+
+| Port   | Mode    | Direction | Bitwidth |
++--------+---------+-----------+----------+
+| g      | ap_none | in        | 24       |
+| gshift | ap_none | in        | 6        |
++--------+---------+-----------+----------+
+
+* TOP LEVEL CONTROL
++-----------+------------+-----------------------------------+
+| Interface | Type       | Ports                             |
++-----------+------------+-----------------------------------+
+| ap_clk    | clock      | ap_clk                            |
+| ap_rst    | reset      | ap_rst                            |
+| ap_ctrl   | ap_ctrl_hs | ap_done ap_idle ap_ready ap_start |
++-----------+------------+-----------------------------------+
+
+
+================================================================
+== SW I/O Information
+================================================================
+* Top Function Arguments
++----------+-----------+--------------------+
+| Argument | Direction | Datatype           |
++----------+-----------+--------------------+
+| x        | in        | ap_int<16> const * |
+| g        | in        | ap_int<24>         |
+| gshift   | in        | ap_uint<6>         |
+| out      | out       | ap_int<16>*        |
++----------+-----------+--------------------+
+
+* SW-to-HW Mapping
++----------+----------------+---------+----------+
+| Argument | HW Interface   | HW Type | HW Usage |
++----------+----------------+---------+----------+
+| x        | x_address0     | port    | offset   |
+| x        | x_ce0          | port    |          |
+| x        | x_q0           | port    |          |
+| g        | g              | port    |          |
+| gshift   | gshift         | port    |          |
+| out      | out_r_address0 | port    | offset   |
+| out      | out_r_ce0      | port    |          |
+| out      | out_r_we0      | port    |          |
+| out      | out_r_d0       | port    |          |
++----------+----------------+---------+----------+
+
+
+================================================================
+== Bind Op Report
+================================================================
++--------------------------------------+-----+--------+------------+-----+--------+---------+
+| Name                                 | DSP | Pragma | Variable   | Op  | Impl   | Latency |
++--------------------------------------+-----+--------+------------+-----+--------+---------+
+| + top_rmsnorm_tok                    | 4   |        |            |     |        |         |
+|  + rmsnorm_97_s                      | 4   |        |            |     |        |         |
+|    add_ln34_fu_774_p2                | -   |        | add_ln34   | add | fabric | 0       |
+|    sub_ln34_fu_780_p2                | -   |        | sub_ln34   | sub | fabric | 0       |
+|    add_ln35_fu_845_p2                | -   |        | add_ln35   | add | fabric | 0       |
+|    sub_i_fu_856_p2                   | -   |        | sub_i      | add | fabric | 0       |
+|   + rmsnorm_97_Pipeline_sq           | 1   |        |            |     |        |         |
+|     add_ln14_fu_85_p2                | -   |        | add_ln14   | add | fabric | 0       |
+|     mac_muladd_16s_16s_38s_38_4_1_U1 | 1   |        | mul_ln17   | mul | dsp48  | 3       |
+|     mac_muladd_16s_16s_38s_38_4_1_U1 | 1   |        | ss_1       | add | dsp48  | 3       |
+|   + rmsnorm_97_Pipeline_zero         | 0   |        |            |     |        |         |
+|     add_ln21_fu_66_p2                | -   |        | add_ln21   | add | fabric | 0       |
+|   + rmsnorm_97_Pipeline_scale        | 3   |        |            |     |        |         |
+|     add_ln38_fu_148_p2               | -   |        | add_ln38   | add | fabric | 0       |
+|     mul_16s_15ns_31_1_1_U6           | 1   |        | mul_ln40   | mul | auto   | 0       |
+|     mul_31s_24s_54_1_1_U5            | 2   |        | mul_ln40_1 | mul | auto   | 0       |
+|     add_ln17_fu_180_p2               | -   |        | add_ln17   | add | fabric | 0       |
++--------------------------------------+-----+--------+------------+-----+--------+---------+
+
+
+================================================================
+== Bind Storage Report
+================================================================
++--------------------+------+------+--------+---------------+---------+------+---------+
+| Name               | BRAM | URAM | Pragma | Variable      | Storage | Impl | Latency |
++--------------------+------+------+--------+---------------+---------+------+---------+
+| + top_rmsnorm_tok  | 1    | 0    |        |               |         |      |         |
+|  + rmsnorm_97_s    | 1    | 0    |        |               |         |      |         |
+|    trm_RSQRT_LUT_U | 1    | -    |        | trm_RSQRT_LUT | rom_1p  | auto | 1       |
++--------------------+------+------+--------+---------------+---------+------+---------+
+
+
+================================================================
+== Pragma Report
+================================================================
+* Valid Pragma Syntax
++-----------------+----------------------------------------------------+----------------------------------------------+
+| Type            | Options                                            | Location                                     |
++-----------------+----------------------------------------------------+----------------------------------------------+
+| pipeline        | II = 1                                             | ../hls/src/matvec.h:16 in matvec             |
+| unroll          |                                                    | ../hls/src/matvec.h:22 in matvec             |
+| inline          |                                                    | ../hls/src/requant.h:8 in sat                |
+| inline          |                                                    | ../hls/src/requant.h:16 in rshift_round      |
+| inline          |                                                    | ../hls/src/requant.h:22 in requant           |
+| pipeline        | II = 1                                             | ../hls/src/rmsnorm.h:15 in rmsnorm           |
+| pipeline        | II = 1                                             | ../hls/src/rmsnorm.h:22 in rmsnorm           |
+| unroll          |                                                    | ../hls/src/rmsnorm.h:30 in rmsnorm           |
+| pipeline        | II = 1                                             | ../hls/src/rmsnorm.h:39 in rmsnorm           |
+| inline          |                                                    | ../hls/src/stop_unit.h:20 in stop_decide     |
+| pipeline        | II = 1                                             | ../hls/src/stop_unit.h:42 in halt_logit      |
+| array_partition | variable = row complete                            | ../hls/src/sudoku_check.h:8 in sudoku_check  |
+| array_partition | variable = col complete                            | ../hls/src/sudoku_check.h:9 in sudoku_check  |
+| array_partition | variable = box complete                            | ../hls/src/sudoku_check.h:10 in sudoku_check |
+| unroll          |                                                    | ../hls/src/sudoku_check.h:13 in sudoku_check |
+| pipeline        | II = 1                                             | ../hls/src/sudoku_check.h:20 in sudoku_check |
+| unroll          |                                                    | ../hls/src/sudoku_check.h:35 in sudoku_check |
+| array_partition | variable = h type = cyclic factor = PE             | ../hls/src/swiglu.h:25 in swiglu             |
+| pipeline        | II = 1                                             | ../hls/src/swiglu.h:30 in swiglu             |
+| pipeline        | II = 1                                             | ../hls/src/swiglu.h:39 in swiglu             |
+| array_partition | variable = W type = cyclic factor = MV_PE dim = 2  | ../hls/src/units_top.cpp:16 in top_matvec    |
+| array_partition | variable = x type = cyclic factor = MV_PE          | ../hls/src/units_top.cpp:17 in top_matvec    |
+| array_partition | variable = x type = cyclic factor = MV_PE          | ../hls/src/units_top.cpp:32 in top_swiglu    |
+| array_partition | variable = Wg type = cyclic factor = MV_PE dim = 2 | ../hls/src/units_top.cpp:33 in top_swiglu    |
+| array_partition | variable = Wu type = cyclic factor = MV_PE dim = 2 | ../hls/src/units_top.cpp:34 in top_swiglu    |
+| array_partition | variable = Wd type = cyclic factor = MV_PE dim = 2 | ../hls/src/units_top.cpp:35 in top_swiglu    |
++-----------------+----------------------------------------------------+----------------------------------------------+
+
+

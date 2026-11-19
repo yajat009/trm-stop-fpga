@@ -7,7 +7,8 @@ of five stopping rules: full budget, fixed budget, halting head, answer
 stability, and an exact Sudoku checker.
 
 ```
-golden/   bit-exact integer reference (Python) + test-vector generator
+golden/   trm_int.py (integer primitives), trm_model.py (float model, quantizer,
+          int8 golden model), run_model.py (export + compare), gen_vectors.py
 hls/      include/ (config, types, ROM tables)  src/ (kernels)  tb/ (testbenches)
 scripts/  Vitis HLS TCL flow, remote runner for the EECS servers
 docs/     numerics.md (the integer spec), status.md (plan)
@@ -18,7 +19,9 @@ reports/  synthesis reports copied back from the server
 
 ```bash
 make headers   # once: copies the Vitis 2023.1 ap_int headers from balboa (UCI VPN off campus)
-make test      # generates golden vectors, builds, runs bit-exact unit tests
+make test        # generates golden vectors, builds, runs bit-exact unit tests
+make test-model  # full network: trm_top vs the int8 golden model on 2 puzzles
+python3 golden/run_model.py --rounds 2 --t 3 --n 6   # float vs int8 comparison
 ```
 
 The local headers are patched (`scripts/patch_headers_for_clang.sh`) so that
@@ -31,7 +34,8 @@ Requires `python3` with `numpy`.
 2023.1 loads in `~/.cshrc` on the server.
 
 ```bash
-scripts/remote_hls.sh top_matvec "csim synth"   # tops: see hls/src/units_top.cpp
+scripts/remote_hls.sh top_matvec "csim synth"   # unit tops: see hls/src/units_top.cpp
+scripts/remote_hls.sh trm_top "csim synth"      # the full accelerator
 ```
 
 This copies the repo to `~/trm-stop-fpga` on balboa, runs C-sim and/or

@@ -58,20 +58,30 @@ static void test_matvec() {
 
 static void test_rmsnorm() {
   Vectors v = load("rmsnorm.txt");
-  q16_t x[D], g[D], out[D];
+  q16_t x[D], out[D], xt[L], outt[L];
   for (int c = 0; c < v.cases(); ++c) {
-    const auto &xv = v.get("x", c), &gv = v.get("g", c), &yv = v.get("y", c);
-    for (int i = 0; i < D; ++i) { x[i] = xv[i]; g[i] = gv[i]; }
-    top_rmsnorm(x, g, shift_t(v.scalar("gshift", c)), out);
-    for (int i = 0; i < D; ++i)
-      CHECK(out[i] == yv[i], "rmsnorm c%d j%d: got %d want %lld\n", c, i, (int)out[i], yv[i]);
+    const auto &xv = v.get("x", c), &yv = v.get("y", c);
+    const gain_t g = v.scalar("g", c);
+    const shift_t gs = v.scalar("gshift", c);
+    if ((int)xv.size() == D) {
+      for (int i = 0; i < D; ++i) x[i] = xv[i];
+      top_rmsnorm(x, g, gs, out);
+      for (int i = 0; i < D; ++i)
+        CHECK(out[i] == yv[i], "rmsnorm c%d j%d: got %d want %lld\n", c, i, (int)out[i], yv[i]);
+    } else {
+      for (int i = 0; i < L; ++i) xt[i] = xv[i];
+      top_rmsnorm_tok(xt, g, gs, outt);
+      for (int i = 0; i < L; ++i)
+        CHECK(outt[i] == yv[i], "rmsnorm97 c%d j%d: got %d want %lld\n", c, i, (int)outt[i], yv[i]);
+    }
   }
-  std::printf("rmsnorm   : %d cases\n", v.cases());
+  std::printf("rmsnorm   : %d cases (N = 256 and 97)\n", v.cases());
 }
 
 static void test_swiglu() {
   Vectors v = load("swiglu.txt");
   static q8_t Wg[CH_HID][D], Wu[CH_HID][D], Wd[D][CH_HID];
+  static mult_t mg[CH_HID], mu[CH_HID], md[D];
   q8_t x[D], lut[256];
   q16_t out[D];
   for (int c = 0; c < v.cases(); ++c) {
@@ -83,12 +93,13 @@ static void test_swiglu() {
       for (int i = 0; i < CH_HID; ++i) Wd[o][i] = dv[o * CH_HID + i];
     for (int i = 0; i < D; ++i) x[i] = xv[i];
     for (int i = 0; i < 256; ++i) lut[i] = lv[i];
+    for (int i = 0; i < CH_HID; ++i) { mg[i] = v.get("mg", c)[i]; mu[i] = v.get("mu", c)[i]; }
+    for (int i = 0; i < D; ++i) md[i] = v.get("md", c)[i];
     SwiGluQ q;
-    q.mg = v.scalar("mg", c); q.sg = v.scalar("sg", c);
-    q.mu = v.scalar("mu", c); q.su = v.scalar("su", c);
-    q.mh = v.scalar("mh", c); q.sh = v.scalar("sh", c);
-    q.md = v.scalar("md", c); q.sd = v.scalar("sd", c);
-    top_swiglu(x, Wg, Wu, Wd, lut, q, out);
+    q.sg = v.scalar("sg", c); q.su = v.scalar("su", c);
+    q.mh = v.scalar("mh", c); q.sh = v.scalar("sh", c); q.sd = v.scalar("sd", c);
+    q.m_in = 1; q.s_in = 1; q.rsh = 0;
+    top_swiglu(x, Wg, Wu, Wd, lut, mg, mu, md, q, out);
     for (int i = 0; i < D; ++i)
       CHECK(out[i] == yv[i], "swiglu c%d j%d: got %d want %lld\n", c, i, (int)out[i], yv[i]);
   }

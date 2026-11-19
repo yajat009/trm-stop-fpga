@@ -70,13 +70,14 @@ def gen_requant(rng, out):
 
 def gen_rmsnorm(rng, out):
     cases = []
-    for c in range(8):
-        amp = [1, 3, 100, 2000, 30000, 7, 500, 0][c]
-        x = rng.integers(-amp, amp + 1, size=D, dtype=np.int64) if amp else np.zeros(D, np.int64)
-        g = rng.integers(8000, 20000, size=D, dtype=np.int64)
-        gshift = 3
+    for c in range(10):
+        n = 97 if c >= 8 else D
+        amp = [1, 3, 100, 2000, 30000, 7, 500, 0, 40, 32767][c]
+        x = rng.integers(-amp, amp + 1, size=n, dtype=np.int64) if amp else np.zeros(n, np.int64)
+        gshift = 8
+        g = int(round(np.sqrt(n) * 2**10 * 2**gshift))
         y = ti.rmsnorm(x, g, gshift)
-        cases.append({"x": x, "g": g, "gshift": [gshift], "y": y})
+        cases.append({"x": x, "g": [g], "gshift": [gshift], "y": y})
     write(os.path.join(out, "rmsnorm.txt"), cases)
 
 
@@ -86,13 +87,15 @@ def gen_swiglu(rng, out):
         x = rnd_i8(rng, D)
         Wg, Wu = rnd_i8(rng, CH_HID, D, lim=40), rnd_i8(rng, CH_HID, D, lim=40)
         Wd = rnd_i8(rng, D, CH_HID, lim=40)
-        # Multipliers chosen so values land mid-range rather than saturating.
-        q = {"mg": 1 << 20, "sg": 30, "mu": 1 << 20, "su": 30,
-             "mh": 1 << 22, "sh": 28, "md": 1 << 22, "sd": 26}
+        # Per-channel multipliers chosen so values land mid-range rather than saturating.
+        q = {"mg": rng.integers(1 << 19, 1 << 21, CH_HID), "sg": 30,
+             "mu": rng.integers(1 << 19, 1 << 21, CH_HID), "su": 30,
+             "mh": 1 << 22, "sh": 28,
+             "md": rng.integers(1 << 21, 1 << 23, D), "sd": 26}
         lut = ti.silu_lut(4.0 / 127, 4.0 / 127)
         y = ti.swiglu(x, Wg, Wu, Wd, lut, q)
         rec = {"x": x, "Wg": Wg, "Wu": Wu, "Wd": Wd, "lut": lut, "y": y}
-        rec.update({k: [v] for k, v in q.items()})
+        rec.update({k: (v if np.ndim(v) else [v]) for k, v in q.items()})
         cases.append(rec)
     write(os.path.join(out, "swiglu.txt"), cases)
 

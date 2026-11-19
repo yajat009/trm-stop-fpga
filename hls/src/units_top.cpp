@@ -18,18 +18,22 @@ void top_matvec(const q8_t W[CH_HID][D], const q8_t x[D], acc_t y[CH_HID]) {
   matvec<D, CH_HID, MV_PE>(W, x, y);
 }
 
-void top_rmsnorm(const q16_t x[D], const q16_t g[D], shift_t gshift, q16_t out[D]) {
+void top_rmsnorm(const q16_t x[D], gain_t g, shift_t gshift, q16_t out[D]) {
   rmsnorm<D>(x, g, gshift, out);
 }
 
+void top_rmsnorm_tok(const q16_t x[L], gain_t g, shift_t gshift, q16_t out[L]) {
+  rmsnorm<L>(x, g, gshift, out);
+}
+
 void top_swiglu(const q8_t x[D], const q8_t Wg[CH_HID][D], const q8_t Wu[CH_HID][D],
-                const q8_t Wd[D][CH_HID], const q8_t silu_lut[256], const SwiGluQ& q,
-                q16_t out[D]) {
+                const q8_t Wd[D][CH_HID], const q8_t silu_lut[256], const mult_t mg[CH_HID],
+                const mult_t mu[CH_HID], const mult_t md[D], const SwiGluQ& q, q16_t out[D]) {
 #pragma HLS ARRAY_PARTITION variable = x type = cyclic factor = MV_PE
 #pragma HLS ARRAY_PARTITION variable = Wg type = cyclic factor = MV_PE dim = 2
 #pragma HLS ARRAY_PARTITION variable = Wu type = cyclic factor = MV_PE dim = 2
 #pragma HLS ARRAY_PARTITION variable = Wd type = cyclic factor = MV_PE dim = 2
-  swiglu<D, CH_HID, MV_PE>(x, Wg, Wu, Wd, silu_lut, q, out);
+  swiglu<D, D, CH_HID, MV_PE>(x, Wg, Wu, Wd, silu_lut, mg, mu, md, q, out);
 }
 
 bool top_sudoku_check(const digit_t grid[81], const digit_t clues[81]) {

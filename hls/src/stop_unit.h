@@ -13,9 +13,10 @@ struct StopCfg {
   ap_uint<5> stable_n;   // stop after this many unchanged-answer rounds
 };
 
-// rnd is 1-based; stable_cnt is the unit's state register.
-inline bool stop_decide(const StopCfg& cfg, ap_uint<5> rnd, acc_t q_halt,
-                        bool same_as_prev, bool check_ok, ap_uint<5>& stable_cnt) {
+// rnd is 1-based; stable_cnt is the unit's state register; every rule also
+// stops at the round budget n_sup.
+inline bool stop_decide(const StopCfg& cfg, ap_uint<5> rnd, acc_t q_halt, bool same_as_prev,
+                        bool check_ok, ap_uint<5>& stable_cnt, ap_uint<5> n_sup = N_SUP) {
 #pragma HLS INLINE
   if (!same_as_prev)
     stable_cnt = 0;
@@ -29,7 +30,7 @@ inline bool stop_decide(const StopCfg& cfg, ap_uint<5> rnd, acc_t q_halt,
     case RULE_CHECK:  stop = check_ok; break;
     default:          stop = false; break;
   }
-  return stop || rnd >= N_SUP;
+  return stop || rnd >= n_sup;
 }
 
 // Halting head: q = wq . z0 + bias over the first position's state.

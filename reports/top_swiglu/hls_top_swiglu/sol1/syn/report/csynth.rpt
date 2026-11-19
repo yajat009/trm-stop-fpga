@@ -4,7 +4,7 @@
 == Synthesis Summary Report of 'top_swiglu'
 ================================================================
 + General Information: 
-    * Date:           Tue Nov 17 18:49:40 2026
+    * Date:           Wed Nov 18 17:54:12 2026
     * Version:        2023.1 (Build 3854077 on May  4 2023)
     * Project:        hls_top_swiglu
     * Solution:       sol1 (Vivado IP Flow Target)
@@ -19,14 +19,14 @@
     |           Modules           | Issue|      | Latency |  Latency  | Iteration|         | Trip |          |        |          |           |           |     |
     |           & Loops           | Type | Slack| (cycles)|    (ns)   |  Latency | Interval| Count| Pipelined|  BRAM  |    DSP   |     FF    |    LUT    | URAM|
     +-----------------------------+------+------+---------+-----------+----------+---------+------+----------+--------+----------+-----------+-----------+-----+
-    |+ top_swiglu                 |     -|  0.12|    19500|  9.750e+04|         -|    19501|     -|        no|  5 (1%)|   48 (3%)|  2938 (1%)|  8224 (7%)|    -|
+    |+ top_swiglu                 |     -|  0.12|    19500|  9.750e+04|         -|    19501|     -|        no|  5 (1%)|   48 (3%)|  2746 (1%)|  8224 (7%)|    -|
     | + matvec_256_768_32_s       |     -|  0.12|     6151|  3.076e+04|         -|     6151|     -|        no|       -|   17 (1%)|  463 (~0%)|  1307 (1%)|    -|
     |  o flat                     |     -|  3.65|     6149|  3.074e+04|         7|        1|  6144|       yes|       -|         -|          -|          -|    -|
-    | + top_swiglu_Pipeline_act   |     -|  0.23|      777|  3.885e+03|         -|      777|     -|        no|       -|  10 (~0%)|  988 (~0%)|  1457 (1%)|    -|
+    | + top_swiglu_Pipeline_act   |     -|  0.23|      777|  3.885e+03|         -|      777|     -|        no|       -|  10 (~0%)|  924 (~0%)|  1457 (1%)|    -|
     |  o act                      |     -|  3.65|      775|  3.875e+03|         9|        1|   768|       yes|       -|         -|          -|          -|    -|
     | + matvec_768_256_32_s       |     -|  0.12|     6151|  3.076e+04|         -|     6151|     -|        no|       -|   17 (1%)|  439 (~0%)|  1392 (1%)|    -|
     |  o flat                     |     -|  3.65|     6149|  3.074e+04|         7|        1|  6144|       yes|       -|         -|          -|          -|    -|
-    | + top_swiglu_Pipeline_outq  |     -|  0.23|      261|  1.305e+03|         -|      261|     -|        no|       -|   4 (~0%)|  370 (~0%)|  534 (~0%)|    -|
+    | + top_swiglu_Pipeline_outq  |     -|  0.23|      261|  1.305e+03|         -|      261|     -|        no|       -|   4 (~0%)|  338 (~0%)|  534 (~0%)|    -|
     |  o outq                     |     -|  3.65|      259|  1.295e+03|         5|        1|   256|       yes|       -|         -|          -|          -|    -|
     +-----------------------------+------+------+---------+-----------+----------+---------+------+----------+--------+----------+-----------+-----------+-----+
 
@@ -230,6 +230,12 @@
 | Wu_8_q0           | in        | 8        |
 | Wu_9_address0     | out       | 13       |
 | Wu_9_q0           | in        | 8        |
+| md_address0       | out       | 8        |
+| md_q0             | in        | 32       |
+| mg_address0       | out       | 10       |
+| mg_q0             | in        | 32       |
+| mu_address0       | out       | 10       |
+| mu_q0             | in        | 32       |
 | out_r_address0    | out       | 8        |
 | out_r_d0          | out       | 16       |
 | silu_lut_address0 | out       | 8        |
@@ -304,7 +310,7 @@
 +------+---------+-----------+----------+
 | Port | Mode    | Direction | Bitwidth |
 +------+---------+-----------+----------+
-| q    | ap_none | in        | 152      |
+| q    | ap_none | in        | 98       |
 +------+---------+-----------+----------+
 
 * TOP LEVEL CONTROL
@@ -321,17 +327,20 @@
 == SW I/O Information
 ================================================================
 * Top Function Arguments
-+----------+-----------+-------------------+
-| Argument | Direction | Datatype          |
-+----------+-----------+-------------------+
-| x        | in        | ap_int<8> const * |
-| Wg       | in        | ap_int<8> const * |
-| Wu       | in        | ap_int<8> const * |
-| Wd       | in        | ap_int<8> const * |
-| silu_lut | in        | ap_int<8> const * |
-| q        | in        | SwiGluQ const &   |
-| out      | out       | ap_int<16>*       |
-+----------+-----------+-------------------+
++----------+-----------+--------------------+
+| Argument | Direction | Datatype           |
++----------+-----------+--------------------+
+| x        | in        | ap_int<8> const *  |
+| Wg       | in        | ap_int<8> const *  |
+| Wu       | in        | ap_int<8> const *  |
+| Wd       | in        | ap_int<8> const *  |
+| silu_lut | in        | ap_int<8> const *  |
+| mg       | in        | ap_int<32> const * |
+| mu       | in        | ap_int<32> const * |
+| md       | in        | ap_int<32> const * |
+| q        | in        | SwiGluQ const &    |
+| out      | out       | ap_int<16>*        |
++----------+-----------+--------------------+
 
 * SW-to-HW Mapping
 +----------+-------------------+---------+----------+
@@ -724,6 +733,15 @@
 | silu_lut | silu_lut_address0 | port    | offset   |
 | silu_lut | silu_lut_ce0      | port    |          |
 | silu_lut | silu_lut_q0       | port    |          |
+| mg       | mg_address0       | port    | offset   |
+| mg       | mg_ce0            | port    |          |
+| mg       | mg_q0             | port    |          |
+| mu       | mu_address0       | port    | offset   |
+| mu       | mu_ce0            | port    |          |
+| mu       | mu_q0             | port    |          |
+| md       | md_address0       | port    | offset   |
+| md       | md_ce0            | port    |          |
+| md       | md_q0             | port    |          |
 | q        | q                 | port    |          |
 | out      | out_r_address0    | port    | offset   |
 | out      | out_r_ce0         | port    |          |
@@ -739,10 +757,10 @@
 | Name                                | DSP | Pragma | Variable    | Op  | Impl   | Latency |
 +-------------------------------------+-----+--------+-------------+-----+--------+---------+
 | + top_swiglu                        | 48  |        |             |     |        |         |
-|   sub_i_i_i_fu_818_p2               | -   |        | sub_i_i_i   | add | fabric | 0       |
-|   sub_i_i45_i_fu_865_p2             | -   |        | sub_i_i45_i | add | fabric | 0       |
-|   sub_i_i76_i_fu_912_p2             | -   |        | sub_i_i76_i | add | fabric | 0       |
-|   sub_i_i15_i_fu_956_p2             | -   |        | sub_i_i15_i | add | fabric | 0       |
+|   sub_i_i_i_fu_808_p2               | -   |        | sub_i_i_i   | add | fabric | 0       |
+|   sub_i_i45_i_fu_844_p2             | -   |        | sub_i_i45_i | add | fabric | 0       |
+|   sub_i_i76_i_fu_885_p2             | -   |        | sub_i_i76_i | add | fabric | 0       |
+|   sub_i_i15_i_fu_919_p2             | -   |        | sub_i_i15_i | add | fabric | 0       |
 |  + matvec_256_768_32_s              | 17  |        |             |     |        |         |
 |    t_4_fu_1042_p2                   | -   |        | t_4         | add | fabric | 0       |
 |    mac_muladd_8s_8s_16s_17_4_1_U17  | 1   |        | part        | mul | dsp48  | 3       |
@@ -806,14 +824,14 @@
 |    add_ln25_60_fu_1622_p2           | -   |        | add_ln25_60 | add | fabric | 0       |
 |    add_ln25_61_fu_1632_p2           | -   |        | add_ln25_61 | add | fabric | 0       |
 |  + top_swiglu_Pipeline_act          | 10  |        |             |     |        |         |
-|    add_ln23_fu_769_p2               | -   |        | add_ln23    | add | fabric | 0       |
+|    add_ln29_fu_775_p2               | -   |        | add_ln29    | add | fabric | 0       |
 |    mul_32s_32s_64_1_1_U103          | 4   |        | p           | mul | auto   | 0       |
-|    add_ln17_fu_803_p2               | -   |        | add_ln17    | add | fabric | 0       |
+|    add_ln17_fu_814_p2               | -   |        | add_ln17    | add | fabric | 0       |
 |    mul_32s_32s_64_1_1_U104          | 4   |        | p_1         | mul | auto   | 0       |
-|    add_ln17_1_fu_861_p2             | -   |        | add_ln17_1  | add | fabric | 0       |
-|    mul_8s_8s_16_1_1_U105            | -   |        | mul_ln27    | mul | auto   | 0       |
+|    add_ln17_1_fu_876_p2             | -   |        | add_ln17_1  | add | fabric | 0       |
+|    mul_8s_8s_16_1_1_U105            | -   |        | mul_ln33    | mul | auto   | 0       |
 |    mul_32s_16s_48_1_1_U102          | 2   |        | p_2         | mul | auto   | 0       |
-|    add_ln17_2_fu_947_p2             | -   |        | add_ln17_2  | add | fabric | 0       |
+|    add_ln17_2_fu_962_p2             | -   |        | add_ln17_2  | add | fabric | 0       |
 |  + matvec_768_256_32_s              | 17  |        |             |     |        |         |
 |    t_2_fu_1069_p2                   | -   |        | t_2         | add | fabric | 0       |
 |    next_mul_fu_1686_p2              | -   |        | next_mul    | add | fabric | 0       |
@@ -879,9 +897,9 @@
 |    add_ln25_30_fu_1674_p2           | -   |        | add_ln25_30 | add | fabric | 0       |
 |    add_ln11_fu_1101_p2              | -   |        | add_ln11    | add | fabric | 0       |
 |  + top_swiglu_Pipeline_outq         | 4   |        |             |     |        |         |
-|    add_ln32_fu_134_p2               | -   |        | add_ln32    | add | fabric | 0       |
+|    add_ln38_fu_135_p2               | -   |        | add_ln38    | add | fabric | 0       |
 |    mul_32s_32s_64_1_1_U249          | 4   |        | p           | mul | auto   | 0       |
-|    add_ln17_fu_154_p2               | -   |        | add_ln17    | add | fabric | 0       |
+|    add_ln17_fu_160_p2               | -   |        | add_ln17    | add | fabric | 0       |
 +-------------------------------------+-----+--------+-------------+-----+--------+---------+
 
 
@@ -943,25 +961,26 @@
 | inline          |                                                    | ../hls/src/requant.h:16 in rshift_round      |
 | inline          |                                                    | ../hls/src/requant.h:22 in requant           |
 | pipeline        | II = 1                                             | ../hls/src/rmsnorm.h:15 in rmsnorm           |
-| unroll          |                                                    | ../hls/src/rmsnorm.h:28 in rmsnorm           |
-| pipeline        | II = 1                                             | ../hls/src/rmsnorm.h:37 in rmsnorm           |
-| inline          |                                                    | ../hls/src/stop_unit.h:19 in stop_decide     |
-| pipeline        | II = 1                                             | ../hls/src/stop_unit.h:41 in halt_logit      |
+| pipeline        | II = 1                                             | ../hls/src/rmsnorm.h:22 in rmsnorm           |
+| unroll          |                                                    | ../hls/src/rmsnorm.h:30 in rmsnorm           |
+| pipeline        | II = 1                                             | ../hls/src/rmsnorm.h:39 in rmsnorm           |
+| inline          |                                                    | ../hls/src/stop_unit.h:20 in stop_decide     |
+| pipeline        | II = 1                                             | ../hls/src/stop_unit.h:42 in halt_logit      |
 | array_partition | variable = row complete                            | ../hls/src/sudoku_check.h:8 in sudoku_check  |
 | array_partition | variable = col complete                            | ../hls/src/sudoku_check.h:9 in sudoku_check  |
 | array_partition | variable = box complete                            | ../hls/src/sudoku_check.h:10 in sudoku_check |
 | unroll          |                                                    | ../hls/src/sudoku_check.h:13 in sudoku_check |
 | pipeline        | II = 1                                             | ../hls/src/sudoku_check.h:20 in sudoku_check |
 | unroll          |                                                    | ../hls/src/sudoku_check.h:35 in sudoku_check |
-| array_partition | variable = h type = cyclic factor = PE             | ../hls/src/swiglu.h:19 in swiglu             |
-| pipeline        | II = 1                                             | ../hls/src/swiglu.h:24 in swiglu             |
-| pipeline        | II = 1                                             | ../hls/src/swiglu.h:33 in swiglu             |
+| array_partition | variable = h type = cyclic factor = PE             | ../hls/src/swiglu.h:25 in swiglu             |
+| pipeline        | II = 1                                             | ../hls/src/swiglu.h:30 in swiglu             |
+| pipeline        | II = 1                                             | ../hls/src/swiglu.h:39 in swiglu             |
 | array_partition | variable = W type = cyclic factor = MV_PE dim = 2  | ../hls/src/units_top.cpp:16 in top_matvec    |
 | array_partition | variable = x type = cyclic factor = MV_PE          | ../hls/src/units_top.cpp:17 in top_matvec    |
-| array_partition | variable = x type = cyclic factor = MV_PE          | ../hls/src/units_top.cpp:28 in top_swiglu    |
-| array_partition | variable = Wg type = cyclic factor = MV_PE dim = 2 | ../hls/src/units_top.cpp:29 in top_swiglu    |
-| array_partition | variable = Wu type = cyclic factor = MV_PE dim = 2 | ../hls/src/units_top.cpp:30 in top_swiglu    |
-| array_partition | variable = Wd type = cyclic factor = MV_PE dim = 2 | ../hls/src/units_top.cpp:31 in top_swiglu    |
+| array_partition | variable = x type = cyclic factor = MV_PE          | ../hls/src/units_top.cpp:32 in top_swiglu    |
+| array_partition | variable = Wg type = cyclic factor = MV_PE dim = 2 | ../hls/src/units_top.cpp:33 in top_swiglu    |
+| array_partition | variable = Wu type = cyclic factor = MV_PE dim = 2 | ../hls/src/units_top.cpp:34 in top_swiglu    |
+| array_partition | variable = Wd type = cyclic factor = MV_PE dim = 2 | ../hls/src/units_top.cpp:35 in top_swiglu    |
 +-----------------+----------------------------------------------------+----------------------------------------------+
 
 

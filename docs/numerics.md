@@ -28,33 +28,70 @@ in 64-bit arithmetic, `>>` arithmetic (floor), round half up. Real scale is
 
 ## RMSNorm (no epsilon)
 
-For `x[D]` int16, with `D` a power of two and `log2 D` even:
+For `x[N]` int16 (any `N`: 256 for channel mixing, 97 for token mixing) and a
+scalar gain `g` (signed 24-bit):
 
 1. `ss = sum x[j]^2` (int64)
 2. if `ss == 0`, output zeros
 3. `e = floor(log2 ss)`, `k = e` rounded down to even
 4. `m = ss >> (k-8)` (or `<< (8-k)`), so `m` is in `[256, 1024)`
 5. `r = RSQRT_LUT[m - 256]`, where `LUT[i] = floor(2^15 / sqrt((i + 256.5)/256) + 0.5)`
-6. `out[j] = sat16((x[j] * r * g[j] + rnd) >> (15 + gshift + k/2 - log2(D)/2))`
+6. `out[j] = sat16((x[j] * r * g + rnd) >> (15 + gshift + k/2))`
 
-Meaning: `out = x / rms(x) * g / 2^gshift`. Max error vs float is about
-0.0016 in normalized units (tested across input magnitudes 1 to 32767).
-`g` is a per-channel int16 gain (TRM's norm has no learned weight, so in
-practice `g` is one constant that sets the output scale).
+The gain is `g = round(sqrt(N) / s_out * 2^gshift)`, so `out = x / rms(x)` at
+output scale `s_out` (the state scale, 2^-10). The max error vs float is about
+0.002 in normalized units, tested for N = 97 and 256 and input magnitudes
+from 1 to 32767. TRM's norm has no learned weight, so one scalar is enough.
 
 ## SwiGLU
 
 ```
-gate = requant8(Wg x, mg, sg)        up = requant8(Wu x, mu, su)
+gate = requant8(Wg x, mg[o], sg)     up = requant8(Wu x, mu[o], su)
 h    = requant8(SILU_LUT[gate + 128] * up, mh, sh)
-out  = requant16(Wd h, md, sd)
+out  = requant16(Wd h, md[o], sd)
 ```
 
-`SILU_LUT[q + 128] = sat8(round(silu(q * s_gate) / s_silu))`, built offline
-from the calibrated scales and loaded as data. Channel mixing is this block
-with `IN = 256, HID = 768`; token mixing is the same block along the
-sequence axis with `IN = 97, HID = 512` (not written yet; 97 is not a
-multiple of the PE width, so it needs padding to 128 or a different PE).
+Weights are int8 with one scale per output row. Those scales are folded into
+the per-channel multipliers `mg[]`, `mu[]` and `md[]`, and each matrix has
+one shared shift. `SILU_LUT[q + 128] = sat8(round(silu(q * s_gate) / s_silu))`
+is built offline. `h = silu(gate) * up` is heavy-tailed, so its scale comes
+from the 99.9th percentile, not the max (see "Quantization" below).
+
+Token mixing is the same block applied along the sequence axis. Its input
+is padded from 97 to 128 positions with zeros, and the padded weight columns
+are zero, so `IN = 128, HID = 512, OUT = 97`. Channel mixing has
+`IN = OUT = 256, HID = 768`.
+
+## Layer and network
+
+```
+sub-block(h, f, axis):                       # h int16 [97][256] at s_state = 2^-10
+    a = requant8(h, m_in, s_in)              # per-tensor int8 input
+    r = sat16(rshift_round(h, rsh) + f(a))   # residual formed at s_state * 2^rsh
+    h = RMSNorm_axis(r)                      # back at s_state (RMSNorm ignores scale)
+layer(h) = sub-block(sub-block(h, tok, positions), ch, channels)
+net(h, inj) = layer_2(layer_1(sat16(h + inj)))
+round: T times { inj = sat16(y + x); n times z = net(z, inj); y = net(y, z) }
+```
+
+`rsh` is calibrated per sub-block (`rshift_round` with `rsh = 0` is the
+identity). It keeps the residual sum inside int16 when the MLP branch is
+large.
+
+## Quantization (golden/trm_model.py)
+
+* The float model runs on calibration puzzles and records the max |value|
+  of every matmul input, gate, up, `h` and residual sum.
+* Activation scales are `max / 127`, except `h`, which uses the 99.9th
+  percentile. On random weights this raised cell-argmax agreement with float
+  from 0.56 to 0.75. Random recurrent nets amplify any noise, so the real
+  check (H1) needs trained weights. If `h` turns out too lossy, the
+  fallback is to keep `h` in int16 for the down projection (16x8 MACs).
+* `quant_mult(ratio)` turns a real ratio (or a per-channel array of them)
+  into `m * 2^-s` with `m < 2^31` and one shared `s`.
+* LM head: one shared scale for all 11 rows, so the argmax compares like
+  with like. Halting head: `q = wq . requant8(y[0]) + b`, and the real value
+  is `q * q_scale`.
 
 ## Halting head, answer, checker
 

@@ -4,7 +4,7 @@
 == Synthesis Summary Report of 'top_rmsnorm'
 ================================================================
 + General Information: 
-    * Date:           Tue Nov 17 18:47:52 2026
+    * Date:           Wed Nov 18 17:54:40 2026
     * Version:        2023.1 (Build 3854077 on May  4 2023)
     * Project:        hls_top_rmsnorm
     * Solution:       sol1 (Vivado IP Flow Target)
@@ -19,13 +19,13 @@
     |             Modules            | Issue|      | Latency |  Latency  | Iteration|         | Trip |          |         |         |           |           |     |
     |             & Loops            | Type | Slack| (cycles)|    (ns)   |  Latency | Interval| Count| Pipelined|  BRAM   |   DSP   |     FF    |    LUT    | URAM|
     +--------------------------------+------+------+---------+-----------+----------+---------+------+----------+---------+---------+-----------+-----------+-----+
-    |+ top_rmsnorm                   |     -|  0.03|      528|  2.640e+03|         -|      529|     -|        no|  1 (~0%)|  4 (~0%)|  680 (~0%)|  1815 (1%)|    -|
-    | + rmsnorm_256_s                |     -|  0.03|      527|  2.635e+03|         -|      527|     -|        no|  1 (~0%)|  4 (~0%)|  677 (~0%)|  1801 (1%)|    -|
+    |+ top_rmsnorm                   |     -|  0.01|      528|  2.640e+03|         -|      529|     -|        no|  1 (~0%)|  4 (~0%)|  677 (~0%)|  1793 (1%)|    -|
+    | + rmsnorm_256_s                |     -|  0.01|      527|  2.635e+03|         -|      527|     -|        no|  1 (~0%)|  4 (~0%)|  674 (~0%)|  1779 (1%)|    -|
     |  + rmsnorm_256_Pipeline_sq     |     -|  1.42|      261|  1.305e+03|         -|      261|     -|        no|        -|  1 (~0%)|  123 (~0%)|  121 (~0%)|    -|
     |   o sq                         |     -|  3.65|      259|  1.295e+03|         5|        1|   256|       yes|        -|        -|          -|          -|    -|
     |  + rmsnorm_256_Pipeline_zero   |     -|  1.64|      258|  1.290e+03|         -|      258|     -|        no|        -|        -|   11 (~0%)|   60 (~0%)|    -|
     |   o zero                       |     -|  3.65|      256|  1.280e+03|         1|        1|   256|       yes|        -|        -|          -|          -|    -|
-    |  + rmsnorm_256_Pipeline_scale  |     -|  0.03|      261|  1.305e+03|         -|      261|     -|        no|        -|  3 (~0%)|  362 (~0%)|  517 (~0%)|    -|
+    |  + rmsnorm_256_Pipeline_scale  |     -|  0.01|      261|  1.305e+03|         -|      261|     -|        no|        -|  3 (~0%)|  366 (~0%)|  509 (~0%)|    -|
     |   o scale                      |     -|  3.65|      259|  1.295e+03|         5|        1|   256|       yes|        -|        -|          -|          -|    -|
     +--------------------------------+------+------+---------+-----------+----------+---------+------+----------+---------+---------+-----------+-----------+-----+
 
@@ -37,8 +37,6 @@
 +----------------+-----------+----------+
 | Port           | Direction | Bitwidth |
 +----------------+-----------+----------+
-| g_address0     | out       | 8        |
-| g_q0           | in        | 16       |
 | out_r_address0 | out       | 8        |
 | out_r_d0       | out       | 16       |
 | x_address0     | out       | 8        |
@@ -49,6 +47,7 @@
 +--------+---------+-----------+----------+
 | Port   | Mode    | Direction | Bitwidth |
 +--------+---------+-----------+----------+
+| g      | ap_none | in        | 24       |
 | gshift | ap_none | in        | 6        |
 +--------+---------+-----------+----------+
 
@@ -70,7 +69,7 @@
 | Argument | Direction | Datatype           |
 +----------+-----------+--------------------+
 | x        | in        | ap_int<16> const * |
-| g        | in        | ap_int<16> const * |
+| g        | in        | ap_int<24>         |
 | gshift   | in        | ap_uint<6>         |
 | out      | out       | ap_int<16>*        |
 +----------+-----------+--------------------+
@@ -82,9 +81,7 @@
 | x        | x_address0     | port    | offset   |
 | x        | x_ce0          | port    |          |
 | x        | x_q0           | port    |          |
-| g        | g_address0     | port    | offset   |
-| g        | g_ce0          | port    |          |
-| g        | g_q0           | port    |          |
+| g        | g              | port    |          |
 | gshift   | gshift         | port    |          |
 | out      | out_r_address0 | port    | offset   |
 | out      | out_r_ce0      | port    |          |
@@ -101,22 +98,21 @@
 +--------------------------------------+-----+--------+------------+-----+--------+---------+
 | + top_rmsnorm                        | 4   |        |            |     |        |         |
 |  + rmsnorm_256_s                     | 4   |        |            |     |        |         |
-|    add_ln32_fu_799_p2                | -   |        | add_ln32   | add | fabric | 0       |
-|    sub_ln32_fu_805_p2                | -   |        | sub_ln32   | sub | fabric | 0       |
-|    add_ln33_fu_870_p2                | -   |        | add_ln33   | add | fabric | 0       |
-|    sh_fu_881_p2                      | -   |        | sh         | add | fabric | 0       |
-|    sub_i_fu_887_p2                   | -   |        | sub_i      | add | fabric | 0       |
+|    add_ln34_fu_804_p2                | -   |        | add_ln34   | add | fabric | 0       |
+|    sub_ln34_fu_810_p2                | -   |        | sub_ln34   | sub | fabric | 0       |
+|    add_ln35_fu_875_p2                | -   |        | add_ln35   | add | fabric | 0       |
+|    sub_i_fu_886_p2                   | -   |        | sub_i      | add | fabric | 0       |
 |   + rmsnorm_256_Pipeline_sq          | 1   |        |            |     |        |         |
 |     add_ln14_fu_85_p2                | -   |        | add_ln14   | add | fabric | 0       |
 |     mac_muladd_16s_16s_40s_40_4_1_U1 | 1   |        | mul_ln17   | mul | dsp48  | 3       |
-|     mac_muladd_16s_16s_40s_40_4_1_U1 | 1   |        | sumsq_1    | add | dsp48  | 3       |
+|     mac_muladd_16s_16s_40s_40_4_1_U1 | 1   |        | ss_1       | add | dsp48  | 3       |
 |   + rmsnorm_256_Pipeline_zero        | 0   |        |            |     |        |         |
-|     add_ln22_fu_68_p2                | -   |        | add_ln22   | add | fabric | 0       |
+|     add_ln21_fu_66_p2                | -   |        | add_ln21   | add | fabric | 0       |
 |   + rmsnorm_256_Pipeline_scale       | 3   |        |            |     |        |         |
-|     add_ln36_fu_149_p2               | -   |        | add_ln36   | add | fabric | 0       |
-|     mul_15ns_16s_31_1_1_U6           | 1   |        | mul_ln17   | mul | auto   | 0       |
-|     mul_31s_16s_47_1_1_U5            | 2   |        | mul_ln17_1 | mul | auto   | 0       |
-|     add_ln17_fu_186_p2               | -   |        | add_ln17   | add | fabric | 0       |
+|     add_ln38_fu_148_p2               | -   |        | add_ln38   | add | fabric | 0       |
+|     mul_16s_15ns_31_1_1_U6           | 1   |        | mul_ln40   | mul | auto   | 0       |
+|     mul_31s_24s_54_1_1_U5            | 2   |        | mul_ln40_1 | mul | auto   | 0       |
+|     add_ln17_fu_180_p2               | -   |        | add_ln17   | add | fabric | 0       |
 +--------------------------------------+-----+--------+------------+-----+--------+---------+
 
 
@@ -139,31 +135,32 @@
 +-----------------+----------------------------------------------------+----------------------------------------------+
 | Type            | Options                                            | Location                                     |
 +-----------------+----------------------------------------------------+----------------------------------------------+
-| pipeline        | II = 1                                             | ../hls/src/matvec.h:15 in matvec             |
-| unroll          |                                                    | ../hls/src/matvec.h:19 in matvec             |
+| pipeline        | II = 1                                             | ../hls/src/matvec.h:16 in matvec             |
+| unroll          |                                                    | ../hls/src/matvec.h:22 in matvec             |
 | inline          |                                                    | ../hls/src/requant.h:8 in sat                |
 | inline          |                                                    | ../hls/src/requant.h:16 in rshift_round      |
 | inline          |                                                    | ../hls/src/requant.h:22 in requant           |
 | pipeline        | II = 1                                             | ../hls/src/rmsnorm.h:15 in rmsnorm           |
-| unroll          |                                                    | ../hls/src/rmsnorm.h:28 in rmsnorm           |
-| pipeline        | II = 1                                             | ../hls/src/rmsnorm.h:37 in rmsnorm           |
-| inline          |                                                    | ../hls/src/stop_unit.h:19 in stop_decide     |
-| pipeline        | II = 1                                             | ../hls/src/stop_unit.h:41 in halt_logit      |
+| pipeline        | II = 1                                             | ../hls/src/rmsnorm.h:22 in rmsnorm           |
+| unroll          |                                                    | ../hls/src/rmsnorm.h:30 in rmsnorm           |
+| pipeline        | II = 1                                             | ../hls/src/rmsnorm.h:39 in rmsnorm           |
+| inline          |                                                    | ../hls/src/stop_unit.h:20 in stop_decide     |
+| pipeline        | II = 1                                             | ../hls/src/stop_unit.h:42 in halt_logit      |
 | array_partition | variable = row complete                            | ../hls/src/sudoku_check.h:8 in sudoku_check  |
 | array_partition | variable = col complete                            | ../hls/src/sudoku_check.h:9 in sudoku_check  |
 | array_partition | variable = box complete                            | ../hls/src/sudoku_check.h:10 in sudoku_check |
 | unroll          |                                                    | ../hls/src/sudoku_check.h:13 in sudoku_check |
 | pipeline        | II = 1                                             | ../hls/src/sudoku_check.h:20 in sudoku_check |
 | unroll          |                                                    | ../hls/src/sudoku_check.h:35 in sudoku_check |
-| array_partition | variable = h type = cyclic factor = PE             | ../hls/src/swiglu.h:19 in swiglu             |
-| pipeline        | II = 1                                             | ../hls/src/swiglu.h:24 in swiglu             |
-| pipeline        | II = 1                                             | ../hls/src/swiglu.h:33 in swiglu             |
+| array_partition | variable = h type = cyclic factor = PE             | ../hls/src/swiglu.h:25 in swiglu             |
+| pipeline        | II = 1                                             | ../hls/src/swiglu.h:30 in swiglu             |
+| pipeline        | II = 1                                             | ../hls/src/swiglu.h:39 in swiglu             |
 | array_partition | variable = W type = cyclic factor = MV_PE dim = 2  | ../hls/src/units_top.cpp:16 in top_matvec    |
 | array_partition | variable = x type = cyclic factor = MV_PE          | ../hls/src/units_top.cpp:17 in top_matvec    |
-| array_partition | variable = x type = cyclic factor = MV_PE          | ../hls/src/units_top.cpp:28 in top_swiglu    |
-| array_partition | variable = Wg type = cyclic factor = MV_PE dim = 2 | ../hls/src/units_top.cpp:29 in top_swiglu    |
-| array_partition | variable = Wu type = cyclic factor = MV_PE dim = 2 | ../hls/src/units_top.cpp:30 in top_swiglu    |
-| array_partition | variable = Wd type = cyclic factor = MV_PE dim = 2 | ../hls/src/units_top.cpp:31 in top_swiglu    |
+| array_partition | variable = x type = cyclic factor = MV_PE          | ../hls/src/units_top.cpp:32 in top_swiglu    |
+| array_partition | variable = Wg type = cyclic factor = MV_PE dim = 2 | ../hls/src/units_top.cpp:33 in top_swiglu    |
+| array_partition | variable = Wu type = cyclic factor = MV_PE dim = 2 | ../hls/src/units_top.cpp:34 in top_swiglu    |
+| array_partition | variable = Wd type = cyclic factor = MV_PE dim = 2 | ../hls/src/units_top.cpp:35 in top_swiglu    |
 +-----------------+----------------------------------------------------+----------------------------------------------+
 
 

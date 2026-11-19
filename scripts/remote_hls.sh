@@ -11,10 +11,17 @@ REMOTE_DIR=trm-stop-fpga
 cd "$(dirname "$0")/.."
 
 python3 golden/gen_vectors.py build/vectors >/dev/null
-COPYFILE_DISABLE=1 tar --no-xattrs -cf - --exclude third_party --exclude .git --exclude 'build/hls_*' --exclude reports . |
+if [ "$TOP" = trm_top ]; then
+  # Full model: small loop so C-sim finishes quickly.
+  python3 -W ignore golden/run_model.py --puzzles 1 --rounds 2 --t 1 --n 1 --out build/model >/dev/null
+  EXTRA="trm_model.cpp tb_model.cpp build/model"
+else
+  EXTRA=""
+fi
+COPYFILE_DISABLE=1 tar --no-xattrs -cf - --exclude third_party --exclude .git --exclude 'build/hls_*' --exclude 'build/tb_*' --exclude build/model_full --exclude reports . |
   ssh "$HOST" "mkdir -p $REMOTE_DIR && cd $REMOTE_DIR && tar xf -"
 
-ssh "$HOST" "cd $REMOTE_DIR && bash scripts/vitis_run.sh $TOP '$STEPS'" || rc=$?
+ssh "$HOST" "cd $REMOTE_DIR && bash scripts/vitis_run.sh $TOP '$STEPS' $EXTRA" || rc=$?
 
 mkdir -p "reports/$TOP"
 ssh "$HOST" "cd $REMOTE_DIR/build && tar cf - hls_$TOP.log hls_$TOP/sol1/syn/report" | tar xf - -C "reports/$TOP" 2>/dev/null || true

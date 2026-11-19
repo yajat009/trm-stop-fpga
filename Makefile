@@ -8,9 +8,21 @@ INC      := -I$(VITIS_INC) -Ihls/include -Ihls/src -Ihls/tb
 BUILD    := build
 VEC      := $(BUILD)/vectors
 
-.PHONY: test vectors headers clean
+.PHONY: test test-model vectors model headers clean
 test: $(BUILD)/tb_units vectors
 	$(BUILD)/tb_units $(VEC)
+
+# Full network: 2 puzzles, 2 rounds of T=1, n=1 (the full 16x3x6 loop is too slow for C-sim).
+MODEL_ARGS ?= --puzzles 2 --rounds 2 --t 1 --n 1
+test-model: $(BUILD)/tb_model model
+	$(BUILD)/tb_model $(BUILD)/model
+
+model:
+	python3 -W ignore golden/run_model.py $(MODEL_ARGS) --out $(BUILD)/model
+
+$(BUILD)/tb_model: hls/tb/tb_model.cpp hls/src/*.cpp hls/src/*.h hls/include/*.h hls/tb/*.h
+	@mkdir -p $(BUILD)
+	$(CXX) $(CXXFLAGS) $(INC) hls/tb/tb_model.cpp hls/src/trm_model.cpp -o $@
 
 vectors:
 	python3 golden/gen_vectors.py $(VEC)
