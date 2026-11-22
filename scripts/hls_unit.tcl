@@ -17,7 +17,9 @@ set_top $top
 add_files    $root/hls/src/$src -cflags $cfl
 add_files -tb $root/hls/tb/$tb  -cflags $cfl
 open_solution -reset sol1 -flow_target vivado
-set_part $part
+# C-sim alone does not need a device; skipping set_part lets it run without a
+# Vivado license (balboa's 2026.1 install has none for the K26 as of 2026-11-22).
+if {$steps ne "csim"} { set_part $part }
 create_clock -period 5 -name default
 
 if {[lsearch $steps csim] >= 0}  { csim_design -argv "$root/$argv_" }
