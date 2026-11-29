@@ -3,9 +3,9 @@
 ================================================================
 == Vitis HLS Report for 'rmsnorm_256_s'
 ================================================================
-* Date:           Wed Nov 18 17:53:08 2026
+* Date:           Thu Nov 26 20:20:21 2026
 
-* Version:        2023.1 (Build 3854077 on May  4 2023)
+* Version:        2026.1 (Build 6493734 on Jun 16 2026)
 * Project:        hls_trm_top
 * Solution:       sol1 (Vivado IP Flow Target)
 * Product family: zynquplus
@@ -34,14 +34,14 @@
 
     + Detail: 
         * Instance: 
-        +---------------------------------------+----------------------------+---------+---------+----------+----------+-----+-----+---------+
-        |                                       |                            |  Latency (cycles) |  Latency (absolute) |  Interval | Pipeline|
-        |                Instance               |           Module           |   min   |   max   |    min   |    max   | min | max |   Type  |
-        +---------------------------------------+----------------------------+---------+---------+----------+----------+-----+-----+---------+
-        |grp_rmsnorm_256_Pipeline_sq_fu_207     |rmsnorm_256_Pipeline_sq     |      261|      261|  1.305 us|  1.305 us|  261|  261|       no|
-        |grp_rmsnorm_256_Pipeline_zero_fu_214   |rmsnorm_256_Pipeline_zero   |      258|      258|  1.290 us|  1.290 us|  258|  258|       no|
-        |grp_rmsnorm_256_Pipeline_scale_fu_221  |rmsnorm_256_Pipeline_scale  |      261|      261|  1.305 us|  1.305 us|  261|  261|       no|
-        +---------------------------------------+----------------------------+---------+---------+----------+----------+-----+-----+---------+
+        +---------------------------------------+----------------------------+---------+---------+----------+----------+-----+-----+-------------------+
+        |                                       |                            |  Latency (cycles) |  Latency (absolute) |  Interval |      Pipeline     |
+        |                Instance               |           Module           |   min   |   max   |    min   |    max   | min | max |        Type       |
+        +---------------------------------------+----------------------------+---------+---------+----------+----------+-----+-----+-------------------+
+        |grp_rmsnorm_256_Pipeline_sq_fu_207     |rmsnorm_256_Pipeline_sq     |      261|      261|  1.305 us|  1.305 us|    0|    0|  loop pipeline stp|
+        |grp_rmsnorm_256_Pipeline_zero_fu_214   |rmsnorm_256_Pipeline_zero   |      258|      258|  1.290 us|  1.290 us|    0|    0|  loop pipeline stp|
+        |grp_rmsnorm_256_Pipeline_scale_fu_221  |rmsnorm_256_Pipeline_scale  |      261|      261|  1.305 us|  1.305 us|    0|    0|  loop pipeline stp|
+        +---------------------------------------+----------------------------+---------+---------+----------+----------+-----+-----+-------------------+
 
         * Loop: 
         N/A
@@ -60,7 +60,7 @@
 |FIFO             |        -|     -|       -|       -|    -|
 |Instance         |        -|     4|     500|     734|    -|
 |Memory           |        1|     -|       0|       0|    -|
-|Multiplexer      |        -|     -|       -|     127|    -|
+|Multiplexer      |        -|     -|       0|     127|    -|
 |Register         |        -|     -|     181|       -|    -|
 +-----------------+---------+------+--------+--------+-----+
 |Total            |        1|     4|     681|    1823|    0|
@@ -101,11 +101,11 @@
     +---------------------------------+----------+----+---+-----+------------+------------+
     |          Variable Name          | Operation| DSP| FF| LUT | Bitwidth P0| Bitwidth P1|
     +---------------------------------+----------+----+---+-----+------------+------------+
+    |add_ln17_fu_901_p2               |         +|   0|  0|   14|           7|           2|
     |add_ln34_fu_819_p2               |         +|   0|  0|   14|           7|           5|
     |add_ln35_fu_890_p2               |         +|   0|  0|   17|          10|          10|
     |add_ln36_fu_839_p2               |         +|   0|  0|   16|           7|           4|
     |sh_fu_845_p2                     |         +|   0|  0|   16|           7|           7|
-    |sub_i_fu_901_p2                  |         +|   0|  0|   14|           7|           2|
     |sub_ln34_fu_825_p2               |         -|   0|  0|   14|           4|           7|
     |ap_block_state6_on_subcall_done  |       and|   0|  0|    2|           1|           1|
     |icmp_ln19_fu_251_p2              |      icmp|   0|  0|   47|          40|           1|
@@ -159,7 +159,7 @@
     |select_ln31_34_fu_769_p3         |    select|   0|  0|    5|           1|           5|
     |select_ln31_35_fu_783_p3         |    select|   0|  0|    5|           1|           5|
     |select_ln31_fu_525_p3            |    select|   0|  0|    3|           1|           2|
-    |shl_i_fu_910_p2                  |       shl|   0|  0|  179|           1|          64|
+    |shl_ln17_fu_910_p2               |       shl|   0|  0|  179|           1|          64|
     |shl_ln34_fu_870_p2               |       shl|   0|  0|  179|          64|          64|
     +---------------------------------+----------+----+---+-----+------------+------------+
     |Total                            |          |   0|  0|  962|         290|         346|
@@ -193,7 +193,7 @@
     |icmp_ln34_reg_944                                   |   1|   0|    1|          0|
     |sext_ln14_reg_934                                   |  64|   0|   64|          0|
     |sh_reg_959                                          |   7|   0|    7|          0|
-    |shl_i_reg_975                                       |  64|   0|   64|          0|
+    |shl_ln17_reg_975                                    |  64|   0|   64|          0|
     |sub_ln34_reg_954                                    |   6|   0|    7|          1|
     |tmp_reg_928                                         |   7|   0|   15|          8|
     |trm_RSQRT_LUT_load_reg_970                          |  15|   0|   15|          0|
@@ -219,8 +219,8 @@
 |x_address0      |  out|    8|   ap_memory|             x|         array|
 |x_ce0           |  out|    1|   ap_memory|             x|         array|
 |x_q0            |   in|   16|   ap_memory|             x|         array|
-|g_val           |   in|   24|     ap_none|         g_val|        scalar|
-|gshift_val      |   in|    6|     ap_none|    gshift_val|        scalar|
+|g               |   in|   24|     ap_none|             g|        scalar|
+|gshift          |   in|    6|     ap_none|        gshift|        scalar|
 |out_r_address0  |  out|   15|   ap_memory|         out_r|         array|
 |out_r_ce0       |  out|    1|   ap_memory|         out_r|         array|
 |out_r_we0       |  out|    1|   ap_memory|         out_r|         array|

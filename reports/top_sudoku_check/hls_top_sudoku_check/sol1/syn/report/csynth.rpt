@@ -4,25 +4,24 @@
 == Synthesis Summary Report of 'top_sudoku_check'
 ================================================================
 + General Information: 
-    * Date:           Tue Nov 17 18:47:09 2026
-    * Version:        2023.1 (Build 3854077 on May  4 2023)
+    * Date:           Thu Nov 26 20:11:51 2026
+    * Version:        2026.1 (Build 6493734 on Jun 16 2026)
     * Project:        hls_top_sudoku_check
     * Solution:       sol1 (Vivado IP Flow Target)
     * Product family: zynquplus
     * Target device:  xck26-sfvc784-2LV-c
     
 
-+ Performance & Resource Estimates: 
-    
-    PS: '+' for module; 'o' for loop; '*' for dataflow
-    +---------------------------+------+------+---------+---------+----------+---------+------+----------+------+----+-----------+-----------+-----+
-    |          Modules          | Issue|      | Latency | Latency | Iteration|         | Trip |          |      |    |           |           |     |
-    |          & Loops          | Type | Slack| (cycles)|   (ns)  |  Latency | Interval| Count| Pipelined| BRAM | DSP|     FF    |    LUT    | URAM|
-    +---------------------------+------+------+---------+---------+----------+---------+------+----------+------+----+-----------+-----------+-----+
-    |+ top_sudoku_check         |     -|  0.20|       90|  450.000|         -|       91|     -|        no|     -|   -|  561 (~0%)|  2452 (2%)|    -|
-    | + sudoku_check            |     -|  0.20|       89|  445.000|         -|       89|     -|        no|     -|   -|  558 (~0%)|  2438 (2%)|    -|
-    |  o cells_VITIS_LOOP_19_1  |     -|  3.65|       87|  435.000|         8|        1|    81|       yes|     -|   -|          -|          -|    -|
-    +---------------------------+------+------+---------+---------+----------+---------+------+----------+------+----+-----------+-----------+-----+
+* Performance & Resource Estimates: 
++---------------------------+------+---------------+----------+---------+------+----------+---------+---------+------+------+----+-----------+-----------+-----+
+|          Modules          | Issue|               | Iteration|         | Trip |          |      Latency      |      |      |    |           |           |     |
+|          & Loops          | Type | Violation Type|  Latency | Interval| Count| Pipelined| (cycles)|   (ns)  | Slack| BRAM | DSP|     FF    |    LUT    | URAM|
++---------------------------+------+---------------+----------+---------+------+----------+---------+---------+------+------+----+-----------+-----------+-----+
+|+ top_sudoku_check         |     -|              -|         -|       91|     -|        no|       90|  450.000|  0.06|     -|   -|  723 (~0%)|  2169 (1%)|    -|
+| + sudoku_check            |     -|              -|         -|       89|     -|       yes|       89|  445.000|  0.06|     -|   -|  720 (~0%)|  2155 (1%)|    -|
+|  o cells_VITIS_LOOP_19_1  |     -|              -|         8|        1|    81|       yes|       87|  435.000|  3.65|     -|   -|          -|          -|    -|
++---------------------------+------+---------------+----------+---------+------+----------+---------+---------+------+------+----+-----------+-----------+-----+
+    Name Prefix: '+' for module, 'o' for loop, '*' for dataflow
 
 
 ================================================================
@@ -84,59 +83,195 @@
 ================================================================
 == Bind Op Report
 ================================================================
-+-------------------------+-----+--------+------------+-----+--------+---------+
-| Name                    | DSP | Pragma | Variable   | Op  | Impl   | Latency |
-+-------------------------+-----+--------+------------+-----+--------+---------+
-| + top_sudoku_check      | 0   |        |            |     |        |         |
-|  + sudoku_check         | 0   |        |            |     |        |         |
-|    add_ln18_fu_410_p2   | -   |        | add_ln18   | add | fabric | 0       |
-|    add_ln18_1_fu_436_p2 | -   |        | add_ln18_1 | add | fabric | 0       |
-|    add_ln21_1_fu_490_p2 | -   |        | add_ln21_1 | add | fabric | 0       |
-|    add_ln21_fu_500_p2   | -   |        | add_ln21   | add | fabric | 0       |
-|    mul_4ns_6ns_9_1_1_U2 | -   |        | mul        | mul | auto   | 0       |
-|    add_ln27_fu_711_p2   | -   |        | add_ln27   | add | fabric | 0       |
-|    sub_ln27_fu_725_p2   | -   |        | sub_ln27   | sub | fabric | 0       |
-|    add_ln19_fu_456_p2   | -   |        | add_ln19   | add | fabric | 0       |
-+-------------------------+-----+--------+------------+-----+--------+---------+
++----------------------------+-----+--------+--------------+-----------+--------------------------+---------+
+| Name                       | DSP | Pragma | Variable     | Op        | Impl                     | Latency |
++----------------------------+-----+--------+--------------+-----------+--------------------------+---------+
+| + top_sudoku_check         | 0   |        |              |           |                          |         |
+|  + sudoku_check            | 0   |        |              |           |                          |         |
+|    icmp_ln18_fu_580_p2     |     |        | icmp_ln18    | seteq     | auto                     | 0       |
+|    add_ln18_fu_586_p2      |     |        | add_ln18     | add       | fabric                   | 0       |
+|    icmp_ln19_fu_598_p2     |     |        | icmp_ln19    | seteq     | auto                     | 0       |
+|    select_ln7_fu_604_p3    |     |        | select_ln7   | select    | auto_sel                 | 0       |
+|    empty_24_fu_612_p3      |     |        | empty_24     | select    | auto_sel                 | 0       |
+|    grp_fu_626_p0           |     |        | add_ln18_1   | add       | fabric                   | 0       |
+|    urem_4ns_3ns_4_8_1_U1   |     |        | urem_ln22    | urem      | auto                     | 7       |
+|    mul_4ns_6ns_9_1_1_U2    |     |        | mul_ln22     | mul       | auto                     | 0       |
+|    empty_25_fu_702_p2      |     |        | empty_25     | seteq     | auto                     | 0       |
+|    empty_26_fu_708_p2      |     |        | empty_26     | seteq     | auto                     | 0       |
+|    empty_27_fu_714_p2      |     |        | empty_27     | or        | auto                     | 0       |
+|    empty_28_fu_720_p2      |     |        | empty_28     | seteq     | auto                     | 0       |
+|    empty_29_fu_726_p2      |     |        | empty_29     | or        | auto                     | 0       |
+|    empty_30_fu_732_p2      |     |        | empty_30     | seteq     | auto                     | 0       |
+|    empty_31_fu_738_p2      |     |        | empty_31     | or        | auto                     | 0       |
+|    empty_32_fu_744_p2      |     |        | empty_32     | seteq     | auto                     | 0       |
+|    empty_33_fu_750_p2      |     |        | empty_33     | or        | auto                     | 0       |
+|    empty_34_fu_756_p2      |     |        | empty_34     | seteq     | auto                     | 0       |
+|    empty_35_fu_762_p2      |     |        | empty_35     | or        | auto                     | 0       |
+|    empty_36_fu_768_p2      |     |        | empty_36     | seteq     | auto                     | 0       |
+|    empty_37_fu_774_p2      |     |        | empty_37     | or        | auto                     | 0       |
+|    add_ln27_fu_833_p2      |     |        | add_ln27     | add       | fabric                   | 0       |
+|    bit_fu_842_p2           |     |        | bit          | shl       | auto_pipe                | 0       |
+|    sparsemux_19_4_9_1_1_U3 |     |        | tmp_1        | sparsemux | compactencoding_dontcare | 0       |
+|    row_9_fu_891_p2         |     |        | row_9        | or        | auto                     | 0       |
+|    icmp_ln28_fu_897_p2     |     |        | icmp_ln28    | seteq     | auto                     | 0       |
+|    icmp_ln28_2_fu_902_p2   |     |        | icmp_ln28_2  | seteq     | auto                     | 0       |
+|    icmp_ln28_3_fu_907_p2   |     |        | icmp_ln28_3  | seteq     | auto                     | 0       |
+|    icmp_ln28_4_fu_912_p2   |     |        | icmp_ln28_4  | seteq     | auto                     | 0       |
+|    icmp_ln28_5_fu_917_p2   |     |        | icmp_ln28_5  | seteq     | auto                     | 0       |
+|    icmp_ln28_6_fu_922_p2   |     |        | icmp_ln28_6  | seteq     | auto                     | 0       |
+|    icmp_ln28_7_fu_927_p2   |     |        | icmp_ln28_7  | seteq     | auto                     | 0       |
+|    icmp_ln28_8_fu_932_p2   |     |        | icmp_ln28_8  | seteq     | auto                     | 0       |
+|    or_ln28_fu_937_p2       |     |        | or_ln28      | or        | auto                     | 0       |
+|    or_ln28_1_fu_943_p2     |     |        | or_ln28_1    | or        | auto                     | 0       |
+|    or_ln28_2_fu_949_p2     |     |        | or_ln28_2    | or        | auto                     | 0       |
+|    or_ln28_3_fu_955_p2     |     |        | or_ln28_3    | or        | auto                     | 0       |
+|    or_ln28_4_fu_961_p2     |     |        | or_ln28_4    | or        | auto                     | 0       |
+|    or_ln28_5_fu_967_p2     |     |        | or_ln28_5    | or        | auto                     | 0       |
+|    or_ln28_6_fu_973_p2     |     |        | or_ln28_6    | or        | auto                     | 0       |
+|    row_10_fu_979_p3        |     |        | row_10       | select    | auto_sel                 | 0       |
+|    row_11_fu_987_p3        |     |        | row_11       | select    | auto_sel                 | 0       |
+|    row_12_fu_995_p3        |     |        | row_12       | select    | auto_sel                 | 0       |
+|    row_13_fu_1003_p3       |     |        | row_13       | select    | auto_sel                 | 0       |
+|    row_14_fu_1011_p3       |     |        | row_14       | select    | auto_sel                 | 0       |
+|    row_15_fu_1019_p3       |     |        | row_15       | select    | auto_sel                 | 0       |
+|    row_16_fu_1027_p3       |     |        | row_16       | select    | auto_sel                 | 0       |
+|    row_17_fu_1035_p3       |     |        | row_17       | select    | auto_sel                 | 0       |
+|    row_18_fu_1043_p3       |     |        | row_18       | select    | auto_sel                 | 0       |
+|    sparsemux_19_4_9_1_1_U4 |     |        | tmp_2        | sparsemux | compactencoding_dontcare | 0       |
+|    col_9_fu_1121_p2        |     |        | col_9        | or        | auto                     | 0       |
+|    sparsemux_19_4_9_1_1_U5 |     |        | tmp_3        | sparsemux | compactencoding_dontcare | 0       |
+|    box_9_fu_1262_p2        |     |        | box_9        | or        | auto                     | 0       |
+|    icmp_ln28_9_fu_1268_p2  |     |        | icmp_ln28_9  | seteq     | auto                     | 0       |
+|    icmp_ln28_10_fu_1274_p2 |     |        | icmp_ln28_10 | seteq     | auto                     | 0       |
+|    icmp_ln28_11_fu_1280_p2 |     |        | icmp_ln28_11 | seteq     | auto                     | 0       |
+|    icmp_ln28_12_fu_1286_p2 |     |        | icmp_ln28_12 | seteq     | auto                     | 0       |
+|    icmp_ln28_13_fu_1292_p2 |     |        | icmp_ln28_13 | seteq     | auto                     | 0       |
+|    icmp_ln28_14_fu_1298_p2 |     |        | icmp_ln28_14 | seteq     | auto                     | 0       |
+|    icmp_ln28_15_fu_1304_p2 |     |        | icmp_ln28_15 | seteq     | auto                     | 0       |
+|    icmp_ln28_16_fu_1310_p2 |     |        | icmp_ln28_16 | seteq     | auto                     | 0       |
+|    or_ln28_9_fu_1316_p2    |     |        | or_ln28_9    | or        | auto                     | 0       |
+|    or_ln28_10_fu_1322_p2   |     |        | or_ln28_10   | or        | auto                     | 0       |
+|    or_ln28_11_fu_1328_p2   |     |        | or_ln28_11   | or        | auto                     | 0       |
+|    or_ln28_12_fu_1334_p2   |     |        | or_ln28_12   | or        | auto                     | 0       |
+|    or_ln28_13_fu_1340_p2   |     |        | or_ln28_13   | or        | auto                     | 0       |
+|    or_ln28_14_fu_1346_p2   |     |        | or_ln28_14   | or        | auto                     | 0       |
+|    or_ln28_15_fu_1352_p2   |     |        | or_ln28_15   | or        | auto                     | 0       |
+|    box_10_fu_1358_p3       |     |        | box_10       | select    | auto_sel                 | 0       |
+|    box_11_fu_1366_p3       |     |        | box_11       | select    | auto_sel                 | 0       |
+|    box_12_fu_1374_p3       |     |        | box_12       | select    | auto_sel                 | 0       |
+|    box_13_fu_1382_p3       |     |        | box_13       | select    | auto_sel                 | 0       |
+|    box_14_fu_1390_p3       |     |        | box_14       | select    | auto_sel                 | 0       |
+|    box_15_fu_1398_p3       |     |        | box_15       | select    | auto_sel                 | 0       |
+|    box_16_fu_1406_p3       |     |        | box_16       | select    | auto_sel                 | 0       |
+|    box_17_fu_1414_p3       |     |        | box_17       | select    | auto_sel                 | 0       |
+|    box_18_fu_1422_p3       |     |        | box_18       | select    | auto_sel                 | 0       |
+|    icmp_ln29_fu_1430_p2    |     |        | icmp_ln29    | seteq     | auto                     | 0       |
+|    icmp_ln29_1_fu_1619_p2  |     |        | icmp_ln29_1  | seteq     | auto                     | 0       |
+|    and_ln29_fu_1624_p2     |     |        | and_ln29     | and       | auto                     | 0       |
+|    add_ln19_fu_632_p2      |     |        | add_ln19     | add       | fabric                   | 0       |
+|    and_ln36_fu_1700_p2     |     |        | and_ln36     | and       | auto                     | 0       |
+|    icmp_ln36_fu_1706_p2    |     |        | icmp_ln36    | seteq     | auto                     | 0       |
+|    icmp_ln36_1_fu_1712_p2  |     |        | icmp_ln36_1  | seteq     | auto                     | 0       |
+|    and_ln36_1_fu_1721_p2   |     |        | and_ln36_1   | and       | auto                     | 0       |
+|    icmp_ln36_2_fu_1727_p2  |     |        | icmp_ln36_2  | seteq     | auto                     | 0       |
+|    icmp_ln36_3_fu_1733_p2  |     |        | icmp_ln36_3  | seteq     | auto                     | 0       |
+|    and_ln36_2_fu_1742_p2   |     |        | and_ln36_2   | and       | auto                     | 0       |
+|    icmp_ln36_4_fu_1748_p2  |     |        | icmp_ln36_4  | seteq     | auto                     | 0       |
+|    icmp_ln36_5_fu_1754_p2  |     |        | icmp_ln36_5  | seteq     | auto                     | 0       |
+|    and_ln36_3_fu_1763_p2   |     |        | and_ln36_3   | and       | auto                     | 0       |
+|    icmp_ln36_6_fu_1769_p2  |     |        | icmp_ln36_6  | seteq     | auto                     | 0       |
+|    icmp_ln36_7_fu_1775_p2  |     |        | icmp_ln36_7  | seteq     | auto                     | 0       |
+|    and_ln36_4_fu_1784_p2   |     |        | and_ln36_4   | and       | auto                     | 0       |
+|    icmp_ln36_8_fu_1790_p2  |     |        | icmp_ln36_8  | seteq     | auto                     | 0       |
+|    icmp_ln36_9_fu_1796_p2  |     |        | icmp_ln36_9  | seteq     | auto                     | 0       |
+|    and_ln36_5_fu_1805_p2   |     |        | and_ln36_5   | and       | auto                     | 0       |
+|    icmp_ln36_10_fu_1811_p2 |     |        | icmp_ln36_10 | seteq     | auto                     | 0       |
+|    icmp_ln36_11_fu_1817_p2 |     |        | icmp_ln36_11 | seteq     | auto                     | 0       |
+|    and_ln36_6_fu_1826_p2   |     |        | and_ln36_6   | and       | auto                     | 0       |
+|    icmp_ln36_12_fu_1832_p2 |     |        | icmp_ln36_12 | seteq     | auto                     | 0       |
+|    icmp_ln36_13_fu_1838_p2 |     |        | icmp_ln36_13 | seteq     | auto                     | 0       |
+|    and_ln36_7_fu_1847_p2   |     |        | and_ln36_7   | and       | auto                     | 0       |
+|    icmp_ln36_14_fu_1853_p2 |     |        | icmp_ln36_14 | seteq     | auto                     | 0       |
+|    icmp_ln36_15_fu_1859_p2 |     |        | icmp_ln36_15 | seteq     | auto                     | 0       |
+|    and_ln36_8_fu_1868_p2   |     |        | and_ln36_8   | and       | auto                     | 0       |
+|    icmp_ln36_16_fu_1874_p2 |     |        | icmp_ln36_16 | seteq     | auto                     | 0       |
+|    icmp_ln36_17_fu_1880_p2 |     |        | icmp_ln36_17 | seteq     | auto                     | 0       |
+|    and_ln36_9_fu_1886_p2   |     |        | and_ln36_9   | and       | auto                     | 0       |
+|    and_ln36_10_fu_1892_p2  |     |        | and_ln36_10  | and       | auto                     | 0       |
+|    and_ln36_11_fu_1898_p2  |     |        | and_ln36_11  | and       | auto                     | 0       |
+|    and_ln36_12_fu_1904_p2  |     |        | and_ln36_12  | and       | auto                     | 0       |
+|    and_ln36_13_fu_1910_p2  |     |        | and_ln36_13  | and       | auto                     | 0       |
+|    and_ln36_14_fu_1916_p2  |     |        | and_ln36_14  | and       | auto                     | 0       |
+|    and_ln36_15_fu_1922_p2  |     |        | and_ln36_15  | and       | auto                     | 0       |
+|    and_ln36_16_fu_1928_p2  |     |        | and_ln36_16  | and       | auto                     | 0       |
+|    and_ln36_17_fu_1934_p2  |     |        | and_ln36_17  | and       | auto                     | 0       |
+|    and_ln36_18_fu_1940_p2  |     |        | and_ln36_18  | and       | auto                     | 0       |
+|    and_ln36_19_fu_1946_p2  |     |        | and_ln36_19  | and       | auto                     | 0       |
+|    and_ln36_20_fu_1952_p2  |     |        | and_ln36_20  | and       | auto                     | 0       |
+|    and_ln36_21_fu_1958_p2  |     |        | and_ln36_21  | and       | auto                     | 0       |
+|    and_ln36_22_fu_1964_p2  |     |        | and_ln36_22  | and       | auto                     | 0       |
+|    and_ln36_23_fu_1970_p2  |     |        | and_ln36_23  | and       | auto                     | 0       |
+|    and_ln36_24_fu_1976_p2  |     |        | and_ln36_24  | and       | auto                     | 0       |
+|    and_ln36_25_fu_1982_p2  |     |        | and_ln36_25  | and       | auto                     | 0       |
+|    ap_return               |     |        | ok_1         | and       | auto                     | 0       |
++----------------------------+-----+--------+--------------+-----------+--------------------------+---------+
 
 
 ================================================================
-== Bind Storage Report
+== Storage Report
 ================================================================
   No bind storage info in design
 
 ================================================================
 == Pragma Report
 ================================================================
+* Ignored Pragmas
++-----------------+----------------------------------------------------+------------------------------------------------+-----------------+
+| Type            | Options                                            | Location                                       | Messages        |
++-----------------+----------------------------------------------------+------------------------------------------------+-----------------+
+| UNROLL          |                                                    | in matvec (../hls/src/matvec.h:22)             | Not implemented |
+| INLINE          |                                                    | in sat (../hls/src/requant.h:8)                | Not implemented |
+| INLINE          |                                                    | in rshift_round (../hls/src/requant.h:16)      | Not implemented |
+| INLINE          |                                                    | in requant (../hls/src/requant.h:22)           | Not implemented |
+| UNROLL          |                                                    | in rmsnorm (../hls/src/rmsnorm.h:30)           | Not implemented |
+| INLINE          |                                                    | in stop_decide (../hls/src/stop_unit.h:20)     | Not implemented |
+| ARRAY_PARTITION | variable = row complete                            | in sudoku_check (../hls/src/sudoku_check.h:8)  | Not implemented |
+| ARRAY_PARTITION | variable = col complete                            | in sudoku_check (../hls/src/sudoku_check.h:9)  | Not implemented |
+| ARRAY_PARTITION | variable = box complete                            | in sudoku_check (../hls/src/sudoku_check.h:10) | Not implemented |
+| UNROLL          |                                                    | in sudoku_check (../hls/src/sudoku_check.h:13) | Not implemented |
+| UNROLL          |                                                    | in sudoku_check (../hls/src/sudoku_check.h:35) | Not implemented |
+| ARRAY_PARTITION | variable = h type = cyclic factor = PE             | in swiglu (../hls/src/swiglu.h:25)             | Not implemented |
+| ARRAY_PARTITION | variable = W type = cyclic factor = MV_PE dim = 2  | in top_matvec (../hls/src/units_top.cpp:16)    | Not implemented |
+| ARRAY_PARTITION | variable = x type = cyclic factor = MV_PE          | in top_matvec (../hls/src/units_top.cpp:17)    | Not implemented |
+| ARRAY_PARTITION | variable = x type = cyclic factor = MV_PE          | in top_swiglu (../hls/src/units_top.cpp:32)    | Not implemented |
+| ARRAY_PARTITION | variable = Wg type = cyclic factor = MV_PE dim = 2 | in top_swiglu (../hls/src/units_top.cpp:33)    | Not implemented |
+| ARRAY_PARTITION | variable = Wu type = cyclic factor = MV_PE dim = 2 | in top_swiglu (../hls/src/units_top.cpp:34)    | Not implemented |
+| ARRAY_PARTITION | variable = Wd type = cyclic factor = MV_PE dim = 2 | in top_swiglu (../hls/src/units_top.cpp:35)    | Not implemented |
++-----------------+----------------------------------------------------+------------------------------------------------+-----------------+
+
+* Implemented Pragmas
++-----------------+----------------------------------+--------------------------------------------------+
+| Type            | Options                          | Location                                         |
++-----------------+----------------------------------+--------------------------------------------------+
+| ARRAY_PARTITION | dim=1 type=complete variable=row | in trm::sudoku_check (hls/src/sudoku_check.h:8)  |
+| ARRAY_PARTITION | dim=1 type=complete variable=col | in trm::sudoku_check (hls/src/sudoku_check.h:9)  |
+| ARRAY_PARTITION | dim=1 type=complete variable=box | in trm::sudoku_check (hls/src/sudoku_check.h:10) |
+| UNROLL          |                                  | in trm::sudoku_check (hls/src/sudoku_check.h:13) |
+| UNROLL          |                                  | in trm::sudoku_check (hls/src/sudoku_check.h:35) |
++-----------------+----------------------------------+--------------------------------------------------+
+
 * Valid Pragma Syntax
-+-----------------+----------------------------------------------------+----------------------------------------------+
-| Type            | Options                                            | Location                                     |
-+-----------------+----------------------------------------------------+----------------------------------------------+
-| pipeline        | II = 1                                             | ../hls/src/matvec.h:15 in matvec             |
-| unroll          |                                                    | ../hls/src/matvec.h:19 in matvec             |
-| inline          |                                                    | ../hls/src/requant.h:8 in sat                |
-| inline          |                                                    | ../hls/src/requant.h:16 in rshift_round      |
-| inline          |                                                    | ../hls/src/requant.h:22 in requant           |
-| pipeline        | II = 1                                             | ../hls/src/rmsnorm.h:15 in rmsnorm           |
-| unroll          |                                                    | ../hls/src/rmsnorm.h:28 in rmsnorm           |
-| pipeline        | II = 1                                             | ../hls/src/rmsnorm.h:37 in rmsnorm           |
-| inline          |                                                    | ../hls/src/stop_unit.h:19 in stop_decide     |
-| pipeline        | II = 1                                             | ../hls/src/stop_unit.h:41 in halt_logit      |
-| array_partition | variable = row complete                            | ../hls/src/sudoku_check.h:8 in sudoku_check  |
-| array_partition | variable = col complete                            | ../hls/src/sudoku_check.h:9 in sudoku_check  |
-| array_partition | variable = box complete                            | ../hls/src/sudoku_check.h:10 in sudoku_check |
-| unroll          |                                                    | ../hls/src/sudoku_check.h:13 in sudoku_check |
-| pipeline        | II = 1                                             | ../hls/src/sudoku_check.h:20 in sudoku_check |
-| unroll          |                                                    | ../hls/src/sudoku_check.h:35 in sudoku_check |
-| array_partition | variable = h type = cyclic factor = PE             | ../hls/src/swiglu.h:19 in swiglu             |
-| pipeline        | II = 1                                             | ../hls/src/swiglu.h:24 in swiglu             |
-| pipeline        | II = 1                                             | ../hls/src/swiglu.h:33 in swiglu             |
-| array_partition | variable = W type = cyclic factor = MV_PE dim = 2  | ../hls/src/units_top.cpp:16 in top_matvec    |
-| array_partition | variable = x type = cyclic factor = MV_PE          | ../hls/src/units_top.cpp:17 in top_matvec    |
-| array_partition | variable = x type = cyclic factor = MV_PE          | ../hls/src/units_top.cpp:28 in top_swiglu    |
-| array_partition | variable = Wg type = cyclic factor = MV_PE dim = 2 | ../hls/src/units_top.cpp:29 in top_swiglu    |
-| array_partition | variable = Wu type = cyclic factor = MV_PE dim = 2 | ../hls/src/units_top.cpp:30 in top_swiglu    |
-| array_partition | variable = Wd type = cyclic factor = MV_PE dim = 2 | ../hls/src/units_top.cpp:31 in top_swiglu    |
-+-----------------+----------------------------------------------------+----------------------------------------------+
++----------+---------+------------------------------------------------+
+| Type     | Options | Location                                       |
++----------+---------+------------------------------------------------+
+| PIPELINE | II = 1  | in matvec (../hls/src/matvec.h:16)             |
+| PIPELINE | II = 1  | in rmsnorm (../hls/src/rmsnorm.h:15)           |
+| PIPELINE | II = 1  | in rmsnorm (../hls/src/rmsnorm.h:22)           |
+| PIPELINE | II = 1  | in rmsnorm (../hls/src/rmsnorm.h:39)           |
+| PIPELINE | II = 1  | in halt_logit (../hls/src/stop_unit.h:42)      |
+| PIPELINE | II = 1  | in sudoku_check (../hls/src/sudoku_check.h:20) |
+| PIPELINE | II = 1  | in swiglu (../hls/src/swiglu.h:30)             |
+| PIPELINE | II = 1  | in swiglu (../hls/src/swiglu.h:39)             |
++----------+---------+------------------------------------------------+
 
 

@@ -3,9 +3,9 @@
 ================================================================
 == Vitis HLS Report for 'p_anonymous_namespace_tok_mix_Pipeline_outq'
 ================================================================
-* Date:           Wed Nov 18 17:53:03 2026
+* Date:           Thu Nov 26 20:20:19 2026
 
-* Version:        2023.1 (Build 3854077 on May  4 2023)
+* Version:        2026.1 (Build 6493734 on Jun 16 2026)
 * Project:        hls_trm_top
 * Solution:       sol1 (Vivado IP Flow Target)
 * Product family: zynquplus
@@ -25,12 +25,12 @@
 
 + Latency: 
     * Summary: 
-    +---------+---------+----------+----------+-----+-----+---------+
-    |  Latency (cycles) |  Latency (absolute) |  Interval | Pipeline|
-    |   min   |   max   |    min   |    max   | min | max |   Type  |
-    +---------+---------+----------+----------+-----+-----+---------+
-    |      102|      102|  0.510 us|  0.510 us|  102|  102|       no|
-    +---------+---------+----------+----------+-----+-----+---------+
+    +---------+---------+----------+----------+-----+-----+-------------------+
+    |  Latency (cycles) |  Latency (absolute) |  Interval |      Pipeline     |
+    |   min   |   max   |    min   |    max   | min | max |        Type       |
+    +---------+---------+----------+----------+-----+-----+-------------------+
+    |      102|      102|  0.510 us|  0.510 us|    0|    0|  loop pipeline stp|
+    +---------+---------+----------+----------+-----+-----+-------------------+
 
     + Detail: 
         * Instance: 
@@ -58,7 +58,7 @@
 |FIFO             |        -|     -|       -|       -|    -|
 |Instance         |        -|     4|       0|      20|    -|
 |Memory           |        -|     -|       -|       -|    -|
-|Multiplexer      |        -|     -|       -|      36|    -|
+|Multiplexer      |        -|     -|       0|      36|    -|
 |Register         |        -|     -|     334|      32|    -|
 +-----------------+---------+------+--------+--------+-----+
 |Total            |        0|     4|     334|     544|    0|
@@ -73,7 +73,7 @@
     +-------------------------+--------------------+---------+----+---+----+-----+
     |         Instance        |       Module       | BRAM_18K| DSP| FF| LUT| URAM|
     +-------------------------+--------------------+---------+----+---+----+-----+
-    |mul_32s_32s_64_1_1_U245  |mul_32s_32s_64_1_1  |        0|   4|  0|  20|    0|
+    |mul_32s_32s_64_1_1_U247  |mul_32s_32s_64_1_1  |        0|   4|  0|  20|    0|
     +-------------------------+--------------------+---------+----+---+----+-----+
     |Total                    |                    |        0|   4|  0|  20|    0|
     +-------------------------+--------------------+---------+----+---+----+-----+
@@ -88,23 +88,23 @@
     N/A
 
     * Expression: 
-    +-----------------------+----------+----+---+-----+------------+------------+
-    |     Variable Name     | Operation| DSP| FF| LUT | Bitwidth P0| Bitwidth P1|
-    +-----------------------+----------+----+---+-----+------------+------------+
-    |add_ln17_fu_184_p2     |         +|   0|  0|   71|          64|          64|
-    |add_ln38_fu_145_p2     |         +|   0|  0|   14|           7|           1|
-    |add_ln40_fu_160_p2     |         +|   0|  0|   15|           8|           8|
-    |ashr_ln17_fu_188_p2    |      ashr|   0|  0|  179|          64|          64|
-    |icmp_ln11_4_fu_208_p2  |      icmp|   0|  0|   71|          64|          17|
-    |icmp_ln11_fu_203_p2    |      icmp|   0|  0|   56|          49|           1|
-    |icmp_ln38_fu_139_p2    |      icmp|   0|  0|   14|           7|           6|
-    |or_ln11_fu_224_p2      |        or|   0|  0|    2|           1|           1|
-    |select_ln11_fu_216_p3  |    select|   0|  0|   16|           1|          15|
-    |t_d0                   |    select|   0|  0|   16|           1|          16|
-    |ap_enable_pp0          |       xor|   0|  0|    2|           1|           2|
-    +-----------------------+----------+----+---+-----+------------+------------+
-    |Total                  |          |   0|  0|  456|         267|         195|
-    +-----------------------+----------+----+---+-----+------------+------------+
+    +-------------------------+----------+----+---+-----+------------+------------+
+    |      Variable Name      | Operation| DSP| FF| LUT | Bitwidth P0| Bitwidth P1|
+    +-------------------------+----------+----+---+-----+------------+------------+
+    |add_ln17_fu_186_p2       |         +|   0|  0|   71|          64|          64|
+    |add_ln38_fu_147_p2       |         +|   0|  0|   14|           7|           1|
+    |add_ln40_fu_162_p2       |         +|   0|  0|   15|           8|           8|
+    |ashr_ln17_fu_190_p2      |      ashr|   0|  0|  179|          64|          64|
+    |icmp_ln11_4_fu_210_p2    |      icmp|   0|  0|   71|          64|          17|
+    |icmp_ln11_fu_205_p2      |      icmp|   0|  0|   56|          49|           1|
+    |icmp_ln38_fu_141_p2      |      icmp|   0|  0|   14|           7|           6|
+    |or_ln11_fu_226_p2        |        or|   0|  0|    2|           1|           1|
+    |select_ln11_4_fu_232_p3  |    select|   0|  0|   16|           1|          16|
+    |select_ln11_fu_218_p3    |    select|   0|  0|   16|           1|          15|
+    |ap_enable_pp0            |       xor|   0|  0|    2|           1|           2|
+    +-------------------------+----------+----+---+-----+------------+------------+
+    |Total                    |          |   0|  0|  456|         267|         195|
+    +-------------------------+----------+----+---+-----+------------+------------+
 
     * Multiplexer: 
     +-------------------------+----+-----------+-----+-----------+
@@ -113,7 +113,7 @@
     |ap_done_int              |   9|          2|    1|          2|
     |ap_enable_reg_pp0_iter1  |   9|          2|    1|          2|
     |ap_sig_allocacmp_i_10    |   9|          2|    7|         14|
-    |i_fu_54                  |   9|          2|    7|         14|
+    |i_fu_56                  |   9|          2|    7|         14|
     +-------------------------+----+-----------+-----+-----------+
     |Total                    |  36|          8|   16|         32|
     +-------------------------+----+-----------+-----+-----------+
@@ -122,7 +122,7 @@
     +----------------------------------+----+----+-----+-----------+
     |               Name               | FF | LUT| Bits| Const Bits|
     +----------------------------------+----+----+-----+-----------+
-    |acc_reg_275                       |  32|   0|   32|          0|
+    |acc_reg_277                       |  32|   0|   32|          0|
     |ap_CS_fsm                         |   1|   0|    1|          0|
     |ap_done_reg                       |   1|   0|    1|          0|
     |ap_enable_reg_pp0_iter1           |   1|   0|    1|          0|
@@ -132,14 +132,14 @@
     |ap_loop_exit_ready_pp0_iter1_reg  |   1|   0|    1|          0|
     |ap_loop_exit_ready_pp0_iter2_reg  |   1|   0|    1|          0|
     |ap_loop_exit_ready_pp0_iter3_reg  |   1|   0|    1|          0|
-    |ashr_ln17_reg_290                 |  64|   0|   64|          0|
-    |i_fu_54                           |   7|   0|    7|          0|
-    |m_reg_280                         |  32|   0|   32|          0|
-    |p_reg_285                         |  64|   0|   64|          0|
-    |sh_prom1_i_i19_i_cast_reg_251     |   6|   0|   64|         58|
-    |tmp_reg_296                       |  49|   0|   49|          0|
-    |zext_ln38_reg_260                 |   7|   0|   64|         57|
-    |zext_ln38_reg_260                 |  64|  32|   64|         57|
+    |ashr_ln17_reg_292                 |  64|   0|   64|          0|
+    |i_fu_56                           |   7|   0|    7|          0|
+    |m_reg_282                         |  32|   0|   32|          0|
+    |p_reg_287                         |  64|   0|   64|          0|
+    |tmp_reg_298                       |  49|   0|   49|          0|
+    |zext_ln17_9_cast_reg_253          |   6|   0|   64|         58|
+    |zext_ln38_reg_262                 |   7|   0|   64|         57|
+    |zext_ln38_reg_262                 |  64|  32|   64|         57|
     +----------------------------------+----+----+-----+-----------+
     |Total                             | 334|  32|  449|        172|
     +----------------------------------+----+----+-----+-----------+
@@ -150,27 +150,27 @@
 == Interface
 ================================================================
 * Summary: 
-+------------------+-----+-----+------------+--------------------------------------------+--------------+
-|     RTL Ports    | Dir | Bits|  Protocol  |                Source Object               |    C Type    |
-+------------------+-----+-----+------------+--------------------------------------------+--------------+
-|ap_clk            |   in|    1|  ap_ctrl_hs|  (anonymous namespace)tok_mix_Pipeline_outq|  return value|
-|ap_rst            |   in|    1|  ap_ctrl_hs|  (anonymous namespace)tok_mix_Pipeline_outq|  return value|
-|ap_start          |   in|    1|  ap_ctrl_hs|  (anonymous namespace)tok_mix_Pipeline_outq|  return value|
-|ap_done           |  out|    1|  ap_ctrl_hs|  (anonymous namespace)tok_mix_Pipeline_outq|  return value|
-|ap_idle           |  out|    1|  ap_ctrl_hs|  (anonymous namespace)tok_mix_Pipeline_outq|  return value|
-|ap_ready          |  out|    1|  ap_ctrl_hs|  (anonymous namespace)tok_mix_Pipeline_outq|  return value|
-|select_ln40       |   in|    6|     ap_none|                                 select_ln40|        scalar|
-|down_i_address0   |  out|    7|   ap_memory|                                      down_i|         array|
-|down_i_ce0        |  out|    1|   ap_memory|                                      down_i|         array|
-|down_i_q0         |   in|   32|   ap_memory|                                      down_i|         array|
-|shl_i_i17_i       |   in|   64|     ap_none|                                 shl_i_i17_i|        scalar|
-|sh_prom1_i_i19_i  |   in|    6|     ap_none|                            sh_prom1_i_i19_i|        scalar|
-|t_address0        |  out|    7|   ap_memory|                                           t|         array|
-|t_ce0             |  out|    1|   ap_memory|                                           t|         array|
-|t_we0             |  out|    1|   ap_memory|                                           t|         array|
-|t_d0              |  out|   16|   ap_memory|                                           t|         array|
-|tokMd_address0    |  out|    8|   ap_memory|                                       tokMd|         array|
-|tokMd_ce0         |  out|    1|   ap_memory|                                       tokMd|         array|
-|tokMd_q0          |   in|   32|   ap_memory|                                       tokMd|         array|
-+------------------+-----+-----+------------+--------------------------------------------+--------------+
++----------------+-----+-----+------------+--------------------------------------------+--------------+
+|    RTL Ports   | Dir | Bits|  Protocol  |                Source Object               |    C Type    |
++----------------+-----+-----+------------+--------------------------------------------+--------------+
+|ap_clk          |   in|    1|  ap_ctrl_hs|  (anonymous namespace)tok_mix_Pipeline_outq|  return value|
+|ap_rst          |   in|    1|  ap_ctrl_hs|  (anonymous namespace)tok_mix_Pipeline_outq|  return value|
+|ap_start        |   in|    1|  ap_ctrl_hs|  (anonymous namespace)tok_mix_Pipeline_outq|  return value|
+|ap_done         |  out|    1|  ap_ctrl_hs|  (anonymous namespace)tok_mix_Pipeline_outq|  return value|
+|ap_idle         |  out|    1|  ap_ctrl_hs|  (anonymous namespace)tok_mix_Pipeline_outq|  return value|
+|ap_ready        |  out|    1|  ap_ctrl_hs|  (anonymous namespace)tok_mix_Pipeline_outq|  return value|
+|select_ln40     |   in|    6|     ap_none|                                 select_ln40|        scalar|
+|down_address0   |  out|    7|   ap_memory|                                        down|         array|
+|down_ce0        |  out|    1|   ap_memory|                                        down|         array|
+|down_q0         |   in|   32|   ap_memory|                                        down|         array|
+|shl_ln17_3      |   in|   64|     ap_none|                                  shl_ln17_3|        scalar|
+|zext_ln17_9     |   in|    6|     ap_none|                                 zext_ln17_9|        scalar|
+|t_address0      |  out|    7|   ap_memory|                                           t|         array|
+|t_ce0           |  out|    1|   ap_memory|                                           t|         array|
+|t_we0           |  out|    1|   ap_memory|                                           t|         array|
+|t_d0            |  out|   16|   ap_memory|                                           t|         array|
+|tokMd_address0  |  out|    8|   ap_memory|                                       tokMd|         array|
+|tokMd_ce0       |  out|    1|   ap_memory|                                       tokMd|         array|
+|tokMd_q0        |   in|   32|   ap_memory|                                       tokMd|         array|
++----------------+-----+-----+------------+--------------------------------------------+--------------+
 

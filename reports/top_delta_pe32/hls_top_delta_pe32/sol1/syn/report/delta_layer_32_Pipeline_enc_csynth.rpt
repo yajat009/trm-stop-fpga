@@ -1,0 +1,172 @@
+
+
+================================================================
+== Vitis HLS Report for 'delta_layer_32_Pipeline_enc'
+================================================================
+* Date:           Thu Nov 26 20:21:32 2026
+
+* Version:        2026.1 (Build 6493734 on Jun 16 2026)
+* Project:        hls_top_delta_pe32
+* Solution:       sol1 (Vivado IP Flow Target)
+* Product family: zynquplus
+* Target device:  xck26-sfvc784-2LV-c
+
+
+================================================================
+== Performance Estimates
+================================================================
++ Timing: 
+    * Summary: 
+    +--------+---------+----------+------------+
+    |  Clock |  Target | Estimated| Uncertainty|
+    +--------+---------+----------+------------+
+    |ap_clk  |  5.00 ns|  3.532 ns|     1.35 ns|
+    +--------+---------+----------+------------+
+
++ Latency: 
+    * Summary: 
+    +---------+---------+----------+----------+-----+-----+-------------------+
+    |  Latency (cycles) |  Latency (absolute) |  Interval |      Pipeline     |
+    |   min   |   max   |    min   |    max   | min | max |        Type       |
+    +---------+---------+----------+----------+-----+-----+-------------------+
+    |      259|      259|  1.295 us|  1.295 us|    0|    0|  loop pipeline stp|
+    +---------+---------+----------+----------+-----+-----+-------------------+
+
+    + Detail: 
+        * Instance: 
+        N/A
+
+        * Loop: 
+        +----------+---------+---------+----------+-----------+-----------+------+----------+
+        |          |  Latency (cycles) | Iteration|  Initiation Interval  | Trip |          |
+        | Loop Name|   min   |   max   |  Latency |  achieved |   target  | Count| Pipelined|
+        +----------+---------+---------+----------+-----------+-----------+------+----------+
+        |- enc     |      257|      257|         3|          1|          1|   256|       yes|
+        +----------+---------+---------+----------+-----------+-----------+------+----------+
+
+
+
+================================================================
+== Utilization Estimates
+================================================================
+* Summary: 
++-----------------+---------+------+--------+--------+-----+
+|       Name      | BRAM_18K|  DSP |   FF   |   LUT  | URAM|
++-----------------+---------+------+--------+--------+-----+
+|DSP              |        -|     -|       -|       -|    -|
+|Expression       |        -|     -|       0|     128|    -|
+|FIFO             |        -|     -|       -|       -|    -|
+|Instance         |        -|     -|       -|       -|    -|
+|Memory           |        -|     -|       -|       -|    -|
+|Multiplexer      |        -|     -|       0|      45|    -|
+|Register         |        -|     -|      98|       -|    -|
++-----------------+---------+------+--------+--------+-----+
+|Total            |        0|     0|      98|     173|    0|
++-----------------+---------+------+--------+--------+-----+
+|Available        |      288|  1248|  234240|  117120|   64|
++-----------------+---------+------+--------+--------+-----+
+|Utilization (%)  |        0|     0|      ~0|      ~0|    0|
++-----------------+---------+------+--------+--------+-----+
+
++ Detail: 
+    * Instance: 
+    N/A
+
+    * DSP: 
+    N/A
+
+    * Memory: 
+    N/A
+
+    * FIFO: 
+    N/A
+
+    * Expression: 
+    +---------------------+----------+----+---+----+------------+------------+
+    |    Variable Name    | Operation| DSP| FF| LUT| Bitwidth P0| Bitwidth P1|
+    +---------------------+----------+----+---+----+------------+------------+
+    |i_2_fu_149_p2        |         +|   0|  0|  16|           9|           1|
+    |n_1_fu_223_p2        |         +|   0|  0|  39|          32|           1|
+    |ad_fu_191_p2         |         -|   0|  0|  15|           1|           8|
+    |d_fu_172_p2          |         -|   0|  0|  16|           9|           9|
+    |icmp_ln17_fu_143_p2  |      icmp|   0|  0|  17|           9|          10|
+    |icmp_ln21_fu_205_p2  |      icmp|   0|  0|  15|           8|           8|
+    |ad_1_fu_197_p3       |    select|   0|  0|   8|           1|           8|
+    |ap_enable_pp0        |       xor|   0|  0|   2|           1|           2|
+    +---------------------+----------+----+---+----+------------+------------+
+    |Total                |          |   0|  0| 128|          70|          47|
+    +---------------------+----------+----+---+----+------------+------------+
+
+    * Multiplexer: 
+    +-------------------------+----+-----------+-----+-----------+
+    |           Name          | LUT| Input Size| Bits| Total Bits|
+    +-------------------------+----+-----------+-----+-----------+
+    |ap_done_int              |   9|          2|    1|          2|
+    |ap_enable_reg_pp0_iter1  |   9|          2|    1|          2|
+    |ap_sig_allocacmp_i_1     |   9|          2|    9|         18|
+    |i_fu_52                  |   9|          2|    9|         18|
+    |n_fu_56                  |   9|          2|   32|         64|
+    +-------------------------+----+-----------+-----+-----------+
+    |Total                    |  45|         10|   52|        104|
+    +-------------------------+----+-----------+-----+-----------+
+
+    * Register: 
+    +----------------------------------+----+----+-----+-----------+
+    |               Name               | FF | LUT| Bits| Const Bits|
+    +----------------------------------+----+----+-----+-----------+
+    |ap_CS_fsm                         |   1|   0|    1|          0|
+    |ap_done_reg                       |   1|   0|    1|          0|
+    |ap_enable_reg_pp0_iter1           |   1|   0|    1|          0|
+    |ap_enable_reg_pp0_iter2           |   1|   0|    1|          0|
+    |ap_loop_exit_ready_pp0_iter1_reg  |   1|   0|    1|          0|
+    |i_1_reg_258                       |   9|   0|    9|          0|
+    |i_1_reg_258_pp0_iter1_reg         |   9|   0|    9|          0|
+    |i_fu_52                           |   9|   0|    9|          0|
+    |icmp_ln17_reg_263                 |   1|   0|    1|          0|
+    |last_addr_reg_272                 |   8|   0|    8|          0|
+    |last_addr_reg_272_pp0_iter1_reg   |   8|   0|    8|          0|
+    |last_load_reg_283                 |   8|   0|    8|          0|
+    |n_fu_56                           |  32|   0|   32|          0|
+    |zext_ln17_reg_267                 |   9|   0|   64|         55|
+    +----------------------------------+----+----+-----+-----------+
+    |Total                             |  98|   0|  153|         55|
+    +----------------------------------+----+----+-----+-----------+
+
+
+
+================================================================
+== Interface
+================================================================
+* Summary: 
++----------------+-----+-----+------------+------------------------------+--------------+
+|    RTL Ports   | Dir | Bits|  Protocol  |         Source Object        |    C Type    |
++----------------+-----+-----+------------+------------------------------+--------------+
+|ap_clk          |   in|    1|  ap_ctrl_hs|  delta_layer<32>_Pipeline_enc|  return value|
+|ap_rst          |   in|    1|  ap_ctrl_hs|  delta_layer<32>_Pipeline_enc|  return value|
+|ap_start        |   in|    1|  ap_ctrl_hs|  delta_layer<32>_Pipeline_enc|  return value|
+|ap_done         |  out|    1|  ap_ctrl_hs|  delta_layer<32>_Pipeline_enc|  return value|
+|ap_idle         |  out|    1|  ap_ctrl_hs|  delta_layer<32>_Pipeline_enc|  return value|
+|ap_ready        |  out|    1|  ap_ctrl_hs|  delta_layer<32>_Pipeline_enc|  return value|
+|x_address0      |  out|    8|   ap_memory|                             x|         array|
+|x_ce0           |  out|    1|   ap_memory|                             x|         array|
+|x_q0            |   in|    8|   ap_memory|                             x|         array|
+|thr             |   in|    8|     ap_none|                           thr|        scalar|
+|idx_address0    |  out|    8|   ap_memory|                           idx|         array|
+|idx_ce0         |  out|    1|   ap_memory|                           idx|         array|
+|idx_we0         |  out|    1|   ap_memory|                           idx|         array|
+|idx_d0          |  out|    8|   ap_memory|                           idx|         array|
+|dv_address0     |  out|    8|   ap_memory|                            dv|         array|
+|dv_ce0          |  out|    1|   ap_memory|                            dv|         array|
+|dv_we0          |  out|    1|   ap_memory|                            dv|         array|
+|dv_d0           |  out|    9|   ap_memory|                            dv|         array|
+|n_1_out         |  out|   32|      ap_vld|                       n_1_out|       pointer|
+|n_1_out_ap_vld  |  out|    1|      ap_vld|                       n_1_out|       pointer|
+|last_address0   |  out|    8|   ap_memory|                          last|         array|
+|last_ce0        |  out|    1|   ap_memory|                          last|         array|
+|last_we0        |  out|    1|   ap_memory|                          last|         array|
+|last_d0         |  out|    8|   ap_memory|                          last|         array|
+|last_address1   |  out|    8|   ap_memory|                          last|         array|
+|last_ce1        |  out|    1|   ap_memory|                          last|         array|
+|last_q1         |   in|    8|   ap_memory|                          last|         array|
++----------------+-----+-----+------------+------------------------------+--------------+
+

@@ -4,7 +4,7 @@ set top   $::env(TOP)
 set steps [expr {[info exists ::env(STEPS)] ? $::env(STEPS) : "csim synth"}]
 set part  [expr {[info exists ::env(PART)] ? $::env(PART) : "xck26-sfvc784-2LV-c"}]
 set root  [pwd]
-set cfl   "-std=c++14 -I$root/hls/include -I$root/hls/src -I$root/hls/tb"
+set cfl   "-std=c++14 -I$root/hls/include -I$root/hls/src -I$root/hls/tb -I$root/experiments/delta_feasibility"
 # Full model: TOP=trm_top SRC=trm_model.cpp TB=tb_model.cpp ARGV=build/model
 set src   [expr {[info exists ::env(SRC)] ? $::env(SRC) : "units_top.cpp"}]
 set tb    [expr {[info exists ::env(TB)] ? $::env(TB) : "tb_units.cpp"}]
@@ -14,8 +14,10 @@ file mkdir build
 cd build
 open_project -reset hls_$top
 set_top $top
-add_files    $root/hls/src/$src -cflags $cfl
-add_files -tb $root/hls/tb/$tb  -cflags $cfl
+# SRC/TB are names under hls/src and hls/tb, or paths from the repo root.
+proc srcpath {root dir f} { expr {[string first "/" $f] >= 0 ? "$root/$f" : "$root/$dir/$f"} }
+add_files    [srcpath $root hls/src $src] -cflags $cfl
+add_files -tb [srcpath $root hls/tb $tb] -cflags $cfl
 open_solution -reset sol1 -flow_target vivado
 # C-sim alone does not need a device; skipping set_part lets it run without a
 # Vivado license (balboa's 2026.1 install has none for the K26 as of 2026-11-22).

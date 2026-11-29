@@ -3,9 +3,9 @@
 ================================================================
 == Vitis HLS Report for 'p_anonymous_namespace_finish_round_Pipeline_amax'
 ================================================================
-* Date:           Wed Nov 18 17:53:10 2026
+* Date:           Thu Nov 26 20:20:22 2026
 
-* Version:        2023.1 (Build 3854077 on May  4 2023)
+* Version:        2026.1 (Build 6493734 on Jun 16 2026)
 * Project:        hls_trm_top
 * Solution:       sol1 (Vivado IP Flow Target)
 * Product family: zynquplus
@@ -20,17 +20,17 @@
     +--------+---------+----------+------------+
     |  Clock |  Target | Estimated| Uncertainty|
     +--------+---------+----------+------------+
-    |ap_clk  |  5.00 ns|  2.569 ns|     1.35 ns|
+    |ap_clk  |  5.00 ns|  3.246 ns|     1.35 ns|
     +--------+---------+----------+------------+
 
 + Latency: 
     * Summary: 
-    +---------+---------+-----------+-----------+-----+-----+---------+
-    |  Latency (cycles) |   Latency (absolute)  |  Interval | Pipeline|
-    |   min   |   max   |    min    |    max    | min | max |   Type  |
-    +---------+---------+-----------+-----------+-----+-----+---------+
-    |       12|       12|  60.000 ns|  60.000 ns|   12|   12|       no|
-    +---------+---------+-----------+-----------+-----+-----+---------+
+    +---------+---------+-----------+-----------+-----+-----+-------------------+
+    |  Latency (cycles) |   Latency (absolute)  |  Interval |      Pipeline     |
+    |   min   |   max   |    min    |    max    | min | max |        Type       |
+    +---------+---------+-----------+-----------+-----+-----+-------------------+
+    |       12|       12|  60.000 ns|  60.000 ns|    0|    0|  loop pipeline stp|
+    +---------+---------+-----------+-----------+-----+-----+-------------------+
 
     + Detail: 
         * Instance: 
@@ -41,7 +41,7 @@
         |          |  Latency (cycles) | Iteration|  Initiation Interval  | Trip |          |
         | Loop Name|   min   |   max   |  Latency |  achieved |   target  | Count| Pipelined|
         +----------+---------+---------+----------+-----------+-----------+------+----------+
-        |- amax    |       10|       10|         2|          1|          1|    10|       yes|
+        |- amax    |       10|       10|         2|          1|        N/A|    10|       yes|
         +----------+---------+---------+----------+-----------+-----------+------+----------+
 
 
@@ -58,7 +58,7 @@
 |FIFO             |        -|     -|       -|       -|    -|
 |Instance         |        -|     -|       -|       -|    -|
 |Memory           |        -|     -|       -|       -|    -|
-|Multiplexer      |        -|     -|       -|      54|    -|
+|Multiplexer      |        -|     -|       0|      54|    -|
 |Register         |        -|     -|      76|       -|    -|
 +-----------------+---------+------+--------+--------+-----+
 |Total            |        0|     0|      76|     151|    0|
@@ -139,12 +139,12 @@
 |ap_done          |  out|    1|  ap_ctrl_hs|  (anonymous namespace)finish_round_Pipeline_amax|  return value|
 |ap_idle          |  out|    1|  ap_ctrl_hs|  (anonymous namespace)finish_round_Pipeline_amax|  return value|
 |ap_ready         |  out|    1|  ap_ctrl_hs|  (anonymous namespace)finish_round_Pipeline_amax|  return value|
-|lg_i_address0    |  out|    4|   ap_memory|                                             lg_i|         array|
-|lg_i_ce0         |  out|    1|   ap_memory|                                             lg_i|         array|
-|lg_i_q0          |   in|   32|   ap_memory|                                             lg_i|         array|
-|lg_i_address1    |  out|    4|   ap_memory|                                             lg_i|         array|
-|lg_i_ce1         |  out|    1|   ap_memory|                                             lg_i|         array|
-|lg_i_q1          |   in|   32|   ap_memory|                                             lg_i|         array|
+|lg_address0      |  out|    4|   ap_memory|                                               lg|         array|
+|lg_ce0           |  out|    1|   ap_memory|                                               lg|         array|
+|lg_q0            |   in|   32|   ap_memory|                                               lg|         array|
+|lg_address1      |  out|    4|   ap_memory|                                               lg|         array|
+|lg_ce1           |  out|    1|   ap_memory|                                               lg|         array|
+|lg_q1            |   in|   32|   ap_memory|                                               lg|         array|
 |best_out         |  out|   32|      ap_vld|                                         best_out|       pointer|
 |best_out_ap_vld  |  out|    1|      ap_vld|                                         best_out|       pointer|
 +-----------------+-----+-----+------------+-------------------------------------------------+--------------+

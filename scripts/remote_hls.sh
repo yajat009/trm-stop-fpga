@@ -15,6 +15,8 @@ if [ "$TOP" = trm_top ]; then
   # Full model: small loop so C-sim finishes quickly.
   python3 -W ignore golden/run_model.py --puzzles 1 --rounds 2 --t 1 --n 1 --out build/model >/dev/null
   EXTRA="trm_model.cpp tb_model.cpp build/model"
+elif [ "${TOP#top_delta}" != "$TOP" ]; then
+  EXTRA="experiments/delta_feasibility/delta_top.cpp experiments/delta_feasibility/tb_delta.cpp build/vectors"
 else
   EXTRA=""
 fi

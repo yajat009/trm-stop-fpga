@@ -4,30 +4,29 @@
 == Synthesis Summary Report of 'top_rmsnorm_tok'
 ================================================================
 + General Information: 
-    * Date:           Wed Nov 18 17:55:03 2026
-    * Version:        2023.1 (Build 3854077 on May  4 2023)
+    * Date:           Thu Nov 26 20:15:10 2026
+    * Version:        2026.1 (Build 6493734 on Jun 16 2026)
     * Project:        hls_top_rmsnorm_tok
     * Solution:       sol1 (Vivado IP Flow Target)
     * Product family: zynquplus
     * Target device:  xck26-sfvc784-2LV-c
     
 
-+ Performance & Resource Estimates: 
-    
-    PS: '+' for module; 'o' for loop; '*' for dataflow
-    +-------------------------------+------+------+---------+-----------+----------+---------+------+----------+---------+---------+-----------+-----------+-----+
-    |            Modules            | Issue|      | Latency |  Latency  | Iteration|         | Trip |          |         |         |           |           |     |
-    |            & Loops            | Type | Slack| (cycles)|    (ns)   |  Latency | Interval| Count| Pipelined|  BRAM   |   DSP   |     FF    |    LUT    | URAM|
-    +-------------------------------+------+------+---------+-----------+----------+---------+------+----------+---------+---------+-----------+-----------+-----+
-    |+ top_rmsnorm_tok              |     -|  0.01|      210|  1.050e+03|         -|      211|     -|        no|  1 (~0%)|  4 (~0%)|  667 (~0%)|  1762 (1%)|    -|
-    | + rmsnorm_97_s                |     -|  0.01|      209|  1.045e+03|         -|      209|     -|        no|  1 (~0%)|  4 (~0%)|  664 (~0%)|  1748 (1%)|    -|
-    |  + rmsnorm_97_Pipeline_sq     |     -|  1.42|      102|    510.000|         -|      102|     -|        no|        -|  1 (~0%)|  119 (~0%)|  116 (~0%)|    -|
-    |   o sq                        |     -|  3.65|      100|    500.000|         5|        1|    97|       yes|        -|        -|          -|          -|    -|
-    |  + rmsnorm_97_Pipeline_zero   |     -|  1.64|       99|    495.000|         -|       99|     -|        no|        -|        -|    9 (~0%)|   55 (~0%)|    -|
-    |   o zero                      |     -|  3.65|       97|    485.000|         1|        1|    97|       yes|        -|        -|          -|          -|    -|
-    |  + rmsnorm_97_Pipeline_scale  |     -|  0.01|      102|    510.000|         -|      102|     -|        no|        -|  3 (~0%)|  362 (~0%)|  504 (~0%)|    -|
-    |   o scale                     |     -|  3.65|      100|    500.000|         5|        1|    97|       yes|        -|        -|          -|          -|    -|
-    +-------------------------------+------+------+---------+-----------+----------+---------+------+----------+---------+---------+-----------+-----------+-----+
+* Performance & Resource Estimates: 
++-------------------------------+------+---------------+----------+---------+------+----------+---------+-----------+------+---------+---------+-----------+-----------+-----+
+|            Modules            | Issue|               | Iteration|         | Trip |          |       Latency       |      |         |         |           |           |     |
+|            & Loops            | Type | Violation Type|  Latency | Interval| Count| Pipelined| (cycles)|    (ns)   | Slack|  BRAM   |   DSP   |     FF    |    LUT    | URAM|
++-------------------------------+------+---------------+----------+---------+------+----------+---------+-----------+------+---------+---------+-----------+-----------+-----+
+|+ top_rmsnorm_tok              |     -|              -|         -|      211|     -|        no|      210|  1.050e+03|  0.17|  1 (~0%)|  4 (~0%)|  647 (~0%)|  1762 (1%)|    -|
+| + rmsnorm_97_s                |     -|              -|         -|      209|     -|        no|      209|  1.045e+03|  0.17|  1 (~0%)|  4 (~0%)|  614 (~0%)|  1748 (1%)|    -|
+|  + rmsnorm_97_Pipeline_sq     |     -|              -|         -|      102|     -|       yes|      102|    510.000|  1.93|        -|  1 (~0%)|  119 (~0%)|  116 (~0%)|    -|
+|   o sq                        |     -|              -|         5|        1|    97|       yes|      100|    500.000|  3.65|        -|        -|          -|          -|    -|
+|  + rmsnorm_97_Pipeline_zero   |     -|              -|         -|       99|     -|       yes|       99|    495.000|  2.02|        -|        -|    9 (~0%)|   55 (~0%)|    -|
+|   o zero                      |     -|              -|         1|        1|    97|       yes|       97|    485.000|  3.65|        -|        -|          -|          -|    -|
+|  + rmsnorm_97_Pipeline_scale  |     -|              -|         -|      102|     -|       yes|      102|    510.000|  0.28|        -|  3 (~0%)|  312 (~0%)|  504 (~0%)|    -|
+|   o scale                     |     -|              -|         5|        1|    97|       yes|      100|    500.000|  3.65|        -|        -|          -|          -|    -|
++-------------------------------+------+---------------+----------+---------+------+----------+---------+-----------+------+---------+---------+-----------+-----------+-----+
+    Name Prefix: '+' for module, 'o' for loop, '*' for dataflow
 
 
 ================================================================
@@ -93,74 +92,151 @@
 ================================================================
 == Bind Op Report
 ================================================================
-+--------------------------------------+-----+--------+------------+-----+--------+---------+
-| Name                                 | DSP | Pragma | Variable   | Op  | Impl   | Latency |
-+--------------------------------------+-----+--------+------------+-----+--------+---------+
-| + top_rmsnorm_tok                    | 4   |        |            |     |        |         |
-|  + rmsnorm_97_s                      | 4   |        |            |     |        |         |
-|    add_ln34_fu_774_p2                | -   |        | add_ln34   | add | fabric | 0       |
-|    sub_ln34_fu_780_p2                | -   |        | sub_ln34   | sub | fabric | 0       |
-|    add_ln35_fu_845_p2                | -   |        | add_ln35   | add | fabric | 0       |
-|    sub_i_fu_856_p2                   | -   |        | sub_i      | add | fabric | 0       |
-|   + rmsnorm_97_Pipeline_sq           | 1   |        |            |     |        |         |
-|     add_ln14_fu_85_p2                | -   |        | add_ln14   | add | fabric | 0       |
-|     mac_muladd_16s_16s_38s_38_4_1_U1 | 1   |        | mul_ln17   | mul | dsp48  | 3       |
-|     mac_muladd_16s_16s_38s_38_4_1_U1 | 1   |        | ss_1       | add | dsp48  | 3       |
-|   + rmsnorm_97_Pipeline_zero         | 0   |        |            |     |        |         |
-|     add_ln21_fu_66_p2                | -   |        | add_ln21   | add | fabric | 0       |
-|   + rmsnorm_97_Pipeline_scale        | 3   |        |            |     |        |         |
-|     add_ln38_fu_148_p2               | -   |        | add_ln38   | add | fabric | 0       |
-|     mul_16s_15ns_31_1_1_U6           | 1   |        | mul_ln40   | mul | auto   | 0       |
-|     mul_31s_24s_54_1_1_U5            | 2   |        | mul_ln40_1 | mul | auto   | 0       |
-|     add_ln17_fu_180_p2               | -   |        | add_ln17   | add | fabric | 0       |
-+--------------------------------------+-----+--------+------------+-----+--------+---------+
++--------------------------------------+-----+--------+----------------+--------+-----------+---------+
+| Name                                 | DSP | Pragma | Variable       | Op     | Impl      | Latency |
++--------------------------------------+-----+--------+----------------+--------+-----------+---------+
+| + top_rmsnorm_tok                    | 4   |        |                |        |           |         |
+|  + rmsnorm_97_s                      | 4   |        |                |        |           |         |
+|    icmp_ln19_fu_230_p2               |     |        | icmp_ln19      | seteq  | auto      | 0       |
+|    icmp_ln31_fu_246_p2               |     |        | icmp_ln31      | setne  | auto      | 0       |
+|    icmp_ln31_1_fu_272_p2             |     |        | icmp_ln31_1    | setne  | auto      | 0       |
+|    icmp_ln31_2_fu_298_p2             |     |        | icmp_ln31_2    | setne  | auto      | 0       |
+|    icmp_ln31_3_fu_324_p2             |     |        | icmp_ln31_3    | setne  | auto      | 0       |
+|    icmp_ln31_4_fu_350_p2             |     |        | icmp_ln31_4    | setne  | auto      | 0       |
+|    icmp_ln31_5_fu_376_p2             |     |        | icmp_ln31_5    | setne  | auto      | 0       |
+|    icmp_ln31_6_fu_402_p2             |     |        | icmp_ln31_6    | setne  | auto      | 0       |
+|    icmp_ln31_7_fu_428_p2             |     |        | icmp_ln31_7    | setne  | auto      | 0       |
+|    icmp_ln31_8_fu_454_p2             |     |        | icmp_ln31_8    | setne  | auto      | 0       |
+|    icmp_ln31_9_fu_478_p2             |     |        | icmp_ln31_9    | setne  | auto      | 0       |
+|    select_ln31_fu_488_p3             |     |        | select_ln31    | select | auto_sel  | 0       |
+|    or_ln31_fu_496_p2                 |     |        | or_ln31        | or     | auto      | 0       |
+|    icmp_ln31_10_fu_502_p2            |     |        | icmp_ln31_10   | setne  | auto      | 0       |
+|    select_ln31_1_fu_508_p3           |     |        | select_ln31_1  | select | auto_sel  | 0       |
+|    select_ln31_2_fu_520_p3           |     |        | select_ln31_2  | select | auto_sel  | 0       |
+|    or_ln31_1_fu_528_p2               |     |        | or_ln31_1      | or     | auto      | 0       |
+|    icmp_ln31_11_fu_534_p2            |     |        | icmp_ln31_11   | setne  | auto      | 0       |
+|    select_ln31_3_fu_540_p3           |     |        | select_ln31_3  | select | auto_sel  | 0       |
+|    select_ln31_4_fu_548_p3           |     |        | select_ln31_4  | select | auto_sel  | 0       |
+|    or_ln31_2_fu_556_p2               |     |        | or_ln31_2      | or     | auto      | 0       |
+|    icmp_ln31_12_fu_562_p2            |     |        | icmp_ln31_12   | setne  | auto      | 0       |
+|    select_ln31_5_fu_568_p3           |     |        | select_ln31_5  | select | auto_sel  | 0       |
+|    select_ln31_6_fu_580_p3           |     |        | select_ln31_6  | select | auto_sel  | 0       |
+|    or_ln31_3_fu_588_p2               |     |        | or_ln31_3      | or     | auto      | 0       |
+|    icmp_ln31_13_fu_594_p2            |     |        | icmp_ln31_13   | setne  | auto      | 0       |
+|    select_ln31_7_fu_600_p3           |     |        | select_ln31_7  | select | auto_sel  | 0       |
+|    select_ln31_8_fu_608_p3           |     |        | select_ln31_8  | select | auto_sel  | 0       |
+|    or_ln31_4_fu_616_p2               |     |        | or_ln31_4      | or     | auto      | 0       |
+|    icmp_ln31_14_fu_622_p2            |     |        | icmp_ln31_14   | setne  | auto      | 0       |
+|    select_ln31_9_fu_628_p3           |     |        | select_ln31_9  | select | auto_sel  | 0       |
+|    select_ln31_10_fu_636_p3          |     |        | select_ln31_10 | select | auto_sel  | 0       |
+|    or_ln31_5_fu_644_p2               |     |        | or_ln31_5      | or     | auto      | 0       |
+|    icmp_ln31_15_fu_650_p2            |     |        | icmp_ln31_15   | setne  | auto      | 0       |
+|    select_ln31_11_fu_656_p3          |     |        | select_ln31_11 | select | auto_sel  | 0       |
+|    select_ln31_12_fu_664_p3          |     |        | select_ln31_12 | select | auto_sel  | 0       |
+|    or_ln31_6_fu_672_p2               |     |        | or_ln31_6      | or     | auto      | 0       |
+|    icmp_ln31_16_fu_678_p2            |     |        | icmp_ln31_16   | setne  | auto      | 0       |
+|    select_ln31_13_fu_684_p3          |     |        | select_ln31_13 | select | auto_sel  | 0       |
+|    select_ln31_14_fu_696_p3          |     |        | select_ln31_14 | select | auto_sel  | 0       |
+|    or_ln31_7_fu_704_p2               |     |        | or_ln31_7      | or     | auto      | 0       |
+|    icmp_ln31_17_fu_710_p2            |     |        | icmp_ln31_17   | setne  | auto      | 0       |
+|    select_ln31_15_fu_716_p3          |     |        | select_ln31_15 | select | auto_sel  | 0       |
+|    select_ln31_16_fu_724_p3          |     |        | select_ln31_16 | select | auto_sel  | 0       |
+|    or_ln31_8_fu_732_p2               |     |        | or_ln31_8      | or     | auto      | 0       |
+|    select_ln31_17_fu_738_p3          |     |        | select_ln31_17 | select | auto_sel  | 0       |
+|    icmp_ln34_fu_768_p2               |     |        | icmp_ln34      | setne  | auto      | 0       |
+|    add_ln34_fu_774_p2                |     |        | add_ln34       | add    | fabric    | 0       |
+|    lshr_ln34_fu_813_p2               |     |        | lshr_ln34      | lshr   | auto_pipe | 0       |
+|    sub_ln34_fu_780_p2                |     |        | sub_ln34       | sub    | fabric    | 0       |
+|    shl_ln34_fu_825_p2                |     |        | shl_ln34       | shl    | auto_pipe | 0       |
+|    m_fu_838_p3                       |     |        | m              | select | auto_sel  | 0       |
+|    add_ln35_fu_845_p2                |     |        | add_ln35       | add    | fabric    | 0       |
+|    add_ln17_fu_856_p2                |     |        | add_ln17       | add    | fabric    | 0       |
+|    shl_ln17_fu_865_p2                |     |        | shl_ln17       | shl    | auto_pipe | 0       |
+|   + rmsnorm_97_Pipeline_sq           | 1   |        |                |        |           |         |
+|     icmp_ln14_fu_79_p2               |     |        | icmp_ln14      | seteq  | auto      | 0       |
+|     add_ln14_fu_85_p2                |     |        | add_ln14       | add    | fabric    | 0       |
+|     mac_muladd_16s_16s_38s_38_4_1_U1 | 1   |        | mul_ln17       | mul    | dsp_slice | 3       |
+|     mac_muladd_16s_16s_38s_38_4_1_U1 | 1   |        | sext_ln17      | sext   | dsp_slice | 3       |
+|     mac_muladd_16s_16s_38s_38_4_1_U1 | 1   |        | ss_1           | add    | dsp_slice | 3       |
+|   + rmsnorm_97_Pipeline_zero         | 0   |        |                |        |           |         |
+|     icmp_ln21_fu_60_p2               |     |        | icmp_ln21      | seteq  | auto      | 0       |
+|     add_ln21_fu_66_p2                |     |        | add_ln21       | add    | fabric    | 0       |
+|   + rmsnorm_97_Pipeline_scale        | 3   |        |                |        |           |         |
+|     icmp_ln38_fu_142_p2              |     |        | icmp_ln38      | seteq  | auto      | 0       |
+|     add_ln38_fu_148_p2               |     |        | add_ln38       | add    | fabric    | 0       |
+|     mul_16s_15ns_31_1_1_U6           | 1   |        | mul_ln40       | mul    | auto      | 0       |
+|     mul_31s_24s_54_1_1_U5            | 2   |        | mul_ln40_1     | mul    | auto      | 0       |
+|     add_ln17_fu_180_p2               |     |        | add_ln17       | add    | fabric    | 0       |
+|     ashr_ln17_fu_185_p2              |     |        | ashr_ln17      | ashr   | auto_pipe | 0       |
+|     icmp_ln11_fu_203_p2              |     |        | icmp_ln11      | setgt  | auto      | 0       |
+|     icmp_ln11_1_fu_209_p2            |     |        | icmp_ln11_1    | setlt  | auto      | 0       |
+|     select_ln11_fu_219_p3            |     |        | select_ln11    | select | auto_sel  | 0       |
+|     or_ln11_fu_227_p2                |     |        | or_ln11        | or     | auto      | 0       |
+|     select_ln11_1_fu_233_p3          |     |        | select_ln11_1  | select | auto_sel  | 0       |
++--------------------------------------+-----+--------+----------------+--------+-----------+---------+
 
 
 ================================================================
-== Bind Storage Report
+== Storage Report
 ================================================================
-+--------------------+------+------+--------+---------------+---------+------+---------+
-| Name               | BRAM | URAM | Pragma | Variable      | Storage | Impl | Latency |
-+--------------------+------+------+--------+---------------+---------+------+---------+
-| + top_rmsnorm_tok  | 1    | 0    |        |               |         |      |         |
-|  + rmsnorm_97_s    | 1    | 0    |        |               |         |      |         |
-|    trm_RSQRT_LUT_U | 1    | -    |        | trm_RSQRT_LUT | rom_1p  | auto | 1       |
-+--------------------+------+------+--------+---------------+---------+------+---------+
++--------------------+--------+------+------+------+--------+--------+---------------+------+---------+------------------+
+| Name               | Usage  | Type | BRAM | URAM | CE_REG | Pragma | Variable      | Impl | Latency | Bitwidth, Depth, |
+|                    |        |      |      |      |        |        |               |      |         | Banks            |
++--------------------+--------+------+------+------+--------+--------+---------------+------+---------+------------------+
+| + top_rmsnorm_tok  |        |      | 1    | 0    |        |        |               |      |         |                  |
+|  + rmsnorm_97_s    |        |      | 1    | 0    |        |        |               |      |         |                  |
+|    trm_RSQRT_LUT_U | rom_1p |      | 1    |      | N      |        | trm_RSQRT_LUT | auto | 1       | 15, 768, 1       |
++--------------------+--------+------+------+------+--------+--------+---------------+------+---------+------------------+
 
 
 ================================================================
 == Pragma Report
 ================================================================
+* Ignored Pragmas
++-----------------+----------------------------------------------------+------------------------------------------------+-----------------+
+| Type            | Options                                            | Location                                       | Messages        |
++-----------------+----------------------------------------------------+------------------------------------------------+-----------------+
+| UNROLL          |                                                    | in matvec (../hls/src/matvec.h:22)             | Not implemented |
+| INLINE          |                                                    | in sat (../hls/src/requant.h:8)                | Not implemented |
+| INLINE          |                                                    | in rshift_round (../hls/src/requant.h:16)      | Not implemented |
+| INLINE          |                                                    | in requant (../hls/src/requant.h:22)           | Not implemented |
+| UNROLL          |                                                    | in rmsnorm (../hls/src/rmsnorm.h:30)           | Not implemented |
+| INLINE          |                                                    | in stop_decide (../hls/src/stop_unit.h:20)     | Not implemented |
+| ARRAY_PARTITION | variable = row complete                            | in sudoku_check (../hls/src/sudoku_check.h:8)  | Not implemented |
+| ARRAY_PARTITION | variable = col complete                            | in sudoku_check (../hls/src/sudoku_check.h:9)  | Not implemented |
+| ARRAY_PARTITION | variable = box complete                            | in sudoku_check (../hls/src/sudoku_check.h:10) | Not implemented |
+| UNROLL          |                                                    | in sudoku_check (../hls/src/sudoku_check.h:13) | Not implemented |
+| UNROLL          |                                                    | in sudoku_check (../hls/src/sudoku_check.h:35) | Not implemented |
+| ARRAY_PARTITION | variable = h type = cyclic factor = PE             | in swiglu (../hls/src/swiglu.h:25)             | Not implemented |
+| ARRAY_PARTITION | variable = W type = cyclic factor = MV_PE dim = 2  | in top_matvec (../hls/src/units_top.cpp:16)    | Not implemented |
+| ARRAY_PARTITION | variable = x type = cyclic factor = MV_PE          | in top_matvec (../hls/src/units_top.cpp:17)    | Not implemented |
+| ARRAY_PARTITION | variable = x type = cyclic factor = MV_PE          | in top_swiglu (../hls/src/units_top.cpp:32)    | Not implemented |
+| ARRAY_PARTITION | variable = Wg type = cyclic factor = MV_PE dim = 2 | in top_swiglu (../hls/src/units_top.cpp:33)    | Not implemented |
+| ARRAY_PARTITION | variable = Wu type = cyclic factor = MV_PE dim = 2 | in top_swiglu (../hls/src/units_top.cpp:34)    | Not implemented |
+| ARRAY_PARTITION | variable = Wd type = cyclic factor = MV_PE dim = 2 | in top_swiglu (../hls/src/units_top.cpp:35)    | Not implemented |
++-----------------+----------------------------------------------------+------------------------------------------------+-----------------+
+
+* Implemented Pragmas
++--------+---------+------------------------------------------------------------+
+| Type   | Options | Location                                                   |
++--------+---------+------------------------------------------------------------+
+| INLINE |         | in _zn3trm3satili16eee6ap_intixt_eex (hls/src/requant.h:8) |
+| INLINE |         | in _zn3trm12rshift_roundexi (hls/src/requant.h:16)         |
+| UNROLL |         | in trm::rmsnorm<97> (hls/src/rmsnorm.h:30)                 |
++--------+---------+------------------------------------------------------------+
+
 * Valid Pragma Syntax
-+-----------------+----------------------------------------------------+----------------------------------------------+
-| Type            | Options                                            | Location                                     |
-+-----------------+----------------------------------------------------+----------------------------------------------+
-| pipeline        | II = 1                                             | ../hls/src/matvec.h:16 in matvec             |
-| unroll          |                                                    | ../hls/src/matvec.h:22 in matvec             |
-| inline          |                                                    | ../hls/src/requant.h:8 in sat                |
-| inline          |                                                    | ../hls/src/requant.h:16 in rshift_round      |
-| inline          |                                                    | ../hls/src/requant.h:22 in requant           |
-| pipeline        | II = 1                                             | ../hls/src/rmsnorm.h:15 in rmsnorm           |
-| pipeline        | II = 1                                             | ../hls/src/rmsnorm.h:22 in rmsnorm           |
-| unroll          |                                                    | ../hls/src/rmsnorm.h:30 in rmsnorm           |
-| pipeline        | II = 1                                             | ../hls/src/rmsnorm.h:39 in rmsnorm           |
-| inline          |                                                    | ../hls/src/stop_unit.h:20 in stop_decide     |
-| pipeline        | II = 1                                             | ../hls/src/stop_unit.h:42 in halt_logit      |
-| array_partition | variable = row complete                            | ../hls/src/sudoku_check.h:8 in sudoku_check  |
-| array_partition | variable = col complete                            | ../hls/src/sudoku_check.h:9 in sudoku_check  |
-| array_partition | variable = box complete                            | ../hls/src/sudoku_check.h:10 in sudoku_check |
-| unroll          |                                                    | ../hls/src/sudoku_check.h:13 in sudoku_check |
-| pipeline        | II = 1                                             | ../hls/src/sudoku_check.h:20 in sudoku_check |
-| unroll          |                                                    | ../hls/src/sudoku_check.h:35 in sudoku_check |
-| array_partition | variable = h type = cyclic factor = PE             | ../hls/src/swiglu.h:25 in swiglu             |
-| pipeline        | II = 1                                             | ../hls/src/swiglu.h:30 in swiglu             |
-| pipeline        | II = 1                                             | ../hls/src/swiglu.h:39 in swiglu             |
-| array_partition | variable = W type = cyclic factor = MV_PE dim = 2  | ../hls/src/units_top.cpp:16 in top_matvec    |
-| array_partition | variable = x type = cyclic factor = MV_PE          | ../hls/src/units_top.cpp:17 in top_matvec    |
-| array_partition | variable = x type = cyclic factor = MV_PE          | ../hls/src/units_top.cpp:32 in top_swiglu    |
-| array_partition | variable = Wg type = cyclic factor = MV_PE dim = 2 | ../hls/src/units_top.cpp:33 in top_swiglu    |
-| array_partition | variable = Wu type = cyclic factor = MV_PE dim = 2 | ../hls/src/units_top.cpp:34 in top_swiglu    |
-| array_partition | variable = Wd type = cyclic factor = MV_PE dim = 2 | ../hls/src/units_top.cpp:35 in top_swiglu    |
-+-----------------+----------------------------------------------------+----------------------------------------------+
++----------+---------+------------------------------------------------+
+| Type     | Options | Location                                       |
++----------+---------+------------------------------------------------+
+| PIPELINE | II = 1  | in matvec (../hls/src/matvec.h:16)             |
+| PIPELINE | II = 1  | in rmsnorm (../hls/src/rmsnorm.h:15)           |
+| PIPELINE | II = 1  | in rmsnorm (../hls/src/rmsnorm.h:22)           |
+| PIPELINE | II = 1  | in rmsnorm (../hls/src/rmsnorm.h:39)           |
+| PIPELINE | II = 1  | in halt_logit (../hls/src/stop_unit.h:42)      |
+| PIPELINE | II = 1  | in sudoku_check (../hls/src/sudoku_check.h:20) |
+| PIPELINE | II = 1  | in swiglu (../hls/src/swiglu.h:30)             |
+| PIPELINE | II = 1  | in swiglu (../hls/src/swiglu.h:39)             |
++----------+---------+------------------------------------------------+
 
 

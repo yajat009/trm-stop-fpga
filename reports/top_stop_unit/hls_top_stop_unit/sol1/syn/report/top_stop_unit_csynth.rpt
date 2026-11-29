@@ -3,9 +3,9 @@
 ================================================================
 == Vitis HLS Report for 'top_stop_unit'
 ================================================================
-* Date:           Tue Nov 17 18:47:31 2026
+* Date:           Thu Nov 26 20:13:03 2026
 
-* Version:        2023.1 (Build 3854077 on May  4 2023)
+* Version:        2026.1 (Build 6493734 on Jun 16 2026)
 * Project:        hls_top_stop_unit
 * Solution:       sol1 (Vivado IP Flow Target)
 * Product family: zynquplus
@@ -20,7 +20,7 @@
     +--------+---------+----------+------------+
     |  Clock |  Target | Estimated| Uncertainty|
     +--------+---------+----------+------------+
-    |ap_clk  |  5.00 ns|  2.341 ns|     1.35 ns|
+    |ap_clk  |  5.00 ns|  2.628 ns|     1.35 ns|
     +--------+---------+----------+------------+
 
 + Latency: 
@@ -53,7 +53,7 @@
 |FIFO             |        -|     -|       -|       -|    -|
 |Instance         |        -|     -|       -|       -|    -|
 |Memory           |        -|     -|       -|       -|    -|
-|Multiplexer      |        -|     -|       -|      34|    -|
+|Multiplexer      |        -|     -|       0|      34|    -|
 |Register         |        -|     -|       -|       -|    -|
 +-----------------+---------+------+--------+--------+-----+
 |Total            |        0|     0|       0|     183|    0|
@@ -80,25 +80,25 @@
     +-----------------------+----------+----+---+----+------------+------------+
     |     Variable Name     | Operation| DSP| FF| LUT| Bitwidth P0| Bitwidth P1|
     +-----------------------+----------+----+---+----+------------+------------+
-    |add_ln23_fu_141_p2     |         +|   0|  0|  12|           5|           1|
-    |and_ln24_fu_221_p2     |       and|   0|  0|   2|           1|           1|
-    |and_ln26_fu_263_p2     |       and|   0|  0|   2|           1|           1|
-    |and_ln27_fu_245_p2     |       and|   0|  0|   2|           1|           1|
-    |and_ln28_fu_239_p2     |       and|   0|  0|   2|           1|           1|
-    |icmp_ln22_fu_135_p2    |      icmp|   0|  0|  12|           5|           2|
-    |icmp_ln25_1_fu_203_p2  |      icmp|   0|  0|  10|           3|           2|
-    |icmp_ln25_2_fu_209_p2  |      icmp|   0|  0|  10|           3|           2|
-    |icmp_ln25_3_fu_215_p2  |      icmp|   0|  0|  10|           3|           1|
-    |icmp_ln25_fu_197_p2    |      icmp|   0|  0|  12|           3|           4|
-    |icmp_ln26_fu_251_p2    |      icmp|   0|  0|  12|           5|           5|
-    |icmp_ln28_fu_227_p2    |      icmp|   0|  0|  12|           5|           5|
+    |add_ln24_fu_141_p2     |         +|   0|  0|  12|           5|           1|
+    |and_ln25_fu_221_p2     |       and|   0|  0|   2|           1|           1|
+    |and_ln27_fu_263_p2     |       and|   0|  0|   2|           1|           1|
+    |and_ln28_fu_245_p2     |       and|   0|  0|   2|           1|           1|
+    |and_ln29_fu_239_p2     |       and|   0|  0|   2|           1|           1|
+    |icmp_ln23_fu_135_p2    |      icmp|   0|  0|  12|           5|           2|
+    |icmp_ln26_1_fu_203_p2  |      icmp|   0|  0|  10|           3|           2|
+    |icmp_ln26_2_fu_209_p2  |      icmp|   0|  0|  10|           3|           2|
+    |icmp_ln26_3_fu_215_p2  |      icmp|   0|  0|  10|           3|           1|
+    |icmp_ln26_fu_197_p2    |      icmp|   0|  0|  12|           3|           4|
+    |icmp_ln27_fu_251_p2    |      icmp|   0|  0|  12|           5|           5|
+    |icmp_ln29_fu_227_p2    |      icmp|   0|  0|  12|           5|           5|
     |stop_fu_181_p2         |      icmp|   0|  0|  39|          32|          32|
     |ap_return              |        or|   0|  0|   2|           1|           1|
-    |or_ln26_1_fu_275_p2    |        or|   0|  0|   2|           1|           1|
-    |or_ln26_2_fu_281_p2    |        or|   0|  0|   2|           1|           1|
-    |or_ln26_fu_269_p2      |        or|   0|  0|   2|           1|           1|
-    |xor_ln26_fu_257_p2     |       xor|   0|  0|   2|           1|           2|
-    |xor_ln28_fu_233_p2     |       xor|   0|  0|   2|           1|           2|
+    |or_ln27_1_fu_275_p2    |        or|   0|  0|   2|           1|           1|
+    |or_ln27_2_fu_281_p2    |        or|   0|  0|   2|           1|           1|
+    |or_ln27_fu_269_p2      |        or|   0|  0|   2|           1|           1|
+    |xor_ln27_fu_257_p2     |       xor|   0|  0|   2|           1|           2|
+    |xor_ln29_fu_233_p2     |       xor|   0|  0|   2|           1|           2|
     +-----------------------+----------+----+---+----+------------+------------+
     |Total                  |          |   0|  0| 149|          74|          66|
     +-----------------------+----------+----+---+----+------------+------------+
@@ -130,6 +130,7 @@
 |ap_idle              |  out|    1|  ap_ctrl_hs|  top_stop_unit|  return value|
 |ap_ready             |  out|    1|  ap_ctrl_hs|  top_stop_unit|  return value|
 |ap_return            |  out|    1|  ap_ctrl_hs|  top_stop_unit|  return value|
+|ap_rst               |   in|    1|  ap_ctrl_hs|  top_stop_unit|  return value|
 |cfg                  |   in|   45|     ap_none|            cfg|       pointer|
 |rnd                  |   in|    5|     ap_none|            rnd|        scalar|
 |q_halt               |   in|   32|     ap_none|         q_halt|        scalar|

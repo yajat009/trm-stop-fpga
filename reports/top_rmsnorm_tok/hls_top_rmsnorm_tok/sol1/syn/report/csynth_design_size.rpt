@@ -2,25 +2,45 @@
 == Design Size Report
 ================================================================
 
-* Instructions per Function for each Compilation Phase
-+-------------------+------------------+--------------+---------------+----------------------+---------------+
-| Function          | Location         | Compile/Link | Unroll/Inline | Performance/Pipeline | Optimizations |
-+-------------------+------------------+--------------+---------------+----------------------+---------------+
-| + top_rmsnorm_tok | units_top.cpp:25 | 191          | 387           | 260                  | 287           |
-|  + rmsnorm<97>    | rmsnorm.h:11     | 185          | 379           | 256                  | 276           |
-|     rshift_round  | requant.h:15     |   7          |               |                      |               |
-|     sat<16>       | requant.h:7      |  29          |               |                      |               |
-+-------------------+------------------+--------------+---------------+----------------------+---------------+
+* Total Instructions per Compilation Phase
++---------------+----------------------------+--------------+----------------------------------------------------------------------------------------+
+| Phase         | Step                       | Instructions | Description                                                                            |
++---------------+----------------------------+--------------+----------------------------------------------------------------------------------------+
+| Compile/Link  |                            | 191          | After all functions are compiled and linked into a single design                       |
+|               |                            |              |                                                                                        |
+| Unroll/Inline |                            |              | After user unroll and inline pragmas are applied                                       |
+|               | (1) unroll                 | 380          | user unroll pragmas are applied                                                        |
+|               | (2) simplification         | 262          | simplification of applied user unroll pragmas                                          |
+|               | (3) inline                 | 261          | user inline pragmas are applied                                                        |
+|               | (4) simplification         | 261          | simplification of applied user inline pragmas                                          |
+|               |                            |              |                                                                                        |
+| Array/Struct  |                            |              | After user array partition and struct aggregate/disaggregate pragmas are applied       |
+|               | (1) array partition        | 259          | user array partition pragmas are applied                                               |
+|               | (2) simplification         | 259          | simplification of applied user array partition & struct aggregate/disaggregate pragmas |
+|               | (3) aggregate/disaggregate | 259          | user struct aggregate/disaggregate pragmas are applied                                 |
+|               | (4) array reshape          | 259          | apply array reshape pragmas                                                            |
+|               | (5) access patterns        | 262          | array access pattern optmizations                                                      |
+|               |                            |              |                                                                                        |
+| Performance   |                            |              | After transformations are applied to meet performance pragma targets                   |
+|               | (1) loop simplification    | 262          | loop and instruction simplification                                                    |
+|               | (2) parallelization        | 261          | loops are unrolled or pipelined to meet performance targets                            |
+|               | (3) array partition        | 259          | arrays are partitioned to meet performance targets                                     |
+|               | (4) simplification         | 259          | simplification of design after performance transformations                             |
+|               |                            |              |                                                                                        |
+| HW Transforms |                            |              | After hardware transfomations                                                          |
+|               | (1) lowering               | 265          | initial conversion to HW specific instructions                                         |
+|               | (2) optimizations          | 280          | high level synthesis optimizations                                                     |
++---------------+----------------------------+--------------+----------------------------------------------------------------------------------------+
 
-* Description of Compilation Phases
-+----------------------+------------------------------------------------------------+
-| Compilation Phase    | Description                                                |
-+----------------------+------------------------------------------------------------+
-| Compile/Link         | All functions are compiled and linked into a single design |
-| Unroll/Inline        | After user unroll and inline pragmas are applied           |
-| Performance/Pipeline | After performance and pipeline pragmas are applied         |
-| Optimizations        | After high level synthesis optimizations                   |
-+----------------------+------------------------------------------------------------+
+* Instructions per Function for each Compilation Phase
++-------------------+------------------+--------------+---------------+--------------+-------------+---------------+
+| Function          | Location         | Compile/Link | Unroll/Inline | Array/Struct | Performance | HW Transforms |
++-------------------+------------------+--------------+---------------+--------------+-------------+---------------+
+| + top_rmsnorm_tok | units_top.cpp:25 | 191          | 261           | 262          | 259         | 280           |
+|  + rmsnorm<97>    | rmsnorm.h:11     | 185          | 257           | 258          | 255         | 269           |
+|     rshift_round  | requant.h:15     |   7          |               |              |             |               |
+|     sat<16>       | requant.h:7      |  29          |               |              |             |               |
++-------------------+------------------+--------------+---------------+--------------+-------------+---------------+
 
 * Design Size Message Settings
 +---------------------------------------------+--------+------------------------------------------------------------------+

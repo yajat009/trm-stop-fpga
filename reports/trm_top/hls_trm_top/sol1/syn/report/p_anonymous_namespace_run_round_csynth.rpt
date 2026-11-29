@@ -3,9 +3,9 @@
 ================================================================
 == Vitis HLS Report for 'p_anonymous_namespace_run_round'
 ================================================================
-* Date:           Wed Nov 18 17:53:09 2026
+* Date:           Thu Nov 26 20:20:21 2026
 
-* Version:        2023.1 (Build 3854077 on May  4 2023)
+* Version:        2026.1 (Build 6493734 on Jun 16 2026)
 * Project:        hls_trm_top
 * Solution:       sol1 (Vivado IP Flow Target)
 * Product family: zynquplus
@@ -29,29 +29,29 @@
     |   Latency (cycles)   |   Latency (absolute)  |       Interval       | Pipeline|
     |    min   |    max    |    min    |    max    |    min   |    max    |   Type  |
     +----------+-----------+-----------+-----------+----------+-----------+---------+
-    |  15060678|  158010136|  75.303 ms|  0.790 sec|  15060678|  158010136|       no|
+    |  15060681|  158010160|  75.303 ms|  0.790 sec|  15060681|  158010160|       no|
     +----------+-----------+-----------+-----------+----------+-----------+---------+
 
     + Detail: 
         * Instance: 
-        +----------------------------------------------------------------------------+-----------------------------------------------------------------+---------+---------+----------+----------+---------+---------+---------+
-        |                                                                            |                                                                 |  Latency (cycles) |  Latency (absolute) |      Interval     | Pipeline|
-        |                                  Instance                                  |                              Module                             |   min   |   max   |    min   |    max   |   min   |   max   |   Type  |
-        +----------------------------------------------------------------------------+-----------------------------------------------------------------+---------+---------+----------+----------+---------+---------+---------+
-        |grp_p_anonymous_namespace_run_round_Pipeline_inj_VITIS_LOOP_202_1_fu_211    |p_anonymous_namespace_run_round_Pipeline_inj_VITIS_LOOP_202_1    |    24835|    24835|  0.124 ms|  0.124 ms|    24835|    24835|       no|
-        |grp_p_anonymous_namespace_run_round_Pipeline_add_VITIS_LOOP_166_1_fu_221    |p_anonymous_namespace_run_round_Pipeline_add_VITIS_LOOP_166_1    |    24835|    24835|  0.124 ms|  0.124 ms|    24835|    24835|       no|
-        |grp_p_anonymous_namespace_run_round_Pipeline_add_VITIS_LOOP_166_137_fu_229  |p_anonymous_namespace_run_round_Pipeline_add_VITIS_LOOP_166_137  |    24835|    24835|  0.124 ms|  0.124 ms|    24835|    24835|       no|
-        |grp_p_anonymous_namespace_tok_mix_fu_237                                    |p_anonymous_namespace_tok_mix                                    |  1753089|  1754113|  8.765 ms|  8.771 ms|  1753089|  1754113|       no|
-        |grp_p_anonymous_namespace_ch_mix_fu_297                                     |p_anonymous_namespace_ch_mix                                     |  1993448|  1993836|  9.967 ms|  9.969 ms|  1993448|  1993836|       no|
-        +----------------------------------------------------------------------------+-----------------------------------------------------------------+---------+---------+----------+----------+---------+---------+---------+
+        +----------------------------------------------------------------------------+-----------------------------------------------------------------+---------+---------+----------+----------+---------+---------+-------------------+
+        |                                                                            |                                                                 |  Latency (cycles) |  Latency (absolute) |      Interval     |      Pipeline     |
+        |                                  Instance                                  |                              Module                             |   min   |   max   |    min   |    max   |   min   |   max   |        Type       |
+        +----------------------------------------------------------------------------+-----------------------------------------------------------------+---------+---------+----------+----------+---------+---------+-------------------+
+        |grp_p_anonymous_namespace_run_round_Pipeline_inj_VITIS_LOOP_202_1_fu_211    |p_anonymous_namespace_run_round_Pipeline_inj_VITIS_LOOP_202_1    |    24836|    24836|  0.124 ms|  0.124 ms|        0|        0|  loop pipeline stp|
+        |grp_p_anonymous_namespace_run_round_Pipeline_add_VITIS_LOOP_166_1_fu_221    |p_anonymous_namespace_run_round_Pipeline_add_VITIS_LOOP_166_1    |    24836|    24836|  0.124 ms|  0.124 ms|        0|        0|  loop pipeline stp|
+        |grp_p_anonymous_namespace_run_round_Pipeline_add_VITIS_LOOP_166_126_fu_229  |p_anonymous_namespace_run_round_Pipeline_add_VITIS_LOOP_166_126  |    24836|    24836|  0.124 ms|  0.124 ms|        0|        0|  loop pipeline stp|
+        |grp_p_anonymous_namespace_tok_mix_fu_237                                    |p_anonymous_namespace_tok_mix                                    |  1753089|  1754113|  8.765 ms|  8.771 ms|  1753089|  1754113|                 no|
+        |grp_p_anonymous_namespace_ch_mix_fu_297                                     |p_anonymous_namespace_ch_mix                                     |  1993448|  1993836|  9.967 ms|  9.969 ms|  1993448|  1993836|                 no|
+        +----------------------------------------------------------------------------+-----------------------------------------------------------------+---------+---------+----------+----------+---------+---------+-------------------+
 
         * Loop: 
         +-------------+----------+-----------+---------------------+-----------+-----------+-------+----------+
         |             |   Latency (cycles)   |      Iteration      |  Initiation Interval  |  Trip |          |
         |  Loop Name  |    min   |    max    |       Latency       |  achieved |   target  | Count | Pipelined|
         +-------------+----------+-----------+---------------------+-----------+-----------+-------+----------+
-        |- rec        |  15060677|  158010135|  15060677 ~ 52670045|          -|          -|  1 ~ 3|        no|
-        | + lat       |   7517920|   45124464|    7517920 ~ 7520744|          -|          -|  1 ~ 6|        no|
+        |- rec        |  15060680|  158010159|  15060680 ~ 52670053|          -|          -|  1 ~ 3|        no|
+        | + lat       |   7517921|   45124470|    7517921 ~ 7520745|          -|          -|  1 ~ 6|        no|
         |  ++ layers  |   7493082|    7495906|    3746541 ~ 3747953|          -|          -|      2|        no|
         | + layers    |   7493082|    7495906|    3746541 ~ 3747953|          -|          -|      2|        no|
         +-------------+----------+-----------+---------------------+-----------+-----------+-------+----------+
@@ -68,12 +68,12 @@
 |DSP              |        -|     -|       -|       -|    -|
 |Expression       |        -|     -|       0|      82|    -|
 |FIFO             |        -|     -|       -|       -|    -|
-|Instance         |       15|   108|   13498|   26202|    0|
+|Instance         |       15|   108|   13504|   25834|    0|
 |Memory           |       28|     -|       0|       0|    0|
-|Multiplexer      |        -|     -|       -|     522|    -|
+|Multiplexer      |        -|     -|       0|     522|    -|
 |Register         |        -|     -|      43|       -|    -|
 +-----------------+---------+------+--------+--------+-----+
-|Total            |       43|   108|   13541|   26806|    0|
+|Total            |       43|   108|   13547|   26438|    0|
 +-----------------+---------+------+--------+--------+-----+
 |Available        |      288|  1248|  234240|  117120|   64|
 +-----------------+---------+------+--------+--------+-----+
@@ -85,13 +85,13 @@
     +----------------------------------------------------------------------------+-----------------------------------------------------------------+---------+----+------+-------+-----+
     |                                  Instance                                  |                              Module                             | BRAM_18K| DSP|  FF  |  LUT  | URAM|
     +----------------------------------------------------------------------------+-----------------------------------------------------------------+---------+----+------+-------+-----+
-    |grp_p_anonymous_namespace_ch_mix_fu_297                                     |p_anonymous_namespace_ch_mix                                     |        8|  54|  6628|  12713|    0|
-    |grp_p_anonymous_namespace_run_round_Pipeline_add_VITIS_LOOP_166_1_fu_221    |p_anonymous_namespace_run_round_Pipeline_add_VITIS_LOOP_166_1    |        0|   0|    82|    317|    0|
-    |grp_p_anonymous_namespace_run_round_Pipeline_add_VITIS_LOOP_166_137_fu_229  |p_anonymous_namespace_run_round_Pipeline_add_VITIS_LOOP_166_137  |        0|   0|    82|    317|    0|
-    |grp_p_anonymous_namespace_run_round_Pipeline_inj_VITIS_LOOP_202_1_fu_211    |p_anonymous_namespace_run_round_Pipeline_inj_VITIS_LOOP_202_1    |        0|   0|    82|    317|    0|
-    |grp_p_anonymous_namespace_tok_mix_fu_237                                    |p_anonymous_namespace_tok_mix                                    |        7|  54|  6624|  12538|    0|
+    |grp_p_anonymous_namespace_ch_mix_fu_297                                     |p_anonymous_namespace_ch_mix                                     |        8|  54|  6657|  12547|    0|
+    |grp_p_anonymous_namespace_run_round_Pipeline_add_VITIS_LOOP_166_1_fu_221    |p_anonymous_namespace_run_round_Pipeline_add_VITIS_LOOP_166_1    |        0|   0|    84|    294|    0|
+    |grp_p_anonymous_namespace_run_round_Pipeline_add_VITIS_LOOP_166_126_fu_229  |p_anonymous_namespace_run_round_Pipeline_add_VITIS_LOOP_166_126  |        0|   0|    84|    294|    0|
+    |grp_p_anonymous_namespace_run_round_Pipeline_inj_VITIS_LOOP_202_1_fu_211    |p_anonymous_namespace_run_round_Pipeline_inj_VITIS_LOOP_202_1    |        0|   0|    84|    294|    0|
+    |grp_p_anonymous_namespace_tok_mix_fu_237                                    |p_anonymous_namespace_tok_mix                                    |        7|  54|  6595|  12405|    0|
     +----------------------------------------------------------------------------+-----------------------------------------------------------------+---------+----+------+-------+-----+
-    |Total                                                                       |                                                                 |       15| 108| 13498|  26202|    0|
+    |Total                                                                       |                                                                 |       15| 108| 13504|  25834|    0|
     +----------------------------------------------------------------------------+-----------------------------------------------------------------+---------+----+------+-------+-----+
 
     * DSP: 
@@ -114,11 +114,11 @@
     |      Variable Name     | Operation| DSP| FF| LUT| Bitwidth P0| Bitwidth P1|
     +------------------------+----------+----+---+----+------------+------------+
     |i_12_fu_381_p2          |         +|   0|  0|  12|           4|           1|
-    |l_3_fu_415_p2           |         +|   0|  0|   9|           2|           1|
-    |l_4_fu_398_p2           |         +|   0|  0|   9|           2|           1|
-    |t_11_fu_370_p2          |         +|   0|  0|  10|           3|           1|
-    |icmp_ln171_1_fu_392_p2  |      icmp|   0|  0|  10|           2|           3|
-    |icmp_ln171_fu_409_p2    |      icmp|   0|  0|  10|           2|           3|
+    |l_3_fu_410_p2           |         +|   0|  0|   9|           2|           1|
+    |l_4_fu_393_p2           |         +|   0|  0|   9|           2|           1|
+    |t_12_fu_370_p2          |         +|   0|  0|  10|           3|           1|
+    |icmp_ln171_1_fu_387_p2  |      icmp|   0|  0|  10|           2|           3|
+    |icmp_ln171_fu_404_p2    |      icmp|   0|  0|  10|           2|           3|
     |icmp_ln198_fu_365_p2    |      icmp|   0|  0|  10|           3|           3|
     |icmp_ln207_fu_376_p2    |      icmp|   0|  0|  12|           4|           4|
     +------------------------+----------+----+---+----+------------+------------+
@@ -175,20 +175,20 @@
     +-----------------------------------------------------------------------------------------+----+----+-----+-----------+
     |ap_CS_fsm                                                                                |  14|   0|   14|          0|
     |grp_p_anonymous_namespace_ch_mix_fu_297_ap_start_reg                                     |   1|   0|    1|          0|
-    |grp_p_anonymous_namespace_run_round_Pipeline_add_VITIS_LOOP_166_137_fu_229_ap_start_reg  |   1|   0|    1|          0|
+    |grp_p_anonymous_namespace_run_round_Pipeline_add_VITIS_LOOP_166_126_fu_229_ap_start_reg  |   1|   0|    1|          0|
     |grp_p_anonymous_namespace_run_round_Pipeline_add_VITIS_LOOP_166_1_fu_221_ap_start_reg    |   1|   0|    1|          0|
     |grp_p_anonymous_namespace_run_round_Pipeline_inj_VITIS_LOOP_202_1_fu_211_ap_start_reg    |   1|   0|    1|          0|
     |grp_p_anonymous_namespace_tok_mix_fu_237_ap_start_reg                                    |   1|   0|    1|          0|
     |i_12_reg_453                                                                             |   4|   0|    4|          0|
     |i_reg_178                                                                                |   4|   0|    4|          0|
     |l_2_reg_189                                                                              |   2|   0|    2|          0|
-    |l_3_reg_481                                                                              |   2|   0|    2|          0|
-    |l_4_reg_467                                                                              |   2|   0|    2|          0|
+    |l_3_reg_475                                                                              |   2|   0|    2|          0|
+    |l_4_reg_461                                                                              |   2|   0|    2|          0|
     |l_reg_200                                                                                |   2|   0|    2|          0|
-    |t_11_reg_445                                                                             |   3|   0|    3|          0|
+    |t_12_reg_445                                                                             |   3|   0|    3|          0|
     |t_fu_162                                                                                 |   3|   0|    3|          0|
-    |trunc_ln171_1_reg_458                                                                    |   1|   0|    1|          0|
-    |trunc_ln171_reg_472                                                                      |   1|   0|    1|          0|
+    |trunc_ln171_1_reg_466                                                                    |   1|   0|    1|          0|
+    |trunc_ln171_reg_480                                                                      |   1|   0|    1|          0|
     +-----------------------------------------------------------------------------------------+----+----+-----+-----------+
     |Total                                                                                    |  43|   0|   43|          0|
     +-----------------------------------------------------------------------------------------+----+----+-----+-----------+

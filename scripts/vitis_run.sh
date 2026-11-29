@@ -12,6 +12,8 @@ if [ -f "$OLD" ]; then
   source "$OLD" >/dev/null
   vitis_hls -f scripts/hls_unit.tcl > build/hls_$TOP.log 2>&1
 else
+  # 2026.1 needs a node-locked license (free BASIC tier). scripts/install_license.sh puts it here.
+  [ -f "$HOME/.Xilinx/Xilinx.lic" ] && export XILINXD_LICENSE_FILE="$HOME/.Xilinx/Xilinx.lic"
   source "$NEW" >/dev/null
   vitis-run --mode hls --tcl scripts/hls_unit.tcl --work_dir build/vitis_work_$TOP > build/hls_$TOP.log 2>&1
 fi

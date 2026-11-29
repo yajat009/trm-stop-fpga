@@ -140,12 +140,23 @@ def main():
     ap.add_argument("--n_sup", type=int, default=16)
     ap.add_argument("--lr", type=float, default=3e-4)
     ap.add_argument("--out", default=os.path.join(ROOT, "build", "proxy"))
+    ap.add_argument("--resume", action="store_true", help="start from out/weights.npz")
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     dev = torch.device("mps" if torch.backends.mps.is_available() else "cpu")
     torch.manual_seed(0)
     r, re = random.Random(1), random.Random(12345)
-    model = TRM().to(dev)
+    model = TRM()
+    if a.resume and os.path.exists(os.path.join(a.out, "weights.npz")):
+        w = np.load(os.path.join(a.out, "weights.npz"))
+        with torch.no_grad():
+            for k in ("embed", "puz", "y_init", "z_init", "lm", "q_w", "q_b"):
+                getattr(model, k).copy_(torch.from_numpy(np.asarray(w[k])))
+            for i, m in enumerate(model.layers):
+                for k in ("tok_g", "tok_u", "tok_d", "ch_g", "ch_u", "ch_d"):
+                    getattr(m, k).copy_(torch.from_numpy(w[f"l{i}.{k}"]))
+        print("resumed from weights.npz (optimizer state restarts)", flush=True)
+    model = model.to(dev)
     opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=0.1, betas=(0.9, 0.95))
     log = open(os.path.join(a.out, "train_log.txt"), "a")
     t0, step, last_save = time.time(), 0, time.time()

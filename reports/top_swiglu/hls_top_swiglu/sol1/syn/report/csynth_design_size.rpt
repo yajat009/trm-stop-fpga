@@ -2,33 +2,53 @@
 == Design Size Report
 ================================================================
 
-* Instructions per Function for each Compilation Phase
-+------------------------------+------------------+-----------------+-----------------+----------------------+-----------------+
-| Function                     | Location         | Compile/Link    | Unroll/Inline   | Performance/Pipeline | Optimizations   |
-+------------------------------+------------------+-----------------+-----------------+----------------------+-----------------+
-| + top_swiglu                 | units_top.cpp:29 | 1,625           | 1,798           | 1,952                | 2,144           |
-|  + swiglu<256, 256, 768, 32> | swiglu.h:20      | 1,619           | 1,796           |                      |                 |
-|     matvec<256, 768, 32>     | matvec.h:8       |   686 (2 calls) | 1,076 (2 calls) |                      |                 |
-|   + requant<8>               | requant.h:21     |   186 (3 calls) |                 |                      |                 |
-|      rshift_round            | requant.h:15     |    21 (3 calls) |                 |                      |                 |
-|      sat<8>                  | requant.h:7      |    87 (3 calls) |                 |                      |                 |
-|     matvec<768, 256, 32>     | matvec.h:8       |   343           |   538           |                      |                 |
-|   + requant<16>              | requant.h:21     |    62           |                 |                      |                 |
-|      rshift_round            | requant.h:15     |     7           |                 |                      |                 |
-|      sat<16>                 | requant.h:7      |    29           |                 |                      |                 |
-|    matvec<256, 768, 32>      | matvec.h:8       |                 |                 | 1,000 (2 calls)      | 1,008 (2 calls) |
-|    matvec<768, 256, 32>      | matvec.h:8       |                 |                 |   500                |   504           |
-+------------------------------+------------------+-----------------+-----------------+----------------------+-----------------+
+* Total Instructions per Compilation Phase
++---------------+----------------------------+--------------+----------------------------------------------------------------------------------------+
+| Phase         | Step                       | Instructions | Description                                                                            |
++---------------+----------------------------+--------------+----------------------------------------------------------------------------------------+
+| Compile/Link  |                            | 1,561        | After all functions are compiled and linked into a single design                       |
+|               |                            |              |                                                                                        |
+| Unroll/Inline |                            |              | After user unroll and inline pragmas are applied                                       |
+|               | (1) unroll                 | 1,473        | user unroll pragmas are applied                                                        |
+|               | (2) simplification         | 1,229        | simplification of applied user unroll pragmas                                          |
+|               | (3) inline                 | 1,241        | user inline pragmas are applied                                                        |
+|               | (4) simplification         | 1,236        | simplification of applied user inline pragmas                                          |
+|               |                            |              |                                                                                        |
+| Array/Struct  |                            |              | After user array partition and struct aggregate/disaggregate pragmas are applied       |
+|               | (1) array partition        | 9,098        | user array partition pragmas are applied                                               |
+|               | (2) simplification         | 1,647        | simplification of applied user array partition & struct aggregate/disaggregate pragmas |
+|               | (3) aggregate/disaggregate | 1,758        | user struct aggregate/disaggregate pragmas are applied                                 |
+|               | (4) array reshape          | 1,849        | apply array reshape pragmas                                                            |
+|               | (5) access patterns        | 1,849        | array access pattern optmizations                                                      |
+|               |                            |              |                                                                                        |
+| Performance   |                            |              | After transformations are applied to meet performance pragma targets                   |
+|               | (1) loop simplification    | 1,647        | loop and instruction simplification                                                    |
+|               | (2) parallelization        | 1,647        | loops are unrolled or pipelined to meet performance targets                            |
+|               | (3) array partition        | 1,647        | arrays are partitioned to meet performance targets                                     |
+|               | (4) simplification         | 1,647        | simplification of design after performance transformations                             |
+|               |                            |              |                                                                                        |
+| HW Transforms |                            |              | After hardware transfomations                                                          |
+|               | (1) lowering               | 1,915        | initial conversion to HW specific instructions                                         |
+|               | (2) optimizations          | 1,831        | high level synthesis optimizations                                                     |
++---------------+----------------------------+--------------+----------------------------------------------------------------------------------------+
 
-* Description of Compilation Phases
-+----------------------+------------------------------------------------------------+
-| Compilation Phase    | Description                                                |
-+----------------------+------------------------------------------------------------+
-| Compile/Link         | All functions are compiled and linked into a single design |
-| Unroll/Inline        | After user unroll and inline pragmas are applied           |
-| Performance/Pipeline | After performance and pipeline pragmas are applied         |
-| Optimizations        | After high level synthesis optimizations                   |
-+----------------------+------------------------------------------------------------+
+* Instructions per Function for each Compilation Phase
++------------------------------+------------------+-----------------+-----------------+-----------------+-----------------+-----------------+
+| Function                     | Location         | Compile/Link    | Unroll/Inline   | Array/Struct    | Performance     | HW Transforms   |
++------------------------------+------------------+-----------------+-----------------+-----------------+-----------------+-----------------+
+| + top_swiglu                 | units_top.cpp:29 | 1,561           | 1,236           | 1,849           | 1,647           | 1,831           |
+|  + swiglu<256, 256, 768, 32> | swiglu.h:20      | 1,555           |                 |                 |                 |                 |
+|     matvec<256, 768, 32>     | matvec.h:8       |   686 (2 calls) |                 |                 |                 |                 |
+|   + requant<8>               | requant.h:21     |   186 (3 calls) |                 |                 |                 |                 |
+|      rshift_round            | requant.h:15     |    21 (3 calls) |                 |                 |                 |                 |
+|      sat<8>                  | requant.h:7      |    87 (3 calls) |                 |                 |                 |                 |
+|     matvec<768, 256, 32>     | matvec.h:8       |   343           |                 |                 |                 |                 |
+|   + requant<16>              | requant.h:21     |    62           |                 |                 |                 |                 |
+|      rshift_round            | requant.h:15     |     7           |                 |                 |                 |                 |
+|      sat<16>                 | requant.h:7      |    29           |                 |                 |                 |                 |
+|    matvec<256, 768, 32>      | matvec.h:8       |                 |   738 (2 calls) |   930 (2 calls) |   802 (2 calls) |   810 (2 calls) |
+|    matvec<768, 256, 32>      | matvec.h:8       |                 |   369           |   465           |   401           |   405           |
++------------------------------+------------------+-----------------+-----------------+-----------------+-----------------+-----------------+
 
 * Design Size Message Settings
 +---------------------------------------------+--------+------------------------------------------------------------------+

@@ -4,31 +4,30 @@
 == Synthesis Summary Report of 'top_swiglu'
 ================================================================
 + General Information: 
-    * Date:           Wed Nov 18 17:54:12 2026
-    * Version:        2023.1 (Build 3854077 on May  4 2023)
+    * Date:           Thu Nov 26 20:17:29 2026
+    * Version:        2026.1 (Build 6493734 on Jun 16 2026)
     * Project:        hls_top_swiglu
     * Solution:       sol1 (Vivado IP Flow Target)
     * Product family: zynquplus
     * Target device:  xck26-sfvc784-2LV-c
     
 
-+ Performance & Resource Estimates: 
-    
-    PS: '+' for module; 'o' for loop; '*' for dataflow
-    +-----------------------------+------+------+---------+-----------+----------+---------+------+----------+--------+----------+-----------+-----------+-----+
-    |           Modules           | Issue|      | Latency |  Latency  | Iteration|         | Trip |          |        |          |           |           |     |
-    |           & Loops           | Type | Slack| (cycles)|    (ns)   |  Latency | Interval| Count| Pipelined|  BRAM  |    DSP   |     FF    |    LUT    | URAM|
-    +-----------------------------+------+------+---------+-----------+----------+---------+------+----------+--------+----------+-----------+-----------+-----+
-    |+ top_swiglu                 |     -|  0.12|    19500|  9.750e+04|         -|    19501|     -|        no|  5 (1%)|   48 (3%)|  2746 (1%)|  8224 (7%)|    -|
-    | + matvec_256_768_32_s       |     -|  0.12|     6151|  3.076e+04|         -|     6151|     -|        no|       -|   17 (1%)|  463 (~0%)|  1307 (1%)|    -|
-    |  o flat                     |     -|  3.65|     6149|  3.074e+04|         7|        1|  6144|       yes|       -|         -|          -|          -|    -|
-    | + top_swiglu_Pipeline_act   |     -|  0.23|      777|  3.885e+03|         -|      777|     -|        no|       -|  10 (~0%)|  924 (~0%)|  1457 (1%)|    -|
-    |  o act                      |     -|  3.65|      775|  3.875e+03|         9|        1|   768|       yes|       -|         -|          -|          -|    -|
-    | + matvec_768_256_32_s       |     -|  0.12|     6151|  3.076e+04|         -|     6151|     -|        no|       -|   17 (1%)|  439 (~0%)|  1392 (1%)|    -|
-    |  o flat                     |     -|  3.65|     6149|  3.074e+04|         7|        1|  6144|       yes|       -|         -|          -|          -|    -|
-    | + top_swiglu_Pipeline_outq  |     -|  0.23|      261|  1.305e+03|         -|      261|     -|        no|       -|   4 (~0%)|  338 (~0%)|  534 (~0%)|    -|
-    |  o outq                     |     -|  3.65|      259|  1.295e+03|         5|        1|   256|       yes|       -|         -|          -|          -|    -|
-    +-----------------------------+------+------+---------+-----------+----------+---------+------+----------+--------+----------+-----------+-----------+-----+
+* Performance & Resource Estimates: 
++-----------------------------+------+---------------+----------+---------+------+----------+---------+-----------+------+--------+----------+-----------+-----------+-----+
+|           Modules           | Issue|               | Iteration|         | Trip |          |       Latency       |      |        |          |           |           |     |
+|           & Loops           | Type | Violation Type|  Latency | Interval| Count| Pipelined| (cycles)|    (ns)   | Slack|  BRAM  |    DSP   |     FF    |    LUT    | URAM|
++-----------------------------+------+---------------+----------+---------+------+----------+---------+-----------+------+--------+----------+-----------+-----------+-----+
+|+ top_swiglu                 |     -|              -|         -|    19501|     -|        no|    19500|  9.750e+04|  0.23|  5 (1%)|   48 (3%)|  2586 (1%)|  8217 (7%)|    -|
+| + matvec_256_768_32_s       |     -|              -|         -|     6151|     -|       yes|     6151|  3.076e+04|  0.34|       -|   17 (1%)|  463 (~0%)|  1307 (1%)|    -|
+|  o flat                     |     -|              -|         7|        1|  6144|       yes|     6149|  3.074e+04|  3.65|       -|         -|          -|          -|    -|
+| + top_swiglu_Pipeline_act   |     -|              -|         -|      777|     -|       yes|      777|  3.885e+03|  0.23|       -|  10 (~0%)|  845 (~0%)|  1450 (1%)|    -|
+|  o act                      |     -|              -|         9|        1|   768|       yes|      775|  3.875e+03|  3.65|       -|         -|          -|          -|    -|
+| + matvec_768_256_32_s       |     -|              -|         -|     6151|     -|       yes|     6151|  3.076e+04|  0.34|       -|   17 (1%)|  439 (~0%)|  1392 (1%)|    -|
+|  o flat                     |     -|              -|         7|        1|  6144|       yes|     6149|  3.074e+04|  3.65|       -|         -|          -|          -|    -|
+| + top_swiglu_Pipeline_outq  |     -|              -|         -|      261|     -|       yes|      261|  1.305e+03|  0.23|       -|   4 (~0%)|  257 (~0%)|  534 (~0%)|    -|
+|  o outq                     |     -|              -|         5|        1|   256|       yes|      259|  1.295e+03|  3.65|       -|         -|          -|          -|    -|
++-----------------------------+------+---------------+----------+---------+------+----------+---------+-----------+------+--------+----------+-----------+-----------+-----+
+    Name Prefix: '+' for module, 'o' for loop, '*' for dataflow
 
 
 ================================================================
@@ -753,234 +752,326 @@
 ================================================================
 == Bind Op Report
 ================================================================
-+-------------------------------------+-----+--------+-------------+-----+--------+---------+
-| Name                                | DSP | Pragma | Variable    | Op  | Impl   | Latency |
-+-------------------------------------+-----+--------+-------------+-----+--------+---------+
-| + top_swiglu                        | 48  |        |             |     |        |         |
-|   sub_i_i_i_fu_808_p2               | -   |        | sub_i_i_i   | add | fabric | 0       |
-|   sub_i_i45_i_fu_844_p2             | -   |        | sub_i_i45_i | add | fabric | 0       |
-|   sub_i_i76_i_fu_885_p2             | -   |        | sub_i_i76_i | add | fabric | 0       |
-|   sub_i_i15_i_fu_919_p2             | -   |        | sub_i_i15_i | add | fabric | 0       |
-|  + matvec_256_768_32_s              | 17  |        |             |     |        |         |
-|    t_4_fu_1042_p2                   | -   |        | t_4         | add | fabric | 0       |
-|    mac_muladd_8s_8s_16s_17_4_1_U17  | 1   |        | part        | mul | dsp48  | 3       |
-|    mac_muladd_8s_8s_16s_17_4_1_U18  | 1   |        | mul_ln23    | mul | dsp48  | 3       |
-|    mul_8s_8s_16_1_1_U2              | -   |        | mul_ln23_31 | mul | auto   | 0       |
-|    mac_muladd_8s_8s_16s_17_4_1_U19  | 1   |        | mul_ln23_32 | mul | dsp48  | 3       |
-|    mul_8s_8s_16_1_1_U3              | -   |        | mul_ln23_33 | mul | auto   | 0       |
-|    mac_muladd_8s_8s_16s_17_4_1_U20  | 1   |        | mul_ln23_34 | mul | dsp48  | 3       |
-|    mul_8s_8s_16_1_1_U4              | -   |        | mul_ln23_35 | mul | auto   | 0       |
-|    mac_muladd_8s_8s_16s_17_4_1_U21  | 1   |        | mul_ln23_36 | mul | dsp48  | 3       |
-|    mul_8s_8s_16_1_1_U5              | -   |        | mul_ln23_37 | mul | auto   | 0       |
-|    mac_muladd_8s_8s_16s_17_4_1_U22  | 1   |        | mul_ln23_38 | mul | dsp48  | 3       |
-|    mul_8s_8s_16_1_1_U6              | -   |        | mul_ln23_39 | mul | auto   | 0       |
-|    mac_muladd_8s_8s_16s_17_4_1_U23  | 1   |        | mul_ln23_40 | mul | dsp48  | 3       |
-|    mul_8s_8s_16_1_1_U7              | -   |        | mul_ln23_41 | mul | auto   | 0       |
-|    mul_8s_8s_16_1_1_U1              | -   |        | mul_ln23_42 | mul | auto   | 0       |
-|    mac_muladd_8s_8s_17s_17_4_1_U24  | 1   |        | mul_ln23_43 | mul | dsp48  | 3       |
-|    mul_8s_8s_16_1_1_U8              | -   |        | mul_ln23_44 | mul | auto   | 0       |
-|    mac_muladd_8s_8s_16s_17_4_1_U25  | 1   |        | mul_ln23_45 | mul | dsp48  | 3       |
-|    mul_8s_8s_16_1_1_U9              | -   |        | mul_ln23_46 | mul | auto   | 0       |
-|    mac_muladd_8s_8s_16s_17_4_1_U26  | 1   |        | mul_ln23_47 | mul | dsp48  | 3       |
-|    mul_8s_8s_16_1_1_U10             | -   |        | mul_ln23_48 | mul | auto   | 0       |
-|    mac_muladd_8s_8s_16s_17_4_1_U27  | 1   |        | mul_ln23_49 | mul | dsp48  | 3       |
-|    mul_8s_8s_16_1_1_U11             | -   |        | mul_ln23_50 | mul | auto   | 0       |
-|    mac_muladd_8s_8s_16s_17_4_1_U28  | 1   |        | mul_ln23_51 | mul | dsp48  | 3       |
-|    mul_8s_8s_16_1_1_U12             | -   |        | mul_ln23_52 | mul | auto   | 0       |
-|    mac_muladd_8s_8s_16s_17_4_1_U29  | 1   |        | mul_ln23_53 | mul | dsp48  | 3       |
-|    mul_8s_8s_16_1_1_U13             | -   |        | mul_ln23_54 | mul | auto   | 0       |
-|    mac_muladd_8s_8s_16s_17_4_1_U30  | 1   |        | mul_ln23_55 | mul | dsp48  | 3       |
-|    mul_8s_8s_16_1_1_U14             | -   |        | mul_ln23_56 | mul | auto   | 0       |
-|    mac_muladd_8s_8s_16s_17_4_1_U31  | 1   |        | mul_ln23_57 | mul | dsp48  | 3       |
-|    mac_muladd_8s_8s_17s_32_4_1_U32  | 1   |        | mul_ln23_58 | mul | dsp48  | 3       |
-|    mul_8s_8s_16_1_1_U15             | -   |        | mul_ln23_59 | mul | auto   | 0       |
-|    mac_muladd_8s_8s_16s_17_4_1_U16  | 1   |        | mul_ln23_60 | mul | dsp48  | 3       |
-|    mac_muladd_8s_8s_16s_17_4_1_U31  | 1   |        | add_ln25_32 | add | dsp48  | 3       |
-|    mac_muladd_8s_8s_17s_32_4_1_U32  | 1   |        | add_ln25    | add | dsp48  | 3       |
-|    mac_muladd_8s_8s_16s_17_4_1_U29  | 1   |        | add_ln25_34 | add | dsp48  | 3       |
-|    mac_muladd_8s_8s_16s_17_4_1_U30  | 1   |        | add_ln25_35 | add | dsp48  | 3       |
-|    add_ln25_36_fu_1504_p2           | -   |        | add_ln25_36 | add | fabric | 0       |
-|    mac_muladd_8s_8s_16s_17_4_1_U25  | 1   |        | add_ln25_38 | add | dsp48  | 3       |
-|    mac_muladd_8s_8s_16s_17_4_1_U26  | 1   |        | add_ln25_39 | add | dsp48  | 3       |
-|    add_ln25_40_fu_1516_p2           | -   |        | add_ln25_40 | add | fabric | 0       |
-|    mac_muladd_8s_8s_16s_17_4_1_U27  | 1   |        | add_ln25_41 | add | dsp48  | 3       |
-|    mac_muladd_8s_8s_16s_17_4_1_U28  | 1   |        | add_ln25_42 | add | dsp48  | 3       |
-|    add_ln25_43_fu_1532_p2           | -   |        | add_ln25_43 | add | fabric | 0       |
-|    add_ln25_44_fu_1542_p2           | -   |        | add_ln25_44 | add | fabric | 0       |
-|    mac_muladd_8s_8s_16s_17_4_1_U17  | 1   |        | add_ln25_46 | add | dsp48  | 3       |
-|    mac_muladd_8s_8s_16s_17_4_1_U18  | 1   |        | add_ln25_47 | add | dsp48  | 3       |
-|    add_ln25_48_fu_1554_p2           | -   |        | add_ln25_48 | add | fabric | 0       |
-|    mac_muladd_8s_8s_16s_17_4_1_U19  | 1   |        | add_ln25_49 | add | dsp48  | 3       |
-|    mac_muladd_8s_8s_16s_17_4_1_U20  | 1   |        | add_ln25_50 | add | dsp48  | 3       |
-|    add_ln25_51_fu_1570_p2           | -   |        | add_ln25_51 | add | fabric | 0       |
-|    add_ln25_52_fu_1580_p2           | -   |        | add_ln25_52 | add | fabric | 0       |
-|    mac_muladd_8s_8s_16s_17_4_1_U21  | 1   |        | add_ln25_53 | add | dsp48  | 3       |
-|    mac_muladd_8s_8s_16s_17_4_1_U22  | 1   |        | add_ln25_54 | add | dsp48  | 3       |
-|    add_ln25_55_fu_1596_p2           | -   |        | add_ln25_55 | add | fabric | 0       |
-|    mac_muladd_8s_8s_16s_17_4_1_U23  | 1   |        | add_ln25_56 | add | dsp48  | 3       |
-|    mac_muladd_8s_8s_16s_17_4_1_U16  | 1   |        | add_ln25_57 | add | dsp48  | 3       |
-|    mac_muladd_8s_8s_17s_17_4_1_U24  | 1   |        | add_ln25_58 | add | dsp48  | 3       |
-|    add_ln25_59_fu_1612_p2           | -   |        | add_ln25_59 | add | fabric | 0       |
-|    add_ln25_60_fu_1622_p2           | -   |        | add_ln25_60 | add | fabric | 0       |
-|    add_ln25_61_fu_1632_p2           | -   |        | add_ln25_61 | add | fabric | 0       |
-|  + top_swiglu_Pipeline_act          | 10  |        |             |     |        |         |
-|    add_ln29_fu_775_p2               | -   |        | add_ln29    | add | fabric | 0       |
-|    mul_32s_32s_64_1_1_U103          | 4   |        | p           | mul | auto   | 0       |
-|    add_ln17_fu_814_p2               | -   |        | add_ln17    | add | fabric | 0       |
-|    mul_32s_32s_64_1_1_U104          | 4   |        | p_1         | mul | auto   | 0       |
-|    add_ln17_1_fu_876_p2             | -   |        | add_ln17_1  | add | fabric | 0       |
-|    mul_8s_8s_16_1_1_U105            | -   |        | mul_ln33    | mul | auto   | 0       |
-|    mul_32s_16s_48_1_1_U102          | 2   |        | p_2         | mul | auto   | 0       |
-|    add_ln17_2_fu_962_p2             | -   |        | add_ln17_2  | add | fabric | 0       |
-|  + matvec_768_256_32_s              | 17  |        |             |     |        |         |
-|    t_2_fu_1069_p2                   | -   |        | t_2         | add | fabric | 0       |
-|    next_mul_fu_1686_p2              | -   |        | next_mul    | add | fabric | 0       |
-|    mac_muladd_8s_8s_16s_17_4_1_U168 | 1   |        | part        | mul | dsp48  | 3       |
-|    mac_muladd_8s_8s_16s_17_4_1_U169 | 1   |        | mul_ln23    | mul | dsp48  | 3       |
-|    mul_8s_8s_16_1_1_U153            | -   |        | mul_ln23_1  | mul | auto   | 0       |
-|    mac_muladd_8s_8s_16s_17_4_1_U170 | 1   |        | mul_ln23_2  | mul | dsp48  | 3       |
-|    mul_8s_8s_16_1_1_U154            | -   |        | mul_ln23_3  | mul | auto   | 0       |
-|    mac_muladd_8s_8s_16s_17_4_1_U171 | 1   |        | mul_ln23_4  | mul | dsp48  | 3       |
-|    mul_8s_8s_16_1_1_U155            | -   |        | mul_ln23_5  | mul | auto   | 0       |
-|    mac_muladd_8s_8s_16s_17_4_1_U172 | 1   |        | mul_ln23_6  | mul | dsp48  | 3       |
-|    mul_8s_8s_16_1_1_U156            | -   |        | mul_ln23_7  | mul | auto   | 0       |
-|    mac_muladd_8s_8s_16s_17_4_1_U173 | 1   |        | mul_ln23_8  | mul | dsp48  | 3       |
-|    mul_8s_8s_16_1_1_U157            | -   |        | mul_ln23_9  | mul | auto   | 0       |
-|    mac_muladd_8s_8s_16s_17_4_1_U174 | 1   |        | mul_ln23_10 | mul | dsp48  | 3       |
-|    mul_8s_8s_16_1_1_U158            | -   |        | mul_ln23_11 | mul | auto   | 0       |
-|    mul_8s_8s_16_1_1_U152            | -   |        | mul_ln23_12 | mul | auto   | 0       |
-|    mac_muladd_8s_8s_17s_17_4_1_U175 | 1   |        | mul_ln23_13 | mul | dsp48  | 3       |
-|    mul_8s_8s_16_1_1_U159            | -   |        | mul_ln23_14 | mul | auto   | 0       |
-|    mac_muladd_8s_8s_16s_17_4_1_U176 | 1   |        | mul_ln23_15 | mul | dsp48  | 3       |
-|    mul_8s_8s_16_1_1_U160            | -   |        | mul_ln23_16 | mul | auto   | 0       |
-|    mac_muladd_8s_8s_16s_17_4_1_U177 | 1   |        | mul_ln23_17 | mul | dsp48  | 3       |
-|    mul_8s_8s_16_1_1_U161            | -   |        | mul_ln23_18 | mul | auto   | 0       |
-|    mac_muladd_8s_8s_16s_17_4_1_U178 | 1   |        | mul_ln23_19 | mul | dsp48  | 3       |
-|    mul_8s_8s_16_1_1_U162            | -   |        | mul_ln23_20 | mul | auto   | 0       |
-|    mac_muladd_8s_8s_16s_17_4_1_U179 | 1   |        | mul_ln23_21 | mul | dsp48  | 3       |
-|    mul_8s_8s_16_1_1_U163            | -   |        | mul_ln23_22 | mul | auto   | 0       |
-|    mac_muladd_8s_8s_16s_17_4_1_U180 | 1   |        | mul_ln23_23 | mul | dsp48  | 3       |
-|    mul_8s_8s_16_1_1_U164            | -   |        | mul_ln23_24 | mul | auto   | 0       |
-|    mac_muladd_8s_8s_16s_17_4_1_U181 | 1   |        | mul_ln23_25 | mul | dsp48  | 3       |
-|    mul_8s_8s_16_1_1_U165            | -   |        | mul_ln23_26 | mul | auto   | 0       |
-|    mac_muladd_8s_8s_16s_17_4_1_U182 | 1   |        | mul_ln23_27 | mul | dsp48  | 3       |
-|    mac_muladd_8s_8s_17s_32_4_1_U183 | 1   |        | mul_ln23_28 | mul | dsp48  | 3       |
-|    mul_8s_8s_16_1_1_U166            | -   |        | mul_ln23_29 | mul | auto   | 0       |
-|    mac_muladd_8s_8s_16s_17_4_1_U167 | 1   |        | mul_ln23_30 | mul | dsp48  | 3       |
-|    mac_muladd_8s_8s_16s_17_4_1_U182 | 1   |        | add_ln25_1  | add | dsp48  | 3       |
-|    mac_muladd_8s_8s_17s_32_4_1_U183 | 1   |        | add_ln25    | add | dsp48  | 3       |
-|    mac_muladd_8s_8s_16s_17_4_1_U180 | 1   |        | add_ln25_3  | add | dsp48  | 3       |
-|    mac_muladd_8s_8s_16s_17_4_1_U181 | 1   |        | add_ln25_4  | add | dsp48  | 3       |
-|    add_ln25_5_fu_1546_p2            | -   |        | add_ln25_5  | add | fabric | 0       |
-|    mac_muladd_8s_8s_16s_17_4_1_U176 | 1   |        | add_ln25_7  | add | dsp48  | 3       |
-|    mac_muladd_8s_8s_16s_17_4_1_U177 | 1   |        | add_ln25_8  | add | dsp48  | 3       |
-|    add_ln25_9_fu_1558_p2            | -   |        | add_ln25_9  | add | fabric | 0       |
-|    mac_muladd_8s_8s_16s_17_4_1_U178 | 1   |        | add_ln25_10 | add | dsp48  | 3       |
-|    mac_muladd_8s_8s_16s_17_4_1_U179 | 1   |        | add_ln25_11 | add | dsp48  | 3       |
-|    add_ln25_12_fu_1574_p2           | -   |        | add_ln25_12 | add | fabric | 0       |
-|    add_ln25_13_fu_1584_p2           | -   |        | add_ln25_13 | add | fabric | 0       |
-|    mac_muladd_8s_8s_16s_17_4_1_U168 | 1   |        | add_ln25_15 | add | dsp48  | 3       |
-|    mac_muladd_8s_8s_16s_17_4_1_U169 | 1   |        | add_ln25_16 | add | dsp48  | 3       |
-|    add_ln25_17_fu_1596_p2           | -   |        | add_ln25_17 | add | fabric | 0       |
-|    mac_muladd_8s_8s_16s_17_4_1_U170 | 1   |        | add_ln25_18 | add | dsp48  | 3       |
-|    mac_muladd_8s_8s_16s_17_4_1_U171 | 1   |        | add_ln25_19 | add | dsp48  | 3       |
-|    add_ln25_20_fu_1612_p2           | -   |        | add_ln25_20 | add | fabric | 0       |
-|    add_ln25_21_fu_1622_p2           | -   |        | add_ln25_21 | add | fabric | 0       |
-|    mac_muladd_8s_8s_16s_17_4_1_U172 | 1   |        | add_ln25_22 | add | dsp48  | 3       |
-|    mac_muladd_8s_8s_16s_17_4_1_U173 | 1   |        | add_ln25_23 | add | dsp48  | 3       |
-|    add_ln25_24_fu_1638_p2           | -   |        | add_ln25_24 | add | fabric | 0       |
-|    mac_muladd_8s_8s_16s_17_4_1_U174 | 1   |        | add_ln25_25 | add | dsp48  | 3       |
-|    mac_muladd_8s_8s_16s_17_4_1_U167 | 1   |        | add_ln25_26 | add | dsp48  | 3       |
-|    mac_muladd_8s_8s_17s_17_4_1_U175 | 1   |        | add_ln25_27 | add | dsp48  | 3       |
-|    add_ln25_28_fu_1654_p2           | -   |        | add_ln25_28 | add | fabric | 0       |
-|    add_ln25_29_fu_1664_p2           | -   |        | add_ln25_29 | add | fabric | 0       |
-|    add_ln25_30_fu_1674_p2           | -   |        | add_ln25_30 | add | fabric | 0       |
-|    add_ln11_fu_1101_p2              | -   |        | add_ln11    | add | fabric | 0       |
-|  + top_swiglu_Pipeline_outq         | 4   |        |             |     |        |         |
-|    add_ln38_fu_135_p2               | -   |        | add_ln38    | add | fabric | 0       |
-|    mul_32s_32s_64_1_1_U249          | 4   |        | p           | mul | auto   | 0       |
-|    add_ln17_fu_160_p2               | -   |        | add_ln17    | add | fabric | 0       |
-+-------------------------------------+-----+--------+-------------+-----+--------+---------+
++-------------------------------------+-----+--------+---------------+--------+-----------+---------+
+| Name                                | DSP | Pragma | Variable      | Op     | Impl      | Latency |
++-------------------------------------+-----+--------+---------------+--------+-----------+---------+
+| + top_swiglu                        | 48  |        |               |        |           |         |
+|   add_ln17_fu_808_p2                |     |        | add_ln17      | add    | fabric    | 0       |
+|   shl_ln17_fu_822_p2                |     |        | shl_ln17      | shl    | auto_pipe | 0       |
+|   add_ln17_1_fu_844_p2              |     |        | add_ln17_1    | add    | fabric    | 0       |
+|   shl_ln17_1_fu_858_p2              |     |        | shl_ln17_1    | shl    | auto_pipe | 0       |
+|   add_ln17_2_fu_885_p2              |     |        | add_ln17_2    | add    | fabric    | 0       |
+|   shl_ln17_2_fu_899_p2              |     |        | shl_ln17_2    | shl    | auto_pipe | 0       |
+|   add_ln17_3_fu_919_p2              |     |        | add_ln17_3    | add    | fabric    | 0       |
+|   shl_ln17_3_fu_933_p2              |     |        | shl_ln17_3    | shl    | auto_pipe | 0       |
+|  + matvec_256_768_32_s              | 17  |        |               |        |           |         |
+|    icmp_ln15_fu_1036_p2             |     |        | icmp_ln15     | seteq  | auto      | 0       |
+|    t_4_fu_1042_p2                   |     |        | t_4           | add    | fabric    | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U17  | 1   |        | part          | mul    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U17  | 1   |        | sext_ln19     | sext   | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U18  | 1   |        | mul_ln23      | mul    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U18  | 1   |        | sext_ln23_97  | sext   | dsp_slice | 3       |
+|    mul_8s_8s_16_1_1_U2              |     |        | mul_ln23_31   | mul    | auto      | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U19  | 1   |        | mul_ln23_32   | mul    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U19  | 1   |        | sext_ln23_103 | sext   | dsp_slice | 3       |
+|    mul_8s_8s_16_1_1_U3              |     |        | mul_ln23_33   | mul    | auto      | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U20  | 1   |        | mul_ln23_34   | mul    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U20  | 1   |        | sext_ln23_109 | sext   | dsp_slice | 3       |
+|    mul_8s_8s_16_1_1_U4              |     |        | mul_ln23_35   | mul    | auto      | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U21  | 1   |        | mul_ln23_36   | mul    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U21  | 1   |        | sext_ln23_115 | sext   | dsp_slice | 3       |
+|    mul_8s_8s_16_1_1_U5              |     |        | mul_ln23_37   | mul    | auto      | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U22  | 1   |        | mul_ln23_38   | mul    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U22  | 1   |        | sext_ln23_121 | sext   | dsp_slice | 3       |
+|    mul_8s_8s_16_1_1_U6              |     |        | mul_ln23_39   | mul    | auto      | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U23  | 1   |        | mul_ln23_40   | mul    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U23  | 1   |        | sext_ln23_127 | sext   | dsp_slice | 3       |
+|    mul_8s_8s_16_1_1_U7              |     |        | mul_ln23_41   | mul    | auto      | 0       |
+|    mul_8s_8s_16_1_1_U1              |     |        | mul_ln23_42   | mul    | auto      | 0       |
+|    mac_muladd_8s_8s_17s_17_4_1_U24  | 1   |        | mul_ln23_43   | mul    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_17s_17_4_1_U24  | 1   |        | sext_ln23_136 | sext   | dsp_slice | 3       |
+|    mul_8s_8s_16_1_1_U8              |     |        | mul_ln23_44   | mul    | auto      | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U25  | 1   |        | mul_ln23_45   | mul    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U25  | 1   |        | sext_ln23_142 | sext   | dsp_slice | 3       |
+|    mul_8s_8s_16_1_1_U9              |     |        | mul_ln23_46   | mul    | auto      | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U26  | 1   |        | mul_ln23_47   | mul    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U26  | 1   |        | sext_ln23_148 | sext   | dsp_slice | 3       |
+|    mul_8s_8s_16_1_1_U10             |     |        | mul_ln23_48   | mul    | auto      | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U27  | 1   |        | mul_ln23_49   | mul    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U27  | 1   |        | sext_ln23_154 | sext   | dsp_slice | 3       |
+|    mul_8s_8s_16_1_1_U11             |     |        | mul_ln23_50   | mul    | auto      | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U28  | 1   |        | mul_ln23_51   | mul    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U28  | 1   |        | sext_ln23_160 | sext   | dsp_slice | 3       |
+|    mul_8s_8s_16_1_1_U12             |     |        | mul_ln23_52   | mul    | auto      | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U29  | 1   |        | mul_ln23_53   | mul    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U29  | 1   |        | sext_ln23_166 | sext   | dsp_slice | 3       |
+|    mul_8s_8s_16_1_1_U13             |     |        | mul_ln23_54   | mul    | auto      | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U30  | 1   |        | mul_ln23_55   | mul    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U30  | 1   |        | sext_ln23_172 | sext   | dsp_slice | 3       |
+|    mul_8s_8s_16_1_1_U14             |     |        | mul_ln23_56   | mul    | auto      | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U31  | 1   |        | mul_ln23_57   | mul    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U31  | 1   |        | sext_ln23_178 | sext   | dsp_slice | 3       |
+|    mac_muladd_8s_8s_17s_32_4_1_U32  | 1   |        | mul_ln23_58   | mul    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_17s_32_4_1_U32  | 1   |        | sext_ln23_181 | sext   | dsp_slice | 3       |
+|    mul_8s_8s_16_1_1_U15             |     |        | mul_ln23_59   | mul    | auto      | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U16  | 1   |        | mul_ln23_60   | mul    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U16  | 1   |        | sext_ln25     | sext   | dsp_slice | 3       |
+|    icmp_ln25_fu_1072_p2             |     |        | icmp_ln25     | seteq  | auto      | 0       |
+|    select_ln25_fu_1645_p3           |     |        | select_ln25   | select | auto_sel  | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U31  | 1   |        | add_ln25_32   | add    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_17s_32_4_1_U32  | 1   |        | add_ln25      | add    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U29  | 1   |        | add_ln25_34   | add    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U30  | 1   |        | add_ln25_35   | add    | dsp_slice | 3       |
+|    add_ln25_36_fu_1504_p2           |     |        | add_ln25_36   | add    | fabric    | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U25  | 1   |        | add_ln25_38   | add    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U26  | 1   |        | add_ln25_39   | add    | dsp_slice | 3       |
+|    add_ln25_40_fu_1516_p2           |     |        | add_ln25_40   | add    | fabric    | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U27  | 1   |        | add_ln25_41   | add    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U28  | 1   |        | add_ln25_42   | add    | dsp_slice | 3       |
+|    add_ln25_43_fu_1532_p2           |     |        | add_ln25_43   | add    | fabric    | 0       |
+|    add_ln25_44_fu_1542_p2           |     |        | add_ln25_44   | add    | fabric    | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U17  | 1   |        | add_ln25_46   | add    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U18  | 1   |        | add_ln25_47   | add    | dsp_slice | 3       |
+|    add_ln25_48_fu_1554_p2           |     |        | add_ln25_48   | add    | fabric    | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U19  | 1   |        | add_ln25_49   | add    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U20  | 1   |        | add_ln25_50   | add    | dsp_slice | 3       |
+|    add_ln25_51_fu_1570_p2           |     |        | add_ln25_51   | add    | fabric    | 0       |
+|    add_ln25_52_fu_1580_p2           |     |        | add_ln25_52   | add    | fabric    | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U21  | 1   |        | add_ln25_53   | add    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U22  | 1   |        | add_ln25_54   | add    | dsp_slice | 3       |
+|    add_ln25_55_fu_1596_p2           |     |        | add_ln25_55   | add    | fabric    | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U23  | 1   |        | add_ln25_56   | add    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U16  | 1   |        | add_ln25_57   | add    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_17s_17_4_1_U24  | 1   |        | add_ln25_58   | add    | dsp_slice | 3       |
+|    add_ln25_59_fu_1612_p2           |     |        | add_ln25_59   | add    | fabric    | 0       |
+|    add_ln25_60_fu_1622_p2           |     |        | add_ln25_60   | add    | fabric    | 0       |
+|    add_ln25_61_fu_1632_p2           |     |        | add_ln25_61   | add    | fabric    | 0       |
+|    icmp_ln27_fu_1078_p2             |     |        | icmp_ln27     | seteq  | auto      | 0       |
+|  + top_swiglu_Pipeline_act          | 10  |        |               |        |           |         |
+|    icmp_ln29_fu_777_p2              |     |        | icmp_ln29     | seteq  | auto      | 0       |
+|    add_ln29_fu_783_p2               |     |        | add_ln29      | add    | fabric    | 0       |
+|    mul_32s_32s_64_1_1_U103          | 4   |        | p             | mul    | auto      | 0       |
+|    add_ln17_fu_888_p2               |     |        | add_ln17      | add    | fabric    | 0       |
+|    ashr_ln17_fu_901_p2              |     |        | ashr_ln17     | ashr   | auto_pipe | 0       |
+|    icmp_ln11_fu_915_p2              |     |        | icmp_ln11     | setgt  | auto      | 0       |
+|    icmp_ln11_1_fu_921_p2            |     |        | icmp_ln11_1   | setlt  | auto      | 0       |
+|    select_ln11_fu_931_p3            |     |        | select_ln11   | select | auto_sel  | 0       |
+|    or_ln11_fu_939_p2                |     |        | or_ln11       | or     | auto      | 0       |
+|    g_fu_945_p3                      |     |        | g             | select | auto_sel  | 0       |
+|    mul_32s_32s_64_1_1_U104          | 4   |        | p_1           | mul    | auto      | 0       |
+|    add_ln17_1_fu_953_p2             |     |        | add_ln17_1    | add    | fabric    | 0       |
+|    ashr_ln17_1_fu_957_p2            |     |        | ashr_ln17_1   | ashr   | auto_pipe | 0       |
+|    icmp_ln11_2_fu_1003_p2           |     |        | icmp_ln11_2   | setgt  | auto      | 0       |
+|    icmp_ln11_3_fu_1008_p2           |     |        | icmp_ln11_3   | setlt  | auto      | 0       |
+|    select_ln11_2_fu_1016_p3         |     |        | select_ln11_2 | select | auto_sel  | 0       |
+|    or_ln11_1_fu_1024_p2             |     |        | or_ln11_1     | or     | auto      | 0       |
+|    u_fu_1030_p3                     |     |        | u             | select | auto_sel  | 0       |
+|    xor_ln33_fu_980_p2               |     |        | xor_ln33      | xor    | auto      | 0       |
+|    mul_8s_8s_16_1_1_U105            |     |        | mul_ln33      | mul    | auto      | 0       |
+|    mul_32s_16s_48_1_1_U102          | 2   |        | p_2           | mul    | auto      | 0       |
+|    add_ln17_2_fu_1059_p2            |     |        | add_ln17_2    | add    | fabric    | 0       |
+|    ashr_ln17_2_fu_1064_p2           |     |        | ashr_ln17_2   | ashr   | auto_pipe | 0       |
+|    icmp_ln11_4_fu_1114_p2           |     |        | icmp_ln11_4   | setgt  | auto      | 0       |
+|    icmp_ln11_5_fu_1119_p2           |     |        | icmp_ln11_5   | setlt  | auto      | 0       |
+|    select_ln11_4_fu_1127_p3         |     |        | select_ln11_4 | select | auto_sel  | 0       |
+|    or_ln11_2_fu_1135_p2             |     |        | or_ln11_2     | or     | auto      | 0       |
+|    select_ln11_5_fu_1141_p3         |     |        | select_ln11_5 | select | auto_sel  | 0       |
+|  + matvec_768_256_32_s              | 17  |        |               |        |           |         |
+|    icmp_ln15_fu_1063_p2             |     |        | icmp_ln15     | seteq  | auto      | 0       |
+|    t_2_fu_1069_p2                   |     |        | t_2           | add    | fabric    | 0       |
+|    add_ln17_fu_1686_p2              |     |        | add_ln17      | add    | fabric    | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U168 | 1   |        | part          | mul    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U168 | 1   |        | sext_ln19     | sext   | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U169 | 1   |        | mul_ln23      | mul    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U169 | 1   |        | sext_ln23_4   | sext   | dsp_slice | 3       |
+|    mul_8s_8s_16_1_1_U153            |     |        | mul_ln23_1    | mul    | auto      | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U170 | 1   |        | mul_ln23_2    | mul    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U170 | 1   |        | sext_ln23_10  | sext   | dsp_slice | 3       |
+|    mul_8s_8s_16_1_1_U154            |     |        | mul_ln23_3    | mul    | auto      | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U171 | 1   |        | mul_ln23_4    | mul    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U171 | 1   |        | sext_ln23_16  | sext   | dsp_slice | 3       |
+|    mul_8s_8s_16_1_1_U155            |     |        | mul_ln23_5    | mul    | auto      | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U172 | 1   |        | mul_ln23_6    | mul    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U172 | 1   |        | sext_ln23_22  | sext   | dsp_slice | 3       |
+|    mul_8s_8s_16_1_1_U156            |     |        | mul_ln23_7    | mul    | auto      | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U173 | 1   |        | mul_ln23_8    | mul    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U173 | 1   |        | sext_ln23_28  | sext   | dsp_slice | 3       |
+|    mul_8s_8s_16_1_1_U157            |     |        | mul_ln23_9    | mul    | auto      | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U174 | 1   |        | mul_ln23_10   | mul    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U174 | 1   |        | sext_ln23_34  | sext   | dsp_slice | 3       |
+|    mul_8s_8s_16_1_1_U158            |     |        | mul_ln23_11   | mul    | auto      | 0       |
+|    mul_8s_8s_16_1_1_U152            |     |        | mul_ln23_12   | mul    | auto      | 0       |
+|    mac_muladd_8s_8s_17s_17_4_1_U175 | 1   |        | mul_ln23_13   | mul    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_17s_17_4_1_U175 | 1   |        | sext_ln23_43  | sext   | dsp_slice | 3       |
+|    mul_8s_8s_16_1_1_U159            |     |        | mul_ln23_14   | mul    | auto      | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U176 | 1   |        | mul_ln23_15   | mul    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U176 | 1   |        | sext_ln23_49  | sext   | dsp_slice | 3       |
+|    mul_8s_8s_16_1_1_U160            |     |        | mul_ln23_16   | mul    | auto      | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U177 | 1   |        | mul_ln23_17   | mul    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U177 | 1   |        | sext_ln23_55  | sext   | dsp_slice | 3       |
+|    mul_8s_8s_16_1_1_U161            |     |        | mul_ln23_18   | mul    | auto      | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U178 | 1   |        | mul_ln23_19   | mul    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U178 | 1   |        | sext_ln23_61  | sext   | dsp_slice | 3       |
+|    mul_8s_8s_16_1_1_U162            |     |        | mul_ln23_20   | mul    | auto      | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U179 | 1   |        | mul_ln23_21   | mul    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U179 | 1   |        | sext_ln23_67  | sext   | dsp_slice | 3       |
+|    mul_8s_8s_16_1_1_U163            |     |        | mul_ln23_22   | mul    | auto      | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U180 | 1   |        | mul_ln23_23   | mul    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U180 | 1   |        | sext_ln23_73  | sext   | dsp_slice | 3       |
+|    mul_8s_8s_16_1_1_U164            |     |        | mul_ln23_24   | mul    | auto      | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U181 | 1   |        | mul_ln23_25   | mul    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U181 | 1   |        | sext_ln23_79  | sext   | dsp_slice | 3       |
+|    mul_8s_8s_16_1_1_U165            |     |        | mul_ln23_26   | mul    | auto      | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U182 | 1   |        | mul_ln23_27   | mul    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U182 | 1   |        | sext_ln23_85  | sext   | dsp_slice | 3       |
+|    mac_muladd_8s_8s_17s_32_4_1_U183 | 1   |        | mul_ln23_28   | mul    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_17s_32_4_1_U183 | 1   |        | sext_ln23_88  | sext   | dsp_slice | 3       |
+|    mul_8s_8s_16_1_1_U166            |     |        | mul_ln23_29   | mul    | auto      | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U167 | 1   |        | mul_ln23_30   | mul    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U167 | 1   |        | sext_ln25     | sext   | dsp_slice | 3       |
+|    icmp_ln25_fu_1089_p2             |     |        | icmp_ln25     | seteq  | auto      | 0       |
+|    select_ln25_fu_1707_p3           |     |        | select_ln25   | select | auto_sel  | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U182 | 1   |        | add_ln25_1    | add    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_17s_32_4_1_U183 | 1   |        | add_ln25      | add    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U180 | 1   |        | add_ln25_3    | add    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U181 | 1   |        | add_ln25_4    | add    | dsp_slice | 3       |
+|    add_ln25_5_fu_1546_p2            |     |        | add_ln25_5    | add    | fabric    | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U176 | 1   |        | add_ln25_7    | add    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U177 | 1   |        | add_ln25_8    | add    | dsp_slice | 3       |
+|    add_ln25_9_fu_1558_p2            |     |        | add_ln25_9    | add    | fabric    | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U178 | 1   |        | add_ln25_10   | add    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U179 | 1   |        | add_ln25_11   | add    | dsp_slice | 3       |
+|    add_ln25_12_fu_1574_p2           |     |        | add_ln25_12   | add    | fabric    | 0       |
+|    add_ln25_13_fu_1584_p2           |     |        | add_ln25_13   | add    | fabric    | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U168 | 1   |        | add_ln25_15   | add    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U169 | 1   |        | add_ln25_16   | add    | dsp_slice | 3       |
+|    add_ln25_17_fu_1596_p2           |     |        | add_ln25_17   | add    | fabric    | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U170 | 1   |        | add_ln25_18   | add    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U171 | 1   |        | add_ln25_19   | add    | dsp_slice | 3       |
+|    add_ln25_20_fu_1612_p2           |     |        | add_ln25_20   | add    | fabric    | 0       |
+|    add_ln25_21_fu_1622_p2           |     |        | add_ln25_21   | add    | fabric    | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U172 | 1   |        | add_ln25_22   | add    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U173 | 1   |        | add_ln25_23   | add    | dsp_slice | 3       |
+|    add_ln25_24_fu_1638_p2           |     |        | add_ln25_24   | add    | fabric    | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U174 | 1   |        | add_ln25_25   | add    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U167 | 1   |        | add_ln25_26   | add    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_17s_17_4_1_U175 | 1   |        | add_ln25_27   | add    | dsp_slice | 3       |
+|    add_ln25_28_fu_1654_p2           |     |        | add_ln25_28   | add    | fabric    | 0       |
+|    add_ln25_29_fu_1664_p2           |     |        | add_ln25_29   | add    | fabric    | 0       |
+|    add_ln25_30_fu_1674_p2           |     |        | add_ln25_30   | add    | fabric    | 0       |
+|    icmp_ln27_fu_1095_p2             |     |        | icmp_ln27     | seteq  | auto      | 0       |
+|    add_ln11_fu_1101_p2              |     |        | add_ln11      | add    | fabric    | 0       |
+|    icmp_ln11_fu_1107_p2             |     |        | icmp_ln11     | seteq  | auto      | 0       |
+|    select_ln11_fu_1113_p3           |     |        | select_ln11   | select | auto_sel  | 0       |
+|  + top_swiglu_Pipeline_outq         | 4   |        |               |        |           |         |
+|    icmp_ln38_fu_129_p2              |     |        | icmp_ln38     | seteq  | auto      | 0       |
+|    add_ln38_fu_135_p2               |     |        | add_ln38      | add    | fabric    | 0       |
+|    mul_32s_32s_64_1_1_U249          | 4   |        | p             | mul    | auto      | 0       |
+|    add_ln17_fu_160_p2               |     |        | add_ln17      | add    | fabric    | 0       |
+|    ashr_ln17_fu_164_p2              |     |        | ashr_ln17     | ashr   | auto_pipe | 0       |
+|    icmp_ln11_fu_178_p2              |     |        | icmp_ln11     | setgt  | auto      | 0       |
+|    icmp_ln11_1_fu_184_p2            |     |        | icmp_ln11_1   | setlt  | auto      | 0       |
+|    select_ln11_fu_194_p3            |     |        | select_ln11   | select | auto_sel  | 0       |
+|    or_ln11_fu_202_p2                |     |        | or_ln11       | or     | auto      | 0       |
+|    select_ln11_1_fu_208_p3          |     |        | select_ln11_1 | select | auto_sel  | 0       |
++-------------------------------------+-----+--------+---------------+--------+-----------+---------+
 
 
 ================================================================
-== Bind Storage Report
+== Storage Report
 ================================================================
-+--------------+------+------+--------+----------+---------+------+---------+
-| Name         | BRAM | URAM | Pragma | Variable | Storage | Impl | Latency |
-+--------------+------+------+--------+----------+---------+------+---------+
-| + top_swiglu | 5    | 0    |        |          |         |      |         |
-|   gate_i_U   | 2    | -    |        | gate_i   | ram_1p  | auto | 1       |
-|   up_i_U     | 2    | -    |        | up_i     | ram_1p  | auto | 1       |
-|   down_i_U   | 2    | -    |        | down_i   | ram_1p  | auto | 1       |
-|   h_U        | -    | -    |        | h        | ram_1p  | auto | 1       |
-|   h_1_U      | -    | -    |        | h_1      | ram_1p  | auto | 1       |
-|   h_2_U      | -    | -    |        | h_2      | ram_1p  | auto | 1       |
-|   h_3_U      | -    | -    |        | h_3      | ram_1p  | auto | 1       |
-|   h_4_U      | -    | -    |        | h_4      | ram_1p  | auto | 1       |
-|   h_5_U      | -    | -    |        | h_5      | ram_1p  | auto | 1       |
-|   h_6_U      | -    | -    |        | h_6      | ram_1p  | auto | 1       |
-|   h_7_U      | -    | -    |        | h_7      | ram_1p  | auto | 1       |
-|   h_8_U      | -    | -    |        | h_8      | ram_1p  | auto | 1       |
-|   h_9_U      | -    | -    |        | h_9      | ram_1p  | auto | 1       |
-|   h_10_U     | -    | -    |        | h_10     | ram_1p  | auto | 1       |
-|   h_11_U     | -    | -    |        | h_11     | ram_1p  | auto | 1       |
-|   h_12_U     | -    | -    |        | h_12     | ram_1p  | auto | 1       |
-|   h_13_U     | -    | -    |        | h_13     | ram_1p  | auto | 1       |
-|   h_14_U     | -    | -    |        | h_14     | ram_1p  | auto | 1       |
-|   h_15_U     | -    | -    |        | h_15     | ram_1p  | auto | 1       |
-|   h_16_U     | -    | -    |        | h_16     | ram_1p  | auto | 1       |
-|   h_17_U     | -    | -    |        | h_17     | ram_1p  | auto | 1       |
-|   h_18_U     | -    | -    |        | h_18     | ram_1p  | auto | 1       |
-|   h_19_U     | -    | -    |        | h_19     | ram_1p  | auto | 1       |
-|   h_20_U     | -    | -    |        | h_20     | ram_1p  | auto | 1       |
-|   h_21_U     | -    | -    |        | h_21     | ram_1p  | auto | 1       |
-|   h_22_U     | -    | -    |        | h_22     | ram_1p  | auto | 1       |
-|   h_23_U     | -    | -    |        | h_23     | ram_1p  | auto | 1       |
-|   h_24_U     | -    | -    |        | h_24     | ram_1p  | auto | 1       |
-|   h_25_U     | -    | -    |        | h_25     | ram_1p  | auto | 1       |
-|   h_26_U     | -    | -    |        | h_26     | ram_1p  | auto | 1       |
-|   h_27_U     | -    | -    |        | h_27     | ram_1p  | auto | 1       |
-|   h_28_U     | -    | -    |        | h_28     | ram_1p  | auto | 1       |
-|   h_29_U     | -    | -    |        | h_29     | ram_1p  | auto | 1       |
-|   h_30_U     | -    | -    |        | h_30     | ram_1p  | auto | 1       |
-|   h_31_U     | -    | -    |        | h_31     | ram_1p  | auto | 1       |
-+--------------+------+------+--------+----------+---------+------+---------+
++--------------+--------------+------+------+------+--------+--------+----------+------+---------+------------------+
+| Name         | Usage        | Type | BRAM | URAM | CE_REG | Pragma | Variable | Impl | Latency | Bitwidth, Depth, |
+|              |              |      |      |      |        |        |          |      |         | Banks            |
++--------------+--------------+------+------+------+--------+--------+----------+------+---------+------------------+
+| + top_swiglu |              |      | 5    | 0    |        |        |          |      |         |                  |
+|   gate_U     | ram_1p array |      | 2    |      | N      |        | gate     | auto | 1       | 32, 768, 1       |
+|   up_U       | ram_1p array |      | 2    |      | N      |        | up       | auto | 1       | 32, 768, 1       |
+|   down_U     | ram_1p array |      | 1    |      | N      |        | down     | auto | 1       | 32, 256, 1       |
+|   h_U        | ram_1p array |      |      |      | N      |        | h        | auto | 1       | 8, 24, 1         |
+|   h_1_U      | ram_1p array |      |      |      | N      |        | h_1      | auto | 1       | 8, 24, 1         |
+|   h_2_U      | ram_1p array |      |      |      | N      |        | h_2      | auto | 1       | 8, 24, 1         |
+|   h_3_U      | ram_1p array |      |      |      | N      |        | h_3      | auto | 1       | 8, 24, 1         |
+|   h_4_U      | ram_1p array |      |      |      | N      |        | h_4      | auto | 1       | 8, 24, 1         |
+|   h_5_U      | ram_1p array |      |      |      | N      |        | h_5      | auto | 1       | 8, 24, 1         |
+|   h_6_U      | ram_1p array |      |      |      | N      |        | h_6      | auto | 1       | 8, 24, 1         |
+|   h_7_U      | ram_1p array |      |      |      | N      |        | h_7      | auto | 1       | 8, 24, 1         |
+|   h_8_U      | ram_1p array |      |      |      | N      |        | h_8      | auto | 1       | 8, 24, 1         |
+|   h_9_U      | ram_1p array |      |      |      | N      |        | h_9      | auto | 1       | 8, 24, 1         |
+|   h_10_U     | ram_1p array |      |      |      | N      |        | h_10     | auto | 1       | 8, 24, 1         |
+|   h_11_U     | ram_1p array |      |      |      | N      |        | h_11     | auto | 1       | 8, 24, 1         |
+|   h_12_U     | ram_1p array |      |      |      | N      |        | h_12     | auto | 1       | 8, 24, 1         |
+|   h_13_U     | ram_1p array |      |      |      | N      |        | h_13     | auto | 1       | 8, 24, 1         |
+|   h_14_U     | ram_1p array |      |      |      | N      |        | h_14     | auto | 1       | 8, 24, 1         |
+|   h_15_U     | ram_1p array |      |      |      | N      |        | h_15     | auto | 1       | 8, 24, 1         |
+|   h_16_U     | ram_1p array |      |      |      | N      |        | h_16     | auto | 1       | 8, 24, 1         |
+|   h_17_U     | ram_1p array |      |      |      | N      |        | h_17     | auto | 1       | 8, 24, 1         |
+|   h_18_U     | ram_1p array |      |      |      | N      |        | h_18     | auto | 1       | 8, 24, 1         |
+|   h_19_U     | ram_1p array |      |      |      | N      |        | h_19     | auto | 1       | 8, 24, 1         |
+|   h_20_U     | ram_1p array |      |      |      | N      |        | h_20     | auto | 1       | 8, 24, 1         |
+|   h_21_U     | ram_1p array |      |      |      | N      |        | h_21     | auto | 1       | 8, 24, 1         |
+|   h_22_U     | ram_1p array |      |      |      | N      |        | h_22     | auto | 1       | 8, 24, 1         |
+|   h_23_U     | ram_1p array |      |      |      | N      |        | h_23     | auto | 1       | 8, 24, 1         |
+|   h_24_U     | ram_1p array |      |      |      | N      |        | h_24     | auto | 1       | 8, 24, 1         |
+|   h_25_U     | ram_1p array |      |      |      | N      |        | h_25     | auto | 1       | 8, 24, 1         |
+|   h_26_U     | ram_1p array |      |      |      | N      |        | h_26     | auto | 1       | 8, 24, 1         |
+|   h_27_U     | ram_1p array |      |      |      | N      |        | h_27     | auto | 1       | 8, 24, 1         |
+|   h_28_U     | ram_1p array |      |      |      | N      |        | h_28     | auto | 1       | 8, 24, 1         |
+|   h_29_U     | ram_1p array |      |      |      | N      |        | h_29     | auto | 1       | 8, 24, 1         |
+|   h_30_U     | ram_1p array |      |      |      | N      |        | h_30     | auto | 1       | 8, 24, 1         |
+|   h_31_U     | ram_1p array |      |      |      | N      |        | h_31     | auto | 1       | 8, 24, 1         |
++--------------+--------------+------+------+------+--------+--------+----------+------+---------+------------------+
 
 
 ================================================================
 == Pragma Report
 ================================================================
+* Ignored Pragmas
++-----------------+----------------------------------------------------+------------------------------------------------+-----------------+
+| Type            | Options                                            | Location                                       | Messages        |
++-----------------+----------------------------------------------------+------------------------------------------------+-----------------+
+| UNROLL          |                                                    | in matvec (../hls/src/matvec.h:22)             | Not implemented |
+| INLINE          |                                                    | in sat (../hls/src/requant.h:8)                | Not implemented |
+| INLINE          |                                                    | in rshift_round (../hls/src/requant.h:16)      | Not implemented |
+| INLINE          |                                                    | in requant (../hls/src/requant.h:22)           | Not implemented |
+| UNROLL          |                                                    | in rmsnorm (../hls/src/rmsnorm.h:30)           | Not implemented |
+| INLINE          |                                                    | in stop_decide (../hls/src/stop_unit.h:20)     | Not implemented |
+| ARRAY_PARTITION | variable = row complete                            | in sudoku_check (../hls/src/sudoku_check.h:8)  | Not implemented |
+| ARRAY_PARTITION | variable = col complete                            | in sudoku_check (../hls/src/sudoku_check.h:9)  | Not implemented |
+| ARRAY_PARTITION | variable = box complete                            | in sudoku_check (../hls/src/sudoku_check.h:10) | Not implemented |
+| UNROLL          |                                                    | in sudoku_check (../hls/src/sudoku_check.h:13) | Not implemented |
+| UNROLL          |                                                    | in sudoku_check (../hls/src/sudoku_check.h:35) | Not implemented |
+| ARRAY_PARTITION | variable = h type = cyclic factor = PE             | in swiglu (../hls/src/swiglu.h:25)             | Not implemented |
+| ARRAY_PARTITION | variable = W type = cyclic factor = MV_PE dim = 2  | in top_matvec (../hls/src/units_top.cpp:16)    | Not implemented |
+| ARRAY_PARTITION | variable = x type = cyclic factor = MV_PE          | in top_matvec (../hls/src/units_top.cpp:17)    | Not implemented |
+| ARRAY_PARTITION | variable = x type = cyclic factor = MV_PE          | in top_swiglu (../hls/src/units_top.cpp:32)    | Not implemented |
+| ARRAY_PARTITION | variable = Wg type = cyclic factor = MV_PE dim = 2 | in top_swiglu (../hls/src/units_top.cpp:33)    | Not implemented |
+| ARRAY_PARTITION | variable = Wu type = cyclic factor = MV_PE dim = 2 | in top_swiglu (../hls/src/units_top.cpp:34)    | Not implemented |
+| ARRAY_PARTITION | variable = Wd type = cyclic factor = MV_PE dim = 2 | in top_swiglu (../hls/src/units_top.cpp:35)    | Not implemented |
++-----------------+----------------------------------------------------+------------------------------------------------+-----------------+
+
+* Implemented Pragmas
++-----------------+------------------------------------------+-------------------------------------------------------------------------------------------+
+| Type            | Options                                  | Location                                                                                  |
++-----------------+------------------------------------------+-------------------------------------------------------------------------------------------+
+| INLINE          |                                          | in _zn3trm3satili16eee6ap_intixt_eex (hls/src/requant.h:8)                                |
+| INLINE          |                                          | in _zn3trm12rshift_roundexi (hls/src/requant.h:16)                                        |
+| INLINE          |                                          | in _zn3trm7requantili16eee6ap_intixt_ees1_ili32ees3_7ap_uintili6ee (hls/src/requant.h:22) |
+| ARRAY_PARTITION | dim=1 type=cyclic factor=32 variable=h.i | in top_swiglu (hls/src/swiglu.h:25)                                                       |
++-----------------+------------------------------------------+-------------------------------------------------------------------------------------------+
+
 * Valid Pragma Syntax
-+-----------------+----------------------------------------------------+----------------------------------------------+
-| Type            | Options                                            | Location                                     |
-+-----------------+----------------------------------------------------+----------------------------------------------+
-| pipeline        | II = 1                                             | ../hls/src/matvec.h:16 in matvec             |
-| unroll          |                                                    | ../hls/src/matvec.h:22 in matvec             |
-| inline          |                                                    | ../hls/src/requant.h:8 in sat                |
-| inline          |                                                    | ../hls/src/requant.h:16 in rshift_round      |
-| inline          |                                                    | ../hls/src/requant.h:22 in requant           |
-| pipeline        | II = 1                                             | ../hls/src/rmsnorm.h:15 in rmsnorm           |
-| pipeline        | II = 1                                             | ../hls/src/rmsnorm.h:22 in rmsnorm           |
-| unroll          |                                                    | ../hls/src/rmsnorm.h:30 in rmsnorm           |
-| pipeline        | II = 1                                             | ../hls/src/rmsnorm.h:39 in rmsnorm           |
-| inline          |                                                    | ../hls/src/stop_unit.h:20 in stop_decide     |
-| pipeline        | II = 1                                             | ../hls/src/stop_unit.h:42 in halt_logit      |
-| array_partition | variable = row complete                            | ../hls/src/sudoku_check.h:8 in sudoku_check  |
-| array_partition | variable = col complete                            | ../hls/src/sudoku_check.h:9 in sudoku_check  |
-| array_partition | variable = box complete                            | ../hls/src/sudoku_check.h:10 in sudoku_check |
-| unroll          |                                                    | ../hls/src/sudoku_check.h:13 in sudoku_check |
-| pipeline        | II = 1                                             | ../hls/src/sudoku_check.h:20 in sudoku_check |
-| unroll          |                                                    | ../hls/src/sudoku_check.h:35 in sudoku_check |
-| array_partition | variable = h type = cyclic factor = PE             | ../hls/src/swiglu.h:25 in swiglu             |
-| pipeline        | II = 1                                             | ../hls/src/swiglu.h:30 in swiglu             |
-| pipeline        | II = 1                                             | ../hls/src/swiglu.h:39 in swiglu             |
-| array_partition | variable = W type = cyclic factor = MV_PE dim = 2  | ../hls/src/units_top.cpp:16 in top_matvec    |
-| array_partition | variable = x type = cyclic factor = MV_PE          | ../hls/src/units_top.cpp:17 in top_matvec    |
-| array_partition | variable = x type = cyclic factor = MV_PE          | ../hls/src/units_top.cpp:32 in top_swiglu    |
-| array_partition | variable = Wg type = cyclic factor = MV_PE dim = 2 | ../hls/src/units_top.cpp:33 in top_swiglu    |
-| array_partition | variable = Wu type = cyclic factor = MV_PE dim = 2 | ../hls/src/units_top.cpp:34 in top_swiglu    |
-| array_partition | variable = Wd type = cyclic factor = MV_PE dim = 2 | ../hls/src/units_top.cpp:35 in top_swiglu    |
-+-----------------+----------------------------------------------------+----------------------------------------------+
++----------+---------+------------------------------------------------+
+| Type     | Options | Location                                       |
++----------+---------+------------------------------------------------+
+| PIPELINE | II = 1  | in matvec (../hls/src/matvec.h:16)             |
+| PIPELINE | II = 1  | in rmsnorm (../hls/src/rmsnorm.h:15)           |
+| PIPELINE | II = 1  | in rmsnorm (../hls/src/rmsnorm.h:22)           |
+| PIPELINE | II = 1  | in rmsnorm (../hls/src/rmsnorm.h:39)           |
+| PIPELINE | II = 1  | in halt_logit (../hls/src/stop_unit.h:42)      |
+| PIPELINE | II = 1  | in sudoku_check (../hls/src/sudoku_check.h:20) |
+| PIPELINE | II = 1  | in swiglu (../hls/src/swiglu.h:30)             |
+| PIPELINE | II = 1  | in swiglu (../hls/src/swiglu.h:39)             |
++----------+---------+------------------------------------------------+
 
 

@@ -3,9 +3,9 @@
 ================================================================
 == Vitis HLS Report for 'p_anonymous_namespace_tok_mix'
 ================================================================
-* Date:           Wed Nov 18 17:53:04 2026
+* Date:           Thu Nov 26 20:20:19 2026
 
-* Version:        2023.1 (Build 3854077 on May  4 2023)
+* Version:        2026.1 (Build 6493734 on Jun 16 2026)
 * Project:        hls_trm_top
 * Solution:       sol1 (Vivado IP Flow Target)
 * Product family: zynquplus
@@ -34,19 +34,19 @@
 
     + Detail: 
         * Instance: 
-        +-----------------------------------------------------------+------------------------------------------------+---------+---------+-----------+-----------+------+------+---------+
-        |                                                           |                                                |  Latency (cycles) |   Latency (absolute)  |   Interval  | Pipeline|
-        |                          Instance                         |                     Module                     |   min   |   max   |    min    |    max    |  min |  max |   Type  |
-        +-----------------------------------------------------------+------------------------------------------------+---------+---------+-----------+-----------+------+------+---------+
-        |grp_p_anonymous_namespace_tok_mix_Pipeline_gather_fu_404   |p_anonymous_namespace_tok_mix_Pipeline_gather   |      133|      133|   0.665 us|   0.665 us|   133|   133|       no|
-        |grp_matvec_128_512_32_s_fu_446                             |matvec_128_512_32_s                             |     2055|     2055|  10.275 us|  10.275 us|  2055|  2055|       no|
-        |grp_p_anonymous_namespace_tok_mix_Pipeline_act_fu_487      |p_anonymous_namespace_tok_mix_Pipeline_act      |      521|      521|   2.605 us|   2.605 us|   521|   521|       no|
-        |grp_matvec_512_97_32_s_fu_540                              |matvec_512_97_32_s                              |     1559|     1559|   7.795 us|   7.795 us|  1559|  1559|       no|
-        |grp_p_anonymous_namespace_tok_mix_Pipeline_outq_fu_580     |p_anonymous_namespace_tok_mix_Pipeline_outq     |      102|      102|   0.510 us|   0.510 us|   102|   102|       no|
-        |grp_p_anonymous_namespace_tok_mix_Pipeline_resid_fu_591    |p_anonymous_namespace_tok_mix_Pipeline_resid    |      101|      101|   0.505 us|   0.505 us|   101|   101|       no|
-        |grp_rmsnorm_97_s_fu_603                                    |rmsnorm_97_s                                    |      205|      209|   1.025 us|   1.045 us|   205|   209|       no|
-        |grp_p_anonymous_namespace_tok_mix_Pipeline_scatter_fu_613  |p_anonymous_namespace_tok_mix_Pipeline_scatter  |       99|       99|   0.495 us|   0.495 us|    99|    99|       no|
-        +-----------------------------------------------------------+------------------------------------------------+---------+---------+-----------+-----------+------+------+---------+
+        +-----------------------------------------------------------+------------------------------------------------+---------+---------+-----------+-----------+-----+-----+-------------------+
+        |                                                           |                                                |  Latency (cycles) |   Latency (absolute)  |  Interval |      Pipeline     |
+        |                          Instance                         |                     Module                     |   min   |   max   |    min    |    max    | min | max |        Type       |
+        +-----------------------------------------------------------+------------------------------------------------+---------+---------+-----------+-----------+-----+-----+-------------------+
+        |grp_p_anonymous_namespace_tok_mix_Pipeline_gather_fu_404   |p_anonymous_namespace_tok_mix_Pipeline_gather   |      133|      133|   0.665 us|   0.665 us|    0|    0|  loop pipeline stp|
+        |grp_matvec_128_512_32_s_fu_448                             |matvec_128_512_32_s                             |     2055|     2055|  10.275 us|  10.275 us|    0|    0|  loop pipeline stp|
+        |grp_p_anonymous_namespace_tok_mix_Pipeline_act_fu_489      |p_anonymous_namespace_tok_mix_Pipeline_act      |      521|      521|   2.605 us|   2.605 us|    0|    0|  loop pipeline stp|
+        |grp_matvec_512_97_32_s_fu_542                              |matvec_512_97_32_s                              |     1559|     1559|   7.795 us|   7.795 us|    0|    0|  loop pipeline stp|
+        |grp_p_anonymous_namespace_tok_mix_Pipeline_outq_fu_582     |p_anonymous_namespace_tok_mix_Pipeline_outq     |      102|      102|   0.510 us|   0.510 us|    0|    0|  loop pipeline stp|
+        |grp_p_anonymous_namespace_tok_mix_Pipeline_resid_fu_593    |p_anonymous_namespace_tok_mix_Pipeline_resid    |      101|      101|   0.505 us|   0.505 us|    0|    0|  loop pipeline stp|
+        |grp_rmsnorm_97_s_fu_605                                    |rmsnorm_97_s                                    |      205|      209|   1.025 us|   1.045 us|  205|  209|                 no|
+        |grp_p_anonymous_namespace_tok_mix_Pipeline_scatter_fu_615  |p_anonymous_namespace_tok_mix_Pipeline_scatter  |       99|       99|   0.495 us|   0.495 us|    0|    0|  loop pipeline stp|
+        +-----------------------------------------------------------+------------------------------------------------+---------+---------+-----------+-----------+-----+-----+-------------------+
 
         * Loop: 
         +----------+---------+---------+-------------+-----------+-----------+------+----------+
@@ -66,14 +66,14 @@
 |       Name      | BRAM_18K|  DSP |   FF   |   LUT  | URAM|
 +-----------------+---------+------+--------+--------+-----+
 |DSP              |        -|     -|       -|       -|    -|
-|Expression       |        -|     -|       0|    1112|    -|
+|Expression       |        -|     -|       0|    1062|    -|
 |FIFO             |        -|     -|       -|       -|    -|
-|Instance         |        1|    54|    5646|    8549|    -|
+|Instance         |        1|    54|    5689|    8466|    -|
 |Memory           |        6|     -|     512|      96|    0|
-|Multiplexer      |        -|     -|       -|    2781|    -|
-|Register         |        -|     -|     466|       -|    -|
+|Multiplexer      |        -|     -|       0|    2781|    -|
+|Register         |        -|     -|     394|       -|    -|
 +-----------------+---------+------+--------+--------+-----+
-|Total            |        7|    54|    6624|   12538|    0|
+|Total            |        7|    54|    6595|   12405|    0|
 +-----------------+---------+------+--------+--------+-----+
 |Available        |      288|  1248|  234240|  117120|   64|
 +-----------------+---------+------+--------+--------+-----+
@@ -85,98 +85,98 @@
     +-----------------------------------------------------------+------------------------------------------------+---------+----+------+------+-----+
     |                          Instance                         |                     Module                     | BRAM_18K| DSP|  FF  |  LUT | URAM|
     +-----------------------------------------------------------+------------------------------------------------+---------+----+------+------+-----+
-    |grp_matvec_128_512_32_s_fu_446                             |matvec_128_512_32_s                             |        0|  17|  1543|  1720|    0|
-    |grp_matvec_512_97_32_s_fu_540                              |matvec_512_97_32_s                              |        0|  17|  1542|  1745|    0|
-    |grp_p_anonymous_namespace_tok_mix_Pipeline_act_fu_487      |p_anonymous_namespace_tok_mix_Pipeline_act      |        0|  10|   933|  1475|    0|
-    |grp_p_anonymous_namespace_tok_mix_Pipeline_gather_fu_404   |p_anonymous_namespace_tok_mix_Pipeline_gather   |        0|   2|   526|   805|    0|
-    |grp_p_anonymous_namespace_tok_mix_Pipeline_outq_fu_580     |p_anonymous_namespace_tok_mix_Pipeline_outq     |        0|   4|   334|   544|    0|
-    |grp_p_anonymous_namespace_tok_mix_Pipeline_resid_fu_591    |p_anonymous_namespace_tok_mix_Pipeline_resid    |        0|   0|    87|   446|    0|
-    |grp_p_anonymous_namespace_tok_mix_Pipeline_scatter_fu_613  |p_anonymous_namespace_tok_mix_Pipeline_scatter  |        0|   0|    17|    66|    0|
-    |grp_rmsnorm_97_s_fu_603                                    |rmsnorm_97_s                                    |        1|   4|   664|  1748|    0|
+    |grp_matvec_128_512_32_s_fu_448                             |matvec_128_512_32_s                             |        0|  17|  1543|  1720|    0|
+    |grp_matvec_512_97_32_s_fu_542                              |matvec_512_97_32_s                              |        0|  17|  1542|  1745|    0|
+    |grp_p_anonymous_namespace_tok_mix_Pipeline_act_fu_489      |p_anonymous_namespace_tok_mix_Pipeline_act      |        0|  10|   965|  1468|    0|
+    |grp_p_anonymous_namespace_tok_mix_Pipeline_gather_fu_404   |p_anonymous_namespace_tok_mix_Pipeline_gather   |        0|   2|   536|   843|    0|
+    |grp_p_anonymous_namespace_tok_mix_Pipeline_outq_fu_582     |p_anonymous_namespace_tok_mix_Pipeline_outq     |        0|   4|   334|   544|    0|
+    |grp_p_anonymous_namespace_tok_mix_Pipeline_resid_fu_593    |p_anonymous_namespace_tok_mix_Pipeline_resid    |        0|   0|    88|   332|    0|
+    |grp_p_anonymous_namespace_tok_mix_Pipeline_scatter_fu_615  |p_anonymous_namespace_tok_mix_Pipeline_scatter  |        0|   0|    17|    66|    0|
+    |grp_rmsnorm_97_s_fu_605                                    |rmsnorm_97_s                                    |        1|   4|   664|  1748|    0|
     +-----------------------------------------------------------+------------------------------------------------+---------+----+------+------+-----+
-    |Total                                                      |                                                |        1|  54|  5646|  8549|    0|
+    |Total                                                      |                                                |        1|  54|  5689|  8466|    0|
     +-----------------------------------------------------------+------------------------------------------------+---------+----+------+------+-----+
 
     * DSP: 
     N/A
 
     * Memory: 
-    +----------+----------------------------------------------------+---------+---+----+-----+------+-----+------+-------------+
-    |  Memory  |                       Module                       | BRAM_18K| FF| LUT| URAM| Words| Bits| Banks| W*Bits*Banks|
-    +----------+----------------------------------------------------+---------+---+----+-----+------+-----+------+-------------+
-    |a_U       |p_anonymous_namespace_tok_mix_a_RAM_AUTO_1R1W       |        0|  8|   1|    0|     4|    8|     1|           32|
-    |a_1_U     |p_anonymous_namespace_tok_mix_a_RAM_AUTO_1R1W       |        0|  8|   1|    0|     4|    8|     1|           32|
-    |a_2_U     |p_anonymous_namespace_tok_mix_a_RAM_AUTO_1R1W       |        0|  8|   1|    0|     4|    8|     1|           32|
-    |a_3_U     |p_anonymous_namespace_tok_mix_a_RAM_AUTO_1R1W       |        0|  8|   1|    0|     4|    8|     1|           32|
-    |a_4_U     |p_anonymous_namespace_tok_mix_a_RAM_AUTO_1R1W       |        0|  8|   1|    0|     4|    8|     1|           32|
-    |a_5_U     |p_anonymous_namespace_tok_mix_a_RAM_AUTO_1R1W       |        0|  8|   1|    0|     4|    8|     1|           32|
-    |a_6_U     |p_anonymous_namespace_tok_mix_a_RAM_AUTO_1R1W       |        0|  8|   1|    0|     4|    8|     1|           32|
-    |a_7_U     |p_anonymous_namespace_tok_mix_a_RAM_AUTO_1R1W       |        0|  8|   1|    0|     4|    8|     1|           32|
-    |a_8_U     |p_anonymous_namespace_tok_mix_a_RAM_AUTO_1R1W       |        0|  8|   1|    0|     4|    8|     1|           32|
-    |a_9_U     |p_anonymous_namespace_tok_mix_a_RAM_AUTO_1R1W       |        0|  8|   1|    0|     4|    8|     1|           32|
-    |a_10_U    |p_anonymous_namespace_tok_mix_a_RAM_AUTO_1R1W       |        0|  8|   1|    0|     4|    8|     1|           32|
-    |a_11_U    |p_anonymous_namespace_tok_mix_a_RAM_AUTO_1R1W       |        0|  8|   1|    0|     4|    8|     1|           32|
-    |a_12_U    |p_anonymous_namespace_tok_mix_a_RAM_AUTO_1R1W       |        0|  8|   1|    0|     4|    8|     1|           32|
-    |a_13_U    |p_anonymous_namespace_tok_mix_a_RAM_AUTO_1R1W       |        0|  8|   1|    0|     4|    8|     1|           32|
-    |a_14_U    |p_anonymous_namespace_tok_mix_a_RAM_AUTO_1R1W       |        0|  8|   1|    0|     4|    8|     1|           32|
-    |a_15_U    |p_anonymous_namespace_tok_mix_a_RAM_AUTO_1R1W       |        0|  8|   1|    0|     4|    8|     1|           32|
-    |a_16_U    |p_anonymous_namespace_tok_mix_a_RAM_AUTO_1R1W       |        0|  8|   1|    0|     4|    8|     1|           32|
-    |a_17_U    |p_anonymous_namespace_tok_mix_a_RAM_AUTO_1R1W       |        0|  8|   1|    0|     4|    8|     1|           32|
-    |a_18_U    |p_anonymous_namespace_tok_mix_a_RAM_AUTO_1R1W       |        0|  8|   1|    0|     4|    8|     1|           32|
-    |a_19_U    |p_anonymous_namespace_tok_mix_a_RAM_AUTO_1R1W       |        0|  8|   1|    0|     4|    8|     1|           32|
-    |a_20_U    |p_anonymous_namespace_tok_mix_a_RAM_AUTO_1R1W       |        0|  8|   1|    0|     4|    8|     1|           32|
-    |a_21_U    |p_anonymous_namespace_tok_mix_a_RAM_AUTO_1R1W       |        0|  8|   1|    0|     4|    8|     1|           32|
-    |a_22_U    |p_anonymous_namespace_tok_mix_a_RAM_AUTO_1R1W       |        0|  8|   1|    0|     4|    8|     1|           32|
-    |a_23_U    |p_anonymous_namespace_tok_mix_a_RAM_AUTO_1R1W       |        0|  8|   1|    0|     4|    8|     1|           32|
-    |a_24_U    |p_anonymous_namespace_tok_mix_a_RAM_AUTO_1R1W       |        0|  8|   1|    0|     4|    8|     1|           32|
-    |a_25_U    |p_anonymous_namespace_tok_mix_a_RAM_AUTO_1R1W       |        0|  8|   1|    0|     4|    8|     1|           32|
-    |a_26_U    |p_anonymous_namespace_tok_mix_a_RAM_AUTO_1R1W       |        0|  8|   1|    0|     4|    8|     1|           32|
-    |a_27_U    |p_anonymous_namespace_tok_mix_a_RAM_AUTO_1R1W       |        0|  8|   1|    0|     4|    8|     1|           32|
-    |a_28_U    |p_anonymous_namespace_tok_mix_a_RAM_AUTO_1R1W       |        0|  8|   1|    0|     4|    8|     1|           32|
-    |a_29_U    |p_anonymous_namespace_tok_mix_a_RAM_AUTO_1R1W       |        0|  8|   1|    0|     4|    8|     1|           32|
-    |a_30_U    |p_anonymous_namespace_tok_mix_a_RAM_AUTO_1R1W       |        0|  8|   1|    0|     4|    8|     1|           32|
-    |a_31_U    |p_anonymous_namespace_tok_mix_a_RAM_AUTO_1R1W       |        0|  8|   1|    0|     4|    8|     1|           32|
-    |down_i_U  |p_anonymous_namespace_tok_mix_down_i_RAM_AUTO_1R1W  |        1|  0|   0|    0|    97|   32|     1|         3104|
-    |gate_i_U  |p_anonymous_namespace_tok_mix_gate_i_RAM_AUTO_1R1W  |        1|  0|   0|    0|   512|   32|     1|        16384|
-    |up_i_U    |p_anonymous_namespace_tok_mix_gate_i_RAM_AUTO_1R1W  |        1|  0|   0|    0|   512|   32|     1|        16384|
-    |h_U       |p_anonymous_namespace_tok_mix_h_RAM_AUTO_1R1W       |        0|  8|   2|    0|    16|    8|     1|          128|
-    |h_1_U     |p_anonymous_namespace_tok_mix_h_RAM_AUTO_1R1W       |        0|  8|   2|    0|    16|    8|     1|          128|
-    |h_2_U     |p_anonymous_namespace_tok_mix_h_RAM_AUTO_1R1W       |        0|  8|   2|    0|    16|    8|     1|          128|
-    |h_3_U     |p_anonymous_namespace_tok_mix_h_RAM_AUTO_1R1W       |        0|  8|   2|    0|    16|    8|     1|          128|
-    |h_4_U     |p_anonymous_namespace_tok_mix_h_RAM_AUTO_1R1W       |        0|  8|   2|    0|    16|    8|     1|          128|
-    |h_5_U     |p_anonymous_namespace_tok_mix_h_RAM_AUTO_1R1W       |        0|  8|   2|    0|    16|    8|     1|          128|
-    |h_6_U     |p_anonymous_namespace_tok_mix_h_RAM_AUTO_1R1W       |        0|  8|   2|    0|    16|    8|     1|          128|
-    |h_7_U     |p_anonymous_namespace_tok_mix_h_RAM_AUTO_1R1W       |        0|  8|   2|    0|    16|    8|     1|          128|
-    |h_8_U     |p_anonymous_namespace_tok_mix_h_RAM_AUTO_1R1W       |        0|  8|   2|    0|    16|    8|     1|          128|
-    |h_9_U     |p_anonymous_namespace_tok_mix_h_RAM_AUTO_1R1W       |        0|  8|   2|    0|    16|    8|     1|          128|
-    |h_10_U    |p_anonymous_namespace_tok_mix_h_RAM_AUTO_1R1W       |        0|  8|   2|    0|    16|    8|     1|          128|
-    |h_11_U    |p_anonymous_namespace_tok_mix_h_RAM_AUTO_1R1W       |        0|  8|   2|    0|    16|    8|     1|          128|
-    |h_12_U    |p_anonymous_namespace_tok_mix_h_RAM_AUTO_1R1W       |        0|  8|   2|    0|    16|    8|     1|          128|
-    |h_13_U    |p_anonymous_namespace_tok_mix_h_RAM_AUTO_1R1W       |        0|  8|   2|    0|    16|    8|     1|          128|
-    |h_14_U    |p_anonymous_namespace_tok_mix_h_RAM_AUTO_1R1W       |        0|  8|   2|    0|    16|    8|     1|          128|
-    |h_15_U    |p_anonymous_namespace_tok_mix_h_RAM_AUTO_1R1W       |        0|  8|   2|    0|    16|    8|     1|          128|
-    |h_16_U    |p_anonymous_namespace_tok_mix_h_RAM_AUTO_1R1W       |        0|  8|   2|    0|    16|    8|     1|          128|
-    |h_17_U    |p_anonymous_namespace_tok_mix_h_RAM_AUTO_1R1W       |        0|  8|   2|    0|    16|    8|     1|          128|
-    |h_18_U    |p_anonymous_namespace_tok_mix_h_RAM_AUTO_1R1W       |        0|  8|   2|    0|    16|    8|     1|          128|
-    |h_19_U    |p_anonymous_namespace_tok_mix_h_RAM_AUTO_1R1W       |        0|  8|   2|    0|    16|    8|     1|          128|
-    |h_20_U    |p_anonymous_namespace_tok_mix_h_RAM_AUTO_1R1W       |        0|  8|   2|    0|    16|    8|     1|          128|
-    |h_21_U    |p_anonymous_namespace_tok_mix_h_RAM_AUTO_1R1W       |        0|  8|   2|    0|    16|    8|     1|          128|
-    |h_22_U    |p_anonymous_namespace_tok_mix_h_RAM_AUTO_1R1W       |        0|  8|   2|    0|    16|    8|     1|          128|
-    |h_23_U    |p_anonymous_namespace_tok_mix_h_RAM_AUTO_1R1W       |        0|  8|   2|    0|    16|    8|     1|          128|
-    |h_24_U    |p_anonymous_namespace_tok_mix_h_RAM_AUTO_1R1W       |        0|  8|   2|    0|    16|    8|     1|          128|
-    |h_25_U    |p_anonymous_namespace_tok_mix_h_RAM_AUTO_1R1W       |        0|  8|   2|    0|    16|    8|     1|          128|
-    |h_26_U    |p_anonymous_namespace_tok_mix_h_RAM_AUTO_1R1W       |        0|  8|   2|    0|    16|    8|     1|          128|
-    |h_27_U    |p_anonymous_namespace_tok_mix_h_RAM_AUTO_1R1W       |        0|  8|   2|    0|    16|    8|     1|          128|
-    |h_28_U    |p_anonymous_namespace_tok_mix_h_RAM_AUTO_1R1W       |        0|  8|   2|    0|    16|    8|     1|          128|
-    |h_29_U    |p_anonymous_namespace_tok_mix_h_RAM_AUTO_1R1W       |        0|  8|   2|    0|    16|    8|     1|          128|
-    |h_30_U    |p_anonymous_namespace_tok_mix_h_RAM_AUTO_1R1W       |        0|  8|   2|    0|    16|    8|     1|          128|
-    |h_31_U    |p_anonymous_namespace_tok_mix_h_RAM_AUTO_1R1W       |        0|  8|   2|    0|    16|    8|     1|          128|
-    |t_U       |p_anonymous_namespace_tok_mix_t_RAM_AUTO_1R1W       |        1|  0|   0|    0|    97|   16|     1|         1552|
-    |r_U       |p_anonymous_namespace_tok_mix_t_RAM_AUTO_1R1W       |        1|  0|   0|    0|    97|   16|     1|         1552|
-    |o_U       |p_anonymous_namespace_tok_mix_t_RAM_AUTO_1R1W       |        1|  0|   0|    0|    97|   16|     1|         1552|
-    +----------+----------------------------------------------------+---------+---+----+-----+------+-----+------+-------------+
-    |Total     |                                                    |        6|512|  96|    0|  2052|  656|    70|        45648|
-    +----------+----------------------------------------------------+---------+---+----+-----+------+-----+------+-------------+
+    +--------+--------------------------------------------------+---------+---+----+-----+------+-----+------+-------------+
+    | Memory |                      Module                      | BRAM_18K| FF| LUT| URAM| Words| Bits| Banks| W*Bits*Banks|
+    +--------+--------------------------------------------------+---------+---+----+-----+------+-----+------+-------------+
+    |a_U     |p_anonymous_namespace_tok_mix_a_RAM_AUTO_1R1W     |        0|  8|   1|    0|     4|    8|     1|           32|
+    |a_1_U   |p_anonymous_namespace_tok_mix_a_RAM_AUTO_1R1W     |        0|  8|   1|    0|     4|    8|     1|           32|
+    |a_2_U   |p_anonymous_namespace_tok_mix_a_RAM_AUTO_1R1W     |        0|  8|   1|    0|     4|    8|     1|           32|
+    |a_3_U   |p_anonymous_namespace_tok_mix_a_RAM_AUTO_1R1W     |        0|  8|   1|    0|     4|    8|     1|           32|
+    |a_4_U   |p_anonymous_namespace_tok_mix_a_RAM_AUTO_1R1W     |        0|  8|   1|    0|     4|    8|     1|           32|
+    |a_5_U   |p_anonymous_namespace_tok_mix_a_RAM_AUTO_1R1W     |        0|  8|   1|    0|     4|    8|     1|           32|
+    |a_6_U   |p_anonymous_namespace_tok_mix_a_RAM_AUTO_1R1W     |        0|  8|   1|    0|     4|    8|     1|           32|
+    |a_7_U   |p_anonymous_namespace_tok_mix_a_RAM_AUTO_1R1W     |        0|  8|   1|    0|     4|    8|     1|           32|
+    |a_8_U   |p_anonymous_namespace_tok_mix_a_RAM_AUTO_1R1W     |        0|  8|   1|    0|     4|    8|     1|           32|
+    |a_9_U   |p_anonymous_namespace_tok_mix_a_RAM_AUTO_1R1W     |        0|  8|   1|    0|     4|    8|     1|           32|
+    |a_10_U  |p_anonymous_namespace_tok_mix_a_RAM_AUTO_1R1W     |        0|  8|   1|    0|     4|    8|     1|           32|
+    |a_11_U  |p_anonymous_namespace_tok_mix_a_RAM_AUTO_1R1W     |        0|  8|   1|    0|     4|    8|     1|           32|
+    |a_12_U  |p_anonymous_namespace_tok_mix_a_RAM_AUTO_1R1W     |        0|  8|   1|    0|     4|    8|     1|           32|
+    |a_13_U  |p_anonymous_namespace_tok_mix_a_RAM_AUTO_1R1W     |        0|  8|   1|    0|     4|    8|     1|           32|
+    |a_14_U  |p_anonymous_namespace_tok_mix_a_RAM_AUTO_1R1W     |        0|  8|   1|    0|     4|    8|     1|           32|
+    |a_15_U  |p_anonymous_namespace_tok_mix_a_RAM_AUTO_1R1W     |        0|  8|   1|    0|     4|    8|     1|           32|
+    |a_16_U  |p_anonymous_namespace_tok_mix_a_RAM_AUTO_1R1W     |        0|  8|   1|    0|     4|    8|     1|           32|
+    |a_17_U  |p_anonymous_namespace_tok_mix_a_RAM_AUTO_1R1W     |        0|  8|   1|    0|     4|    8|     1|           32|
+    |a_18_U  |p_anonymous_namespace_tok_mix_a_RAM_AUTO_1R1W     |        0|  8|   1|    0|     4|    8|     1|           32|
+    |a_19_U  |p_anonymous_namespace_tok_mix_a_RAM_AUTO_1R1W     |        0|  8|   1|    0|     4|    8|     1|           32|
+    |a_20_U  |p_anonymous_namespace_tok_mix_a_RAM_AUTO_1R1W     |        0|  8|   1|    0|     4|    8|     1|           32|
+    |a_21_U  |p_anonymous_namespace_tok_mix_a_RAM_AUTO_1R1W     |        0|  8|   1|    0|     4|    8|     1|           32|
+    |a_22_U  |p_anonymous_namespace_tok_mix_a_RAM_AUTO_1R1W     |        0|  8|   1|    0|     4|    8|     1|           32|
+    |a_23_U  |p_anonymous_namespace_tok_mix_a_RAM_AUTO_1R1W     |        0|  8|   1|    0|     4|    8|     1|           32|
+    |a_24_U  |p_anonymous_namespace_tok_mix_a_RAM_AUTO_1R1W     |        0|  8|   1|    0|     4|    8|     1|           32|
+    |a_25_U  |p_anonymous_namespace_tok_mix_a_RAM_AUTO_1R1W     |        0|  8|   1|    0|     4|    8|     1|           32|
+    |a_26_U  |p_anonymous_namespace_tok_mix_a_RAM_AUTO_1R1W     |        0|  8|   1|    0|     4|    8|     1|           32|
+    |a_27_U  |p_anonymous_namespace_tok_mix_a_RAM_AUTO_1R1W     |        0|  8|   1|    0|     4|    8|     1|           32|
+    |a_28_U  |p_anonymous_namespace_tok_mix_a_RAM_AUTO_1R1W     |        0|  8|   1|    0|     4|    8|     1|           32|
+    |a_29_U  |p_anonymous_namespace_tok_mix_a_RAM_AUTO_1R1W     |        0|  8|   1|    0|     4|    8|     1|           32|
+    |a_30_U  |p_anonymous_namespace_tok_mix_a_RAM_AUTO_1R1W     |        0|  8|   1|    0|     4|    8|     1|           32|
+    |a_31_U  |p_anonymous_namespace_tok_mix_a_RAM_AUTO_1R1W     |        0|  8|   1|    0|     4|    8|     1|           32|
+    |down_U  |p_anonymous_namespace_tok_mix_down_RAM_AUTO_1R1W  |        1|  0|   0|    0|    97|   32|     1|         3104|
+    |gate_U  |p_anonymous_namespace_tok_mix_gate_RAM_AUTO_1R1W  |        1|  0|   0|    0|   512|   32|     1|        16384|
+    |up_U    |p_anonymous_namespace_tok_mix_gate_RAM_AUTO_1R1W  |        1|  0|   0|    0|   512|   32|     1|        16384|
+    |h_U     |p_anonymous_namespace_tok_mix_h_RAM_AUTO_1R1W     |        0|  8|   2|    0|    16|    8|     1|          128|
+    |h_1_U   |p_anonymous_namespace_tok_mix_h_RAM_AUTO_1R1W     |        0|  8|   2|    0|    16|    8|     1|          128|
+    |h_2_U   |p_anonymous_namespace_tok_mix_h_RAM_AUTO_1R1W     |        0|  8|   2|    0|    16|    8|     1|          128|
+    |h_3_U   |p_anonymous_namespace_tok_mix_h_RAM_AUTO_1R1W     |        0|  8|   2|    0|    16|    8|     1|          128|
+    |h_4_U   |p_anonymous_namespace_tok_mix_h_RAM_AUTO_1R1W     |        0|  8|   2|    0|    16|    8|     1|          128|
+    |h_5_U   |p_anonymous_namespace_tok_mix_h_RAM_AUTO_1R1W     |        0|  8|   2|    0|    16|    8|     1|          128|
+    |h_6_U   |p_anonymous_namespace_tok_mix_h_RAM_AUTO_1R1W     |        0|  8|   2|    0|    16|    8|     1|          128|
+    |h_7_U   |p_anonymous_namespace_tok_mix_h_RAM_AUTO_1R1W     |        0|  8|   2|    0|    16|    8|     1|          128|
+    |h_8_U   |p_anonymous_namespace_tok_mix_h_RAM_AUTO_1R1W     |        0|  8|   2|    0|    16|    8|     1|          128|
+    |h_9_U   |p_anonymous_namespace_tok_mix_h_RAM_AUTO_1R1W     |        0|  8|   2|    0|    16|    8|     1|          128|
+    |h_10_U  |p_anonymous_namespace_tok_mix_h_RAM_AUTO_1R1W     |        0|  8|   2|    0|    16|    8|     1|          128|
+    |h_11_U  |p_anonymous_namespace_tok_mix_h_RAM_AUTO_1R1W     |        0|  8|   2|    0|    16|    8|     1|          128|
+    |h_12_U  |p_anonymous_namespace_tok_mix_h_RAM_AUTO_1R1W     |        0|  8|   2|    0|    16|    8|     1|          128|
+    |h_13_U  |p_anonymous_namespace_tok_mix_h_RAM_AUTO_1R1W     |        0|  8|   2|    0|    16|    8|     1|          128|
+    |h_14_U  |p_anonymous_namespace_tok_mix_h_RAM_AUTO_1R1W     |        0|  8|   2|    0|    16|    8|     1|          128|
+    |h_15_U  |p_anonymous_namespace_tok_mix_h_RAM_AUTO_1R1W     |        0|  8|   2|    0|    16|    8|     1|          128|
+    |h_16_U  |p_anonymous_namespace_tok_mix_h_RAM_AUTO_1R1W     |        0|  8|   2|    0|    16|    8|     1|          128|
+    |h_17_U  |p_anonymous_namespace_tok_mix_h_RAM_AUTO_1R1W     |        0|  8|   2|    0|    16|    8|     1|          128|
+    |h_18_U  |p_anonymous_namespace_tok_mix_h_RAM_AUTO_1R1W     |        0|  8|   2|    0|    16|    8|     1|          128|
+    |h_19_U  |p_anonymous_namespace_tok_mix_h_RAM_AUTO_1R1W     |        0|  8|   2|    0|    16|    8|     1|          128|
+    |h_20_U  |p_anonymous_namespace_tok_mix_h_RAM_AUTO_1R1W     |        0|  8|   2|    0|    16|    8|     1|          128|
+    |h_21_U  |p_anonymous_namespace_tok_mix_h_RAM_AUTO_1R1W     |        0|  8|   2|    0|    16|    8|     1|          128|
+    |h_22_U  |p_anonymous_namespace_tok_mix_h_RAM_AUTO_1R1W     |        0|  8|   2|    0|    16|    8|     1|          128|
+    |h_23_U  |p_anonymous_namespace_tok_mix_h_RAM_AUTO_1R1W     |        0|  8|   2|    0|    16|    8|     1|          128|
+    |h_24_U  |p_anonymous_namespace_tok_mix_h_RAM_AUTO_1R1W     |        0|  8|   2|    0|    16|    8|     1|          128|
+    |h_25_U  |p_anonymous_namespace_tok_mix_h_RAM_AUTO_1R1W     |        0|  8|   2|    0|    16|    8|     1|          128|
+    |h_26_U  |p_anonymous_namespace_tok_mix_h_RAM_AUTO_1R1W     |        0|  8|   2|    0|    16|    8|     1|          128|
+    |h_27_U  |p_anonymous_namespace_tok_mix_h_RAM_AUTO_1R1W     |        0|  8|   2|    0|    16|    8|     1|          128|
+    |h_28_U  |p_anonymous_namespace_tok_mix_h_RAM_AUTO_1R1W     |        0|  8|   2|    0|    16|    8|     1|          128|
+    |h_29_U  |p_anonymous_namespace_tok_mix_h_RAM_AUTO_1R1W     |        0|  8|   2|    0|    16|    8|     1|          128|
+    |h_30_U  |p_anonymous_namespace_tok_mix_h_RAM_AUTO_1R1W     |        0|  8|   2|    0|    16|    8|     1|          128|
+    |h_31_U  |p_anonymous_namespace_tok_mix_h_RAM_AUTO_1R1W     |        0|  8|   2|    0|    16|    8|     1|          128|
+    |t_U     |p_anonymous_namespace_tok_mix_t_RAM_AUTO_1R1W     |        1|  0|   0|    0|    97|   16|     1|         1552|
+    |r_U     |p_anonymous_namespace_tok_mix_t_RAM_AUTO_1R1W     |        1|  0|   0|    0|    97|   16|     1|         1552|
+    |o_U     |p_anonymous_namespace_tok_mix_t_RAM_AUTO_1R1W     |        1|  0|   0|    0|    97|   16|     1|         1552|
+    +--------+--------------------------------------------------+---------+---+----+-----+------+-----+------+-------------+
+    |Total   |                                                  |        6|512|  96|    0|  2052|  656|    70|        45648|
+    +--------+--------------------------------------------------+---------+---+----+-----+------+-----+------+-------------+
 
     * FIFO: 
     N/A
@@ -185,30 +185,27 @@
     +-------------------------+----------+----+---+-----+------------+------------+
     |      Variable Name      | Operation| DSP| FF| LUT | Bitwidth P0| Bitwidth P1|
     +-------------------------+----------+----+---+-----+------------+------------+
-    |add_ln113_fu_881_p2      |         +|   0|  0|   16|           9|           1|
-    |sub_i_i15_i_fu_801_p2    |         +|   0|  0|   14|           7|           2|
-    |sub_i_i33_fu_847_p2      |         +|   0|  0|   12|           5|           2|
-    |sub_i_i45_i_fu_705_p2    |         +|   0|  0|   14|           7|           2|
-    |sub_i_i76_i_fu_761_p2    |         +|   0|  0|   14|           7|           2|
-    |sub_i_i_i_fu_665_p2      |         +|   0|  0|   14|           7|           2|
-    |cmp_i_i_i_fu_837_p2      |      icmp|   0|  0|   12|           4|           1|
-    |icmp_ln113_fu_875_p2     |      icmp|   0|  0|   17|           9|          10|
-    |m_3_fu_733_p3            |    select|   0|  0|   32|           1|          32|
-    |s_1_fu_653_p3            |    select|   0|  0|    6|           1|           6|
-    |s_2_fu_693_p3            |    select|   0|  0|    6|           1|           6|
-    |s_3_fu_749_p3            |    select|   0|  0|    6|           1|           6|
-    |s_4_fu_789_p3            |    select|   0|  0|    6|           1|           6|
-    |s_5_fu_829_p3            |    select|   0|  0|    4|           1|           4|
-    |select_ln21_1_fu_916_p3  |    select|   0|  0|    6|           1|           6|
-    |select_ln21_fu_900_p3    |    select|   0|  0|   32|           1|          32|
-    |select_ln40_fu_621_p3    |    select|   0|  0|    6|           1|           6|
-    |shl_i_i17_i_fu_815_p2    |       shl|   0|  0|  179|           1|          64|
-    |shl_i_i35_fu_861_p2      |       shl|   0|  0|  179|           1|          64|
-    |shl_i_i47_i_fu_719_p2    |       shl|   0|  0|  179|           1|          64|
-    |shl_i_i78_i_fu_775_p2    |       shl|   0|  0|  179|           1|          64|
-    |shl_i_i_i_fu_679_p2      |       shl|   0|  0|  179|           1|          64|
+    |add_ln113_fu_897_p2      |         +|   0|  0|   16|           9|           1|
+    |add_ln17_3_fu_707_p2     |         +|   0|  0|   14|           7|           2|
+    |add_ln17_4_fu_763_p2     |         +|   0|  0|   14|           7|           2|
+    |add_ln17_5_fu_803_p2     |         +|   0|  0|   14|           7|           2|
+    |add_ln17_6_fu_843_p2     |         +|   0|  0|   12|           5|           2|
+    |add_ln17_fu_667_p2       |         +|   0|  0|   14|           7|           2|
+    |icmp_ln113_fu_891_p2     |      icmp|   0|  0|   17|           9|          10|
+    |s_5_fu_831_p3            |    select|   0|  0|    4|           1|           4|
+    |select_ln21_2_fu_695_p3  |    select|   0|  0|    6|           1|           6|
+    |select_ln21_3_fu_735_p3  |    select|   0|  0|   32|           1|          32|
+    |select_ln21_4_fu_751_p3  |    select|   0|  0|    6|           1|           6|
+    |select_ln21_5_fu_791_p3  |    select|   0|  0|    6|           1|           6|
+    |select_ln21_fu_655_p3    |    select|   0|  0|    6|           1|           6|
+    |select_ln40_fu_623_p3    |    select|   0|  0|    6|           1|           6|
+    |shl_ln17_1_fu_721_p2     |       shl|   0|  0|  179|           1|          64|
+    |shl_ln17_2_fu_777_p2     |       shl|   0|  0|  179|           1|          64|
+    |shl_ln17_3_fu_817_p2     |       shl|   0|  0|  179|           1|          64|
+    |shl_ln17_4_fu_857_p2     |       shl|   0|  0|  179|           1|          64|
+    |shl_ln17_fu_681_p2       |       shl|   0|  0|  179|           1|          64|
     +-------------------------+----------+----+---+-----+------------+------------+
-    |Total                    |          |   0|  0| 1112|          69|         446|
+    |Total                    |          |   0|  0| 1062|          63|         407|
     +-------------------------+----------+----+---+-----+------------+------------+
 
     * Multiplexer: 
@@ -316,13 +313,13 @@
     |a_we0                                |    9|          2|    1|          2|
     |ap_NS_fsm                            |  101|         20|    1|         20|
     |d_fu_114                             |    9|          2|    9|         18|
-    |down_i_address0                      |   14|          3|    7|         21|
-    |down_i_ce0                           |   14|          3|    1|          3|
-    |down_i_we0                           |    9|          2|    1|          2|
-    |gate_i_address0                      |   14|          3|    9|         27|
-    |gate_i_ce0                           |   14|          3|    1|          3|
-    |gate_i_we0                           |    9|          2|    1|          2|
-    |grp_matvec_128_512_32_s_fu_446_W_q0  |   14|          3|  256|        768|
+    |down_address0                        |   14|          3|    7|         21|
+    |down_ce0                             |   14|          3|    1|          3|
+    |down_we0                             |    9|          2|    1|          2|
+    |gate_address0                        |   14|          3|    9|         27|
+    |gate_ce0                             |   14|          3|    1|          3|
+    |gate_we0                             |    9|          2|    1|          2|
+    |grp_matvec_128_512_32_s_fu_448_W_q0  |   14|          3|  256|        768|
     |h_10_address0                        |   14|          3|    4|         12|
     |h_10_ce0                             |   14|          3|    1|          3|
     |h_10_we0                             |    9|          2|    1|          2|
@@ -430,9 +427,9 @@
     |t_we0                                |    9|          2|    1|          2|
     |tokWg_ce0                            |    9|          2|    1|          2|
     |tokWu_ce0                            |    9|          2|    1|          2|
-    |up_i_address0                        |   14|          3|    9|         27|
-    |up_i_ce0                             |   14|          3|    1|          3|
-    |up_i_we0                             |    9|          2|    1|          2|
+    |up_address0                          |   14|          3|    9|         27|
+    |up_ce0                               |   14|          3|    1|          3|
+    |up_we0                               |    9|          2|    1|          2|
     +-------------------------------------+-----+-----------+-----+-----------+
     |Total                                | 2781|        599|  663|       1940|
     +-------------------------------------+-----+-----------+-----+-----------+
@@ -442,34 +439,31 @@
     |                                  Name                                  | FF | LUT| Bits| Const Bits|
     +------------------------------------------------------------------------+----+----+-----+-----------+
     |ap_CS_fsm                                                               |  19|   0|   19|          0|
-    |cmp_i_i_i_reg_1012                                                      |   1|   0|    1|          0|
     |d_fu_114                                                                |   9|   0|    9|          0|
-    |grp_matvec_128_512_32_s_fu_446_ap_start_reg                             |   1|   0|    1|          0|
-    |grp_matvec_512_97_32_s_fu_540_ap_start_reg                              |   1|   0|    1|          0|
-    |grp_p_anonymous_namespace_tok_mix_Pipeline_act_fu_487_ap_start_reg      |   1|   0|    1|          0|
+    |grp_matvec_128_512_32_s_fu_448_ap_start_reg                             |   1|   0|    1|          0|
+    |grp_matvec_512_97_32_s_fu_542_ap_start_reg                              |   1|   0|    1|          0|
+    |grp_p_anonymous_namespace_tok_mix_Pipeline_act_fu_489_ap_start_reg      |   1|   0|    1|          0|
     |grp_p_anonymous_namespace_tok_mix_Pipeline_gather_fu_404_ap_start_reg   |   1|   0|    1|          0|
-    |grp_p_anonymous_namespace_tok_mix_Pipeline_outq_fu_580_ap_start_reg     |   1|   0|    1|          0|
-    |grp_p_anonymous_namespace_tok_mix_Pipeline_resid_fu_591_ap_start_reg    |   1|   0|    1|          0|
-    |grp_p_anonymous_namespace_tok_mix_Pipeline_scatter_fu_613_ap_start_reg  |   1|   0|    1|          0|
-    |grp_rmsnorm_97_s_fu_603_ap_start_reg                                    |   1|   0|    1|          0|
-    |m_3_reg_982                                                             |  32|   0|   32|          0|
-    |s_1_reg_962                                                             |   6|   0|    6|          0|
-    |s_2_reg_972                                                             |   6|   0|    6|          0|
-    |s_3_reg_987                                                             |   6|   0|    6|          0|
-    |s_4_reg_997                                                             |   6|   0|    6|          0|
-    |s_5_reg_1007                                                            |   4|   0|    4|          0|
-    |select_ln21_1_reg_1037                                                  |   6|   0|    6|          0|
-    |select_ln21_reg_1032                                                    |  32|   0|   32|          0|
-    |select_ln40_reg_946                                                     |   2|   0|    6|          4|
-    |shl_i_i17_i_reg_1002                                                    |  64|   0|   64|          0|
-    |shl_i_i35_reg_1017                                                      |  64|   0|   64|          0|
-    |shl_i_i47_i_reg_977                                                     |  64|   0|   64|          0|
-    |shl_i_i78_i_reg_992                                                     |  64|   0|   64|          0|
-    |shl_i_i_i_reg_967                                                       |  64|   0|   64|          0|
-    |tmp_reg_951                                                             |   1|   0|   10|          9|
-    |trunc_ln114_reg_1025                                                    |   8|   0|    8|          0|
+    |grp_p_anonymous_namespace_tok_mix_Pipeline_outq_fu_582_ap_start_reg     |   1|   0|    1|          0|
+    |grp_p_anonymous_namespace_tok_mix_Pipeline_resid_fu_593_ap_start_reg    |   1|   0|    1|          0|
+    |grp_p_anonymous_namespace_tok_mix_Pipeline_scatter_fu_615_ap_start_reg  |   1|   0|    1|          0|
+    |grp_rmsnorm_97_s_fu_605_ap_start_reg                                    |   1|   0|    1|          0|
+    |s_5_reg_989                                                             |   4|   0|    4|          0|
+    |select_ln21_2_reg_954                                                   |   6|   0|    6|          0|
+    |select_ln21_3_reg_964                                                   |  32|   0|   32|          0|
+    |select_ln21_4_reg_969                                                   |   6|   0|    6|          0|
+    |select_ln21_5_reg_979                                                   |   6|   0|    6|          0|
+    |select_ln21_reg_944                                                     |   6|   0|    6|          0|
+    |select_ln40_reg_928                                                     |   2|   0|    6|          4|
+    |shl_ln17_1_reg_959                                                      |  64|   0|   64|          0|
+    |shl_ln17_2_reg_974                                                      |  64|   0|   64|          0|
+    |shl_ln17_3_reg_984                                                      |  64|   0|   64|          0|
+    |shl_ln17_reg_949                                                        |  64|   0|   64|          0|
+    |tmp_reg_933                                                             |   1|   0|   10|          9|
+    |trunc_ln114_reg_1015                                                    |   8|   0|    8|          0|
+    |trunc_ln17_reg_995                                                      |  31|   0|   31|          0|
     +------------------------------------------------------------------------+----+----+-----+-----------+
-    |Total                                                                   | 466|   0|  479|         13|
+    |Total                                                                   | 394|   0|  407|         13|
     +------------------------------------------------------------------------+----+----+-----+-----------+
 
 
