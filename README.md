@@ -11,7 +11,7 @@ golden/   trm_int.py (integer primitives), trm_model.py (float model, quantizer,
           int8 golden model), run_model.py (export + compare), gen_vectors.py
 hls/      include/ (config, types, ROM tables)  src/ (kernels)  tb/ (testbenches)
 scripts/  Vitis HLS TCL flow, remote runner for the EECS servers
-docs/     numerics.md (the integer spec), status.md (plan)
+docs/     report.md (full write-up), numerics.md (the integer spec), status.md, figures/
 reports/  synthesis reports copied back from the server
 ```
 

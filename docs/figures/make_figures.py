@@ -55,3 +55,33 @@ ax.set_title("Same chip area (about 33 DSP, 3.3k to 3.8k LUT): projected cycles 
              "(synthesized cost x measured change rate; not measured end to end)", color=INK, fontsize=12, loc="left")
 save(fig, "fig2_same_area.png")
 print("figures written to", OUT)
+
+# Figure 3: stop rules, accuracy vs estimated latency (build/stop_rules_final.out)
+rules = [("Full budget (16)", 16.00, 66), ("Fixed k=2", 2.00, 58), ("Fixed k=4", 4.00, 65),
+         ("Fixed k=8", 8.00, 68), ("Halting head", 10.13, 55), ("Stable 1 round", 4.25, 67),
+         ("Stable 2 rounds", 5.71, 68), ("Checker", 6.25, 69),
+         ("Checker or stable 2", 4.26, 69), ("Checker, give up at 8", 3.77, 69)]
+pos = {"Checker, give up at 8": (0.2, 71.6), "Checker or stable 2": (2.6, 73.0),
+       "Checker": (5.4, 71.6), "Stable 2 rounds": (5.2, 66.3), "Fixed k=8": (7.0, 66.9),
+       "Stable 1 round": (0.2, 66.3), "Fixed k=4": (0.2, 63.8)}
+fig, ax = plt.subplots(figsize=(8, 4.8))
+for name, rnd, a in rules:
+    hyb = "Checker" in name
+    x = rnd * 0.79
+    ax.scatter(x, a, s=70, color=C[1] if hyb else C[0], zorder=3, edgecolor=SURF, linewidth=2)
+    if name in pos:
+        ax.annotate(name, (x, a), xytext=pos[name], textcoords="data", fontsize=10, color=INK,
+                    arrowprops=dict(arrowstyle="-", color=INK2, lw=0.8, shrinkA=2, shrinkB=5))
+    else:
+        ax.annotate(name, (x, a), xytext=(8, -4), textcoords="offset points", fontsize=10, color=INK)
+ax.axhline(69, color=INK2, lw=1, ls="--")
+ax.text(12.6, 69.4, "best possible (69%)", ha="right", fontsize=10, color=INK2)
+ax.set_xlabel("Estimated mean latency per puzzle (s) = mean rounds x 0.79 s")
+ax.set_ylabel("Exact-puzzle accuracy (%)")
+ax.set_xlim(0, 13.5); ax.set_ylim(52, 74.5)
+ax.grid(color=GRID)
+ax.scatter([], [], color=C[0], label="single rule"); ax.scatter([], [], color=C[1], label="uses the exact checker")
+ax.legend(loc="center right", frameon=False)
+ax.set_title("Stop rules on the int8 model (same arithmetic as the HLS design)\nstand-in model, 100 easy puzzles with one solution each",
+             color=INK, fontsize=12, loc="left")
+save(fig, "fig3_stop_rules.png")

@@ -1,5 +1,8 @@
 # Status and next steps
 
+**The full write-up as of 2026-11-29 is in `docs/report.md`.** This file keeps the
+earlier notes.
+
 Last updated 2026-11-18.
 
 ## Done
