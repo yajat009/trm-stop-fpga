@@ -86,6 +86,19 @@ def puzzles(n, seed, keep=(0.45, 0.55)):
     return out
 
 
+def extreme_puzzles(csv_path, n, seed):
+    """n puzzles from a Sudoku-Extreme CSV (source,question,answer,rating). The
+    data set has one solution per puzzle by construction."""
+    with open(csv_path) as f:
+        lines = f.read().splitlines()[1:]
+    idx = np.random.default_rng(seed).choice(len(lines), n, replace=False)
+    out = []
+    for i in idx:
+        _, q, ans, _ = lines[i].split(",")
+        out.append((np.array([0 if c == "." else int(c) for c in q]), np.array([int(c) for c in ans])))
+    return out
+
+
 def load_float(path):
     w = np.load(path)
     p = {k: w[k] for k in ("embed", "puz", "y_init", "z_init", "lm", "q_w")}
@@ -172,14 +185,23 @@ def main():
     ap.add_argument("--val", type=int, default=40)
     ap.add_argument("--test", type=int, default=100)
     ap.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 2) - 1))
+    ap.add_argument("--data", default=None,
+                    help="Sudoku-Extreme test.csv; default: easy generated puzzles")
+    ap.add_argument("--tag", default="", help="suffix for the trace files in build/")
+    ap.add_argument("--sec_per_round", type=float, default=SEC_PER_ROUND)
     ap.add_argument("--replay", action="store_true",
                     help="reuse build/stop_rule_traces*.npz instead of running the models")
     a = ap.parse_args()
     fp = load_float(a.weights)
-    q = tm.quantize(fp, tm.calibrate(fp, [p for p, _ in puzzles(8, 777)], tm.LoopCfg(4, 3, 6)))
-    val, test = puzzles(a.val, 99), puzzles(a.test, 31337)
-    tpath = os.path.join(ROOT, "build", "stop_rule_traces.npz")
-    vpath = os.path.join(ROOT, "build", "stop_rule_traces_val.npz")
+    if a.data:   # disjoint seeds; calibration, validation and test sets do not overlap in practice
+        cal = extreme_puzzles(a.data, 8, 777)
+        allp = extreme_puzzles(a.data, a.val + a.test, 31337)
+        val, test = allp[:a.val], allp[a.val:]
+    else:
+        cal, val, test = puzzles(8, 777), puzzles(a.val, 99), puzzles(a.test, 31337)
+    q = tm.quantize(fp, tm.calibrate(fp, [p for p, _ in cal], tm.LoopCfg(4, 3, 6)))
+    tpath = os.path.join(ROOT, "build", f"stop_rule_traces{a.tag}.npz")
+    vpath = os.path.join(ROOT, "build", f"stop_rule_traces_val{a.tag}.npz")
     keys = ("correct", "q", "same", "chk", "f_correct", "f_q")
     if a.replay:
         load = lambda path, n: [{k: np.load(path)[f"t{i}_{k}"] for k in keys} for i in range(n)]  # noqa: E731
@@ -202,15 +224,16 @@ def main():
             ("Hybrid: checker or 2 unchanged rounds", "check_or_stable", 2),
             ("Hybrid: checker, give up after 4 rounds", "check_cap", 4),
             ("Hybrid: checker, give up after 8 rounds", "check_cap", 8)]
-    print(f"Stand-in model (easy Sudoku, about half the cells given), int8 golden model "
+    SPR = a.sec_per_round
+    print(f"Data: {'Sudoku-Extreme ' + a.data if a.data else 'easy generated Sudoku'}; int8 golden model "
           f"= HLS design. Test: {a.test} puzzles; validation: {a.val} puzzles.")
-    print(f"Latency = rounds x {SEC_PER_ROUND} s per round (synthesis estimate, not measured).\n")
+    print(f"Latency = rounds x {SPR} s per round (synthesis estimate, not measured).\n")
     print("| Stop rule | Accuracy | Mean rounds | P99 rounds | Est. mean latency | Wrong stops | Lost opportunities |")
     print("|---|---|---|---|---|---|---|")
     for name, rule, arg in rows:
         e = evaluate(tt, rule, arg)
         print(f"| {name} | {e['acc']:.1%} | {e['mean']:.2f} | {e['p99']:.0f} | "
-              f"{e['mean'] * SEC_PER_ROUND:.2f} s | {e['wrong_stops']} | {e['lost']} |")
+              f"{e['mean'] * SPR:.2f} s | {e['wrong_stops']} | {e['lost']} |")
     ever = np.mean([t["correct"].any() for t in tt])
     print(f"\nCorrect at some round (upper limit for any rule): {ever:.1%}")
     # H1: float vs int8 halting head quality

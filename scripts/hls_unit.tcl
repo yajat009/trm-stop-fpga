@@ -5,6 +5,7 @@ set steps [expr {[info exists ::env(STEPS)] ? $::env(STEPS) : "csim synth"}]
 set part  [expr {[info exists ::env(PART)] ? $::env(PART) : "xck26-sfvc784-2LV-c"}]
 set root  [pwd]
 set cfl   "-std=c++14 -I$root/hls/include -I$root/hls/src -I$root/hls/tb -I$root/experiments/delta_feasibility"
+if {[info exists ::env(EXTRA_CFLAGS)]} { append cfl " $::env(EXTRA_CFLAGS)" }
 # Full model: TOP=trm_top SRC=trm_model.cpp TB=tb_model.cpp ARGV=build/model
 set src   [expr {[info exists ::env(SRC)] ? $::env(SRC) : "units_top.cpp"}]
 set tb    [expr {[info exists ::env(TB)] ? $::env(TB) : "tb_units.cpp"}]

@@ -1,0 +1,555 @@
+
+
+================================================================
+== Vitis HLS Report for 'matvec_128_512_64_s'
+================================================================
+* Date:           Mon Nov 30 13:51:28 2026
+
+* Version:        2026.1 (Build 6493734 on Jun 16 2026)
+* Project:        hls_trm_top
+* Solution:       sol1 (Vivado IP Flow Target)
+* Product family: zynquplus
+* Target device:  xck26-sfvc784-2LV-c
+
+
+================================================================
+== Performance Estimates
+================================================================
++ Timing: 
+    * Summary: 
+    +--------+---------+----------+------------+
+    |  Clock |  Target | Estimated| Uncertainty|
+    +--------+---------+----------+------------+
+    |ap_clk  |  5.00 ns|  3.265 ns|     1.35 ns|
+    +--------+---------+----------+------------+
+
++ Latency: 
+    * Summary: 
+    +---------+---------+----------+----------+-----+-----+-------------------+
+    |  Latency (cycles) |  Latency (absolute) |  Interval |      Pipeline     |
+    |   min   |   max   |    min   |    max   | min | max |        Type       |
+    +---------+---------+----------+----------+-----+-----+-------------------+
+    |     1031|     1031|  5.155 us|  5.155 us|    0|    0|  loop pipeline stp|
+    +---------+---------+----------+----------+-----+-----+-------------------+
+
+    + Detail: 
+        * Instance: 
+        N/A
+
+        * Loop: 
+        +----------+---------+---------+----------+-----------+-----------+------+----------+
+        |          |  Latency (cycles) | Iteration|  Initiation Interval  | Trip |          |
+        | Loop Name|   min   |   max   |  Latency |  achieved |   target  | Count| Pipelined|
+        +----------+---------+---------+----------+-----------+-----------+------+----------+
+        |- flat    |     1029|     1029|         7|          1|          1|  1024|       yes|
+        +----------+---------+---------+----------+-----------+-----------+------+----------+
+
+
+
+================================================================
+== Utilization Estimates
+================================================================
+* Summary: 
++-----------------+---------+------+--------+--------+-----+
+|       Name      | BRAM_18K|  DSP |   FF   |   LUT  | URAM|
++-----------------+---------+------+--------+--------+-----+
+|DSP              |        -|    33|       -|       -|    -|
+|Expression       |        -|     -|       0|     904|    -|
+|FIFO             |        -|     -|       -|       -|    -|
+|Instance         |        -|     0|       0|    1240|    -|
+|Memory           |        -|     -|       -|       -|    -|
+|Multiplexer      |        -|     -|       0|      45|    -|
+|Register         |        -|     -|    2738|    1024|    -|
++-----------------+---------+------+--------+--------+-----+
+|Total            |        0|    33|    2738|    3213|    0|
++-----------------+---------+------+--------+--------+-----+
+|Available        |      288|  1248|  234240|  117120|   64|
++-----------------+---------+------+--------+--------+-----+
+|Utilization (%)  |        0|     2|       1|       2|    0|
++-----------------+---------+------+--------+--------+-----+
+
++ Detail: 
+    * Instance: 
+    +-----------------------+------------------+---------+----+---+----+-----+
+    |        Instance       |      Module      | BRAM_18K| DSP| FF| LUT| URAM|
+    +-----------------------+------------------+---------+----+---+----+-----+
+    |mul_8s_8s_16_1_1_U90   |mul_8s_8s_16_1_1  |        0|   0|  0|  40|    0|
+    |mul_8s_8s_16_1_1_U91   |mul_8s_8s_16_1_1  |        0|   0|  0|  40|    0|
+    |mul_8s_8s_16_1_1_U92   |mul_8s_8s_16_1_1  |        0|   0|  0|  40|    0|
+    |mul_8s_8s_16_1_1_U93   |mul_8s_8s_16_1_1  |        0|   0|  0|  40|    0|
+    |mul_8s_8s_16_1_1_U94   |mul_8s_8s_16_1_1  |        0|   0|  0|  40|    0|
+    |mul_8s_8s_16_1_1_U95   |mul_8s_8s_16_1_1  |        0|   0|  0|  40|    0|
+    |mul_8s_8s_16_1_1_U96   |mul_8s_8s_16_1_1  |        0|   0|  0|  40|    0|
+    |mul_8s_8s_16_1_1_U97   |mul_8s_8s_16_1_1  |        0|   0|  0|  40|    0|
+    |mul_8s_8s_16_1_1_U98   |mul_8s_8s_16_1_1  |        0|   0|  0|  40|    0|
+    |mul_8s_8s_16_1_1_U99   |mul_8s_8s_16_1_1  |        0|   0|  0|  40|    0|
+    |mul_8s_8s_16_1_1_U100  |mul_8s_8s_16_1_1  |        0|   0|  0|  40|    0|
+    |mul_8s_8s_16_1_1_U101  |mul_8s_8s_16_1_1  |        0|   0|  0|  40|    0|
+    |mul_8s_8s_16_1_1_U102  |mul_8s_8s_16_1_1  |        0|   0|  0|  40|    0|
+    |mul_8s_8s_16_1_1_U103  |mul_8s_8s_16_1_1  |        0|   0|  0|  40|    0|
+    |mul_8s_8s_16_1_1_U104  |mul_8s_8s_16_1_1  |        0|   0|  0|  40|    0|
+    |mul_8s_8s_16_1_1_U105  |mul_8s_8s_16_1_1  |        0|   0|  0|  40|    0|
+    |mul_8s_8s_16_1_1_U106  |mul_8s_8s_16_1_1  |        0|   0|  0|  40|    0|
+    |mul_8s_8s_16_1_1_U107  |mul_8s_8s_16_1_1  |        0|   0|  0|  40|    0|
+    |mul_8s_8s_16_1_1_U108  |mul_8s_8s_16_1_1  |        0|   0|  0|  40|    0|
+    |mul_8s_8s_16_1_1_U109  |mul_8s_8s_16_1_1  |        0|   0|  0|  40|    0|
+    |mul_8s_8s_16_1_1_U110  |mul_8s_8s_16_1_1  |        0|   0|  0|  40|    0|
+    |mul_8s_8s_16_1_1_U111  |mul_8s_8s_16_1_1  |        0|   0|  0|  40|    0|
+    |mul_8s_8s_16_1_1_U112  |mul_8s_8s_16_1_1  |        0|   0|  0|  40|    0|
+    |mul_8s_8s_16_1_1_U113  |mul_8s_8s_16_1_1  |        0|   0|  0|  40|    0|
+    |mul_8s_8s_16_1_1_U114  |mul_8s_8s_16_1_1  |        0|   0|  0|  40|    0|
+    |mul_8s_8s_16_1_1_U115  |mul_8s_8s_16_1_1  |        0|   0|  0|  40|    0|
+    |mul_8s_8s_16_1_1_U116  |mul_8s_8s_16_1_1  |        0|   0|  0|  40|    0|
+    |mul_8s_8s_16_1_1_U117  |mul_8s_8s_16_1_1  |        0|   0|  0|  40|    0|
+    |mul_8s_8s_16_1_1_U118  |mul_8s_8s_16_1_1  |        0|   0|  0|  40|    0|
+    |mul_8s_8s_16_1_1_U119  |mul_8s_8s_16_1_1  |        0|   0|  0|  40|    0|
+    |mul_8s_8s_16_1_1_U120  |mul_8s_8s_16_1_1  |        0|   0|  0|  40|    0|
+    +-----------------------+------------------+---------+----+---+----+-----+
+    |Total                  |                  |        0|   0|  0|1240|    0|
+    +-----------------------+------------------+---------+----+---+----+-----+
+
+    * DSP: 
+    +----------------------------------+-----------------------------+--------------+
+    |             Instance             |            Module           |  Expression  |
+    +----------------------------------+-----------------------------+--------------+
+    |mac_muladd_8s_8s_16s_17_4_1_U121  |mac_muladd_8s_8s_16s_17_4_1  |  i0 + i1 * i2|
+    |mac_muladd_8s_8s_16s_17_4_1_U122  |mac_muladd_8s_8s_16s_17_4_1  |  i0 + i1 * i2|
+    |mac_muladd_8s_8s_16s_17_4_1_U123  |mac_muladd_8s_8s_16s_17_4_1  |  i0 + i1 * i2|
+    |mac_muladd_8s_8s_16s_17_4_1_U124  |mac_muladd_8s_8s_16s_17_4_1  |  i0 + i1 * i2|
+    |mac_muladd_8s_8s_16s_17_4_1_U125  |mac_muladd_8s_8s_16s_17_4_1  |  i0 + i1 * i2|
+    |mac_muladd_8s_8s_16s_17_4_1_U126  |mac_muladd_8s_8s_16s_17_4_1  |  i0 + i1 * i2|
+    |mac_muladd_8s_8s_16s_17_4_1_U127  |mac_muladd_8s_8s_16s_17_4_1  |  i0 + i1 * i2|
+    |mac_muladd_8s_8s_16s_17_4_1_U128  |mac_muladd_8s_8s_16s_17_4_1  |  i0 + i1 * i2|
+    |mac_muladd_8s_8s_16s_17_4_1_U129  |mac_muladd_8s_8s_16s_17_4_1  |  i0 + i1 * i2|
+    |mac_muladd_8s_8s_16s_17_4_1_U130  |mac_muladd_8s_8s_16s_17_4_1  |  i0 + i1 * i2|
+    |mac_muladd_8s_8s_16s_17_4_1_U131  |mac_muladd_8s_8s_16s_17_4_1  |  i0 + i1 * i2|
+    |mac_muladd_8s_8s_16s_17_4_1_U132  |mac_muladd_8s_8s_16s_17_4_1  |  i0 + i1 * i2|
+    |mac_muladd_8s_8s_16s_17_4_1_U133  |mac_muladd_8s_8s_16s_17_4_1  |  i0 + i1 * i2|
+    |mac_muladd_8s_8s_16s_17_4_1_U134  |mac_muladd_8s_8s_16s_17_4_1  |  i0 + i1 * i2|
+    |mac_muladd_8s_8s_16s_17_4_1_U135  |mac_muladd_8s_8s_16s_17_4_1  |  i0 + i1 * i2|
+    |mac_muladd_8s_8s_16s_17_4_1_U136  |mac_muladd_8s_8s_16s_17_4_1  |  i0 + i1 * i2|
+    |mac_muladd_8s_8s_16s_17_4_1_U137  |mac_muladd_8s_8s_16s_17_4_1  |  i0 + i1 * i2|
+    |mac_muladd_8s_8s_16s_17_4_1_U139  |mac_muladd_8s_8s_16s_17_4_1  |  i0 + i1 * i2|
+    |mac_muladd_8s_8s_16s_17_4_1_U140  |mac_muladd_8s_8s_16s_17_4_1  |  i0 + i1 * i2|
+    |mac_muladd_8s_8s_16s_17_4_1_U141  |mac_muladd_8s_8s_16s_17_4_1  |  i0 + i1 * i2|
+    |mac_muladd_8s_8s_16s_17_4_1_U142  |mac_muladd_8s_8s_16s_17_4_1  |  i0 + i1 * i2|
+    |mac_muladd_8s_8s_16s_17_4_1_U143  |mac_muladd_8s_8s_16s_17_4_1  |  i0 + i1 * i2|
+    |mac_muladd_8s_8s_16s_17_4_1_U144  |mac_muladd_8s_8s_16s_17_4_1  |  i0 + i1 * i2|
+    |mac_muladd_8s_8s_16s_17_4_1_U145  |mac_muladd_8s_8s_16s_17_4_1  |  i0 + i1 * i2|
+    |mac_muladd_8s_8s_16s_17_4_1_U146  |mac_muladd_8s_8s_16s_17_4_1  |  i0 + i1 * i2|
+    |mac_muladd_8s_8s_16s_17_4_1_U147  |mac_muladd_8s_8s_16s_17_4_1  |  i0 + i1 * i2|
+    |mac_muladd_8s_8s_16s_17_4_1_U148  |mac_muladd_8s_8s_16s_17_4_1  |  i0 + i1 * i2|
+    |mac_muladd_8s_8s_16s_17_4_1_U149  |mac_muladd_8s_8s_16s_17_4_1  |  i0 + i1 * i2|
+    |mac_muladd_8s_8s_16s_17_4_1_U150  |mac_muladd_8s_8s_16s_17_4_1  |  i0 + i1 * i2|
+    |mac_muladd_8s_8s_16s_17_4_1_U151  |mac_muladd_8s_8s_16s_17_4_1  |  i0 + i1 * i2|
+    |mac_muladd_8s_8s_16s_17_4_1_U152  |mac_muladd_8s_8s_16s_17_4_1  |  i0 + i1 * i2|
+    |mac_muladd_8s_8s_17s_17_4_1_U138  |mac_muladd_8s_8s_17s_17_4_1  |  i0 + i1 * i2|
+    |mac_muladd_8s_8s_17s_32_4_1_U153  |mac_muladd_8s_8s_17s_32_4_1  |  i0 + i1 * i2|
+    +----------------------------------+-----------------------------+--------------+
+
+    * Memory: 
+    N/A
+
+    * FIFO: 
+    N/A
+
+    * Expression: 
+    +-------------------------+----------+----+---+----+------------+------------+
+    |      Variable Name      | Operation| DSP| FF| LUT| Bitwidth P0| Bitwidth P1|
+    +-------------------------+----------+----+---+----+------------+------------+
+    |add_ln25_254_fu_2534_p2  |         +|   0|  0|  39|          32|          32|
+    |add_ln25_257_fu_2524_p2  |         +|   0|  0|  25|          18|          18|
+    |add_ln25_258_fu_2864_p2  |         +|   0|  0|  32|          32|          32|
+    |add_ln25_261_fu_2545_p2  |         +|   0|  0|  25|          18|          18|
+    |add_ln25_264_fu_2561_p2  |         +|   0|  0|  25|          18|          18|
+    |add_ln25_265_fu_2571_p2  |         +|   0|  0|  26|          19|          19|
+    |add_ln25_266_fu_2872_p2  |         +|   0|  0|  32|          32|          32|
+    |add_ln25_269_fu_2583_p2  |         +|   0|  0|  25|          18|          18|
+    |add_ln25_272_fu_2599_p2  |         +|   0|  0|  25|          18|          18|
+    |add_ln25_273_fu_2609_p2  |         +|   0|  0|  26|          19|          19|
+    |add_ln25_276_fu_2625_p2  |         +|   0|  0|  25|          18|          18|
+    |add_ln25_279_fu_2641_p2  |         +|   0|  0|  25|          18|          18|
+    |add_ln25_280_fu_2651_p2  |         +|   0|  0|  26|          19|          19|
+    |add_ln25_281_fu_2661_p2  |         +|   0|  0|  27|          20|          20|
+    |add_ln25_282_fu_2894_p2  |         +|   0|  0|  32|          32|          32|
+    |add_ln25_285_fu_2673_p2  |         +|   0|  0|  25|          18|          18|
+    |add_ln25_288_fu_2689_p2  |         +|   0|  0|  25|          18|          18|
+    |add_ln25_289_fu_2699_p2  |         +|   0|  0|  26|          19|          19|
+    |add_ln25_292_fu_2715_p2  |         +|   0|  0|  25|          18|          18|
+    |add_ln25_295_fu_2731_p2  |         +|   0|  0|  25|          18|          18|
+    |add_ln25_296_fu_2741_p2  |         +|   0|  0|  26|          19|          19|
+    |add_ln25_297_fu_2751_p2  |         +|   0|  0|  27|          20|          20|
+    |add_ln25_300_fu_2763_p2  |         +|   0|  0|  25|          18|          18|
+    |add_ln25_303_fu_2779_p2  |         +|   0|  0|  25|          18|          18|
+    |add_ln25_304_fu_2789_p2  |         +|   0|  0|  26|          19|          19|
+    |add_ln25_307_fu_2805_p2  |         +|   0|  0|  25|          18|          18|
+    |add_ln25_311_fu_2821_p2  |         +|   0|  0|  25|          18|          18|
+    |add_ln25_312_fu_2831_p2  |         +|   0|  0|  26|          19|          19|
+    |add_ln25_313_fu_2841_p2  |         +|   0|  0|  27|          20|          20|
+    |add_ln25_314_fu_2884_p2  |         +|   0|  0|  28|          21|          21|
+    |sum_fu_2900_p2           |         +|   0|  0|  32|          32|          32|
+    |t_10_fu_1199_p2          |         +|   0|  0|  18|          11|           1|
+    |icmp_ln15_fu_1193_p2     |      icmp|   0|  0|  19|          11|          12|
+    |select_ln25_fu_2854_p3   |    select|   0|  0|  32|           1|          32|
+    |ap_enable_pp0            |       xor|   0|  0|   2|           1|           2|
+    +-------------------------+----------+----+---+----+------------+------------+
+    |Total                    |          |   0|  0| 904|         668|         691|
+    +-------------------------+----------+----+---+----+------------+------------+
+
+    * Multiplexer: 
+    +-------------------------+----+-----------+-----+-----------+
+    |           Name          | LUT| Input Size| Bits| Total Bits|
+    +-------------------------+----+-----------+-----+-----------+
+    |acc_fu_308               |   9|          2|   32|         64|
+    |ap_done_int              |   9|          2|    1|          2|
+    |ap_enable_reg_pp0_iter1  |   9|          2|    1|          2|
+    |ap_sig_allocacmp_t_9     |   9|          2|   11|         22|
+    |t_fu_312                 |   9|          2|   11|         22|
+    +-------------------------+----+-----------+-----+-----------+
+    |Total                    |  45|         10|   56|        112|
+    +-------------------------+----+-----------+-----+-----------+
+
+    * Register: 
+    +----------------------------------+----+----+-----+-----------+
+    |               Name               | FF | LUT| Bits| Const Bits|
+    +----------------------------------+----+----+-----+-----------+
+    |acc_fu_308                        |  32|   0|   32|          0|
+    |add_ln25_254_reg_4432             |  32|   0|   32|          0|
+    |add_ln25_265_reg_4437             |  19|   0|   19|          0|
+    |add_ln25_281_reg_4442             |  20|   0|   20|          0|
+    |add_ln25_297_reg_4447             |  20|   0|   20|          0|
+    |add_ln25_313_reg_4452             |  20|   0|   20|          0|
+    |ap_CS_fsm                         |   1|   0|    1|          0|
+    |ap_done_reg                       |   1|   0|    1|          0|
+    |ap_enable_reg_pp0_iter1           |   1|   0|    1|          0|
+    |ap_enable_reg_pp0_iter2           |   1|   0|    1|          0|
+    |ap_enable_reg_pp0_iter3           |   1|   0|    1|          0|
+    |ap_enable_reg_pp0_iter4           |   1|   0|    1|          0|
+    |ap_enable_reg_pp0_iter5           |   1|   0|    1|          0|
+    |ap_enable_reg_pp0_iter6           |   1|   0|    1|          0|
+    |ap_loop_exit_ready_pp0_iter1_reg  |   1|   0|    1|          0|
+    |ap_loop_exit_ready_pp0_iter2_reg  |   1|   0|    1|          0|
+    |ap_loop_exit_ready_pp0_iter3_reg  |   1|   0|    1|          0|
+    |ap_loop_exit_ready_pp0_iter4_reg  |   1|   0|    1|          0|
+    |ap_loop_exit_ready_pp0_iter5_reg  |   1|   0|    1|          0|
+    |o_reg_3231                        |   9|   0|    9|          0|
+    |t_fu_312                          |  11|   0|   11|          0|
+    |tmp_187_reg_3337                  |   8|   0|    8|          0|
+    |tmp_188_reg_3342                  |   8|   0|    8|          0|
+    |tmp_189_reg_3352                  |   8|   0|    8|          0|
+    |tmp_190_reg_3357                  |   8|   0|    8|          0|
+    |tmp_191_reg_3367                  |   8|   0|    8|          0|
+    |tmp_192_reg_3372                  |   8|   0|    8|          0|
+    |tmp_193_reg_3382                  |   8|   0|    8|          0|
+    |tmp_194_reg_3387                  |   8|   0|    8|          0|
+    |tmp_195_reg_3397                  |   8|   0|    8|          0|
+    |tmp_196_reg_3402                  |   8|   0|    8|          0|
+    |tmp_197_reg_3412                  |   8|   0|    8|          0|
+    |tmp_198_reg_3417                  |   8|   0|    8|          0|
+    |tmp_199_reg_3427                  |   8|   0|    8|          0|
+    |tmp_200_reg_3432                  |   8|   0|    8|          0|
+    |tmp_201_reg_3442                  |   8|   0|    8|          0|
+    |tmp_202_reg_3447                  |   8|   0|    8|          0|
+    |tmp_203_reg_3457                  |   8|   0|    8|          0|
+    |tmp_204_reg_3462                  |   8|   0|    8|          0|
+    |tmp_205_reg_3472                  |   8|   0|    8|          0|
+    |tmp_206_reg_3477                  |   8|   0|    8|          0|
+    |tmp_207_reg_3487                  |   8|   0|    8|          0|
+    |tmp_208_reg_3492                  |   8|   0|    8|          0|
+    |tmp_209_reg_3502                  |   8|   0|    8|          0|
+    |tmp_210_reg_3507                  |   8|   0|    8|          0|
+    |tmp_211_reg_3517                  |   8|   0|    8|          0|
+    |tmp_212_reg_3522                  |   8|   0|    8|          0|
+    |tmp_213_reg_3532                  |   8|   0|    8|          0|
+    |tmp_214_reg_3537                  |   8|   0|    8|          0|
+    |tmp_214_reg_3537_pp0_iter2_reg    |   8|   0|    8|          0|
+    |tmp_215_reg_3542                  |   8|   0|    8|          0|
+    |tmp_216_reg_3552                  |   8|   0|    8|          0|
+    |tmp_217_reg_3557                  |   8|   0|    8|          0|
+    |tmp_218_reg_3567                  |   8|   0|    8|          0|
+    |tmp_219_reg_3572                  |   8|   0|    8|          0|
+    |tmp_220_reg_3582                  |   8|   0|    8|          0|
+    |tmp_221_reg_3587                  |   8|   0|    8|          0|
+    |tmp_222_reg_3597                  |   8|   0|    8|          0|
+    |tmp_223_reg_3602                  |   8|   0|    8|          0|
+    |tmp_224_reg_3612                  |   8|   0|    8|          0|
+    |tmp_225_reg_3617                  |   8|   0|    8|          0|
+    |tmp_226_reg_3627                  |   8|   0|    8|          0|
+    |tmp_227_reg_3632                  |   8|   0|    8|          0|
+    |tmp_228_reg_3642                  |   8|   0|    8|          0|
+    |tmp_229_reg_3647                  |   8|   0|    8|          0|
+    |tmp_230_reg_3657                  |   8|   0|    8|          0|
+    |tmp_231_reg_3662                  |   8|   0|    8|          0|
+    |tmp_232_reg_3672                  |   8|   0|    8|          0|
+    |tmp_233_reg_3677                  |   8|   0|    8|          0|
+    |tmp_234_reg_3687                  |   8|   0|    8|          0|
+    |tmp_235_reg_3692                  |   8|   0|    8|          0|
+    |tmp_236_reg_3702                  |   8|   0|    8|          0|
+    |tmp_237_reg_3707                  |   8|   0|    8|          0|
+    |tmp_238_reg_3717                  |   8|   0|    8|          0|
+    |tmp_239_reg_3722                  |   8|   0|    8|          0|
+    |tmp_240_reg_3732                  |   8|   0|    8|          0|
+    |tmp_241_reg_3737                  |   8|   0|    8|          0|
+    |tmp_242_reg_3747                  |   8|   0|    8|          0|
+    |tmp_243_reg_3752                  |   8|   0|    8|          0|
+    |tmp_244_reg_3762                  |   8|   0|    8|          0|
+    |tmp_246_reg_3777                  |   8|   0|    8|          0|
+    |tmp_247_reg_3787                  |   8|   0|    8|          0|
+    |tmp_247_reg_3787_pp0_iter2_reg    |   8|   0|    8|          0|
+    |tmp_s_reg_3327                    |   8|   0|    8|          0|
+    |trunc_ln15_reg_3226               |   1|   0|    1|          0|
+    |trunc_ln23_1_reg_3317             |   8|   0|    8|          0|
+    |zext_ln18_reg_3236                |   1|   0|   64|         63|
+    |o_reg_3231                        |  64|  32|    9|          0|
+    |tmp_187_reg_3337                  |  64|  32|    8|          0|
+    |tmp_189_reg_3352                  |  64|  32|    8|          0|
+    |tmp_191_reg_3367                  |  64|  32|    8|          0|
+    |tmp_193_reg_3382                  |  64|  32|    8|          0|
+    |tmp_195_reg_3397                  |  64|  32|    8|          0|
+    |tmp_197_reg_3412                  |  64|  32|    8|          0|
+    |tmp_199_reg_3427                  |  64|  32|    8|          0|
+    |tmp_201_reg_3442                  |  64|  32|    8|          0|
+    |tmp_203_reg_3457                  |  64|  32|    8|          0|
+    |tmp_205_reg_3472                  |  64|  32|    8|          0|
+    |tmp_207_reg_3487                  |  64|  32|    8|          0|
+    |tmp_209_reg_3502                  |  64|  32|    8|          0|
+    |tmp_211_reg_3517                  |  64|  32|    8|          0|
+    |tmp_213_reg_3532                  |  64|  32|    8|          0|
+    |tmp_216_reg_3552                  |  64|  32|    8|          0|
+    |tmp_218_reg_3567                  |  64|  32|    8|          0|
+    |tmp_220_reg_3582                  |  64|  32|    8|          0|
+    |tmp_222_reg_3597                  |  64|  32|    8|          0|
+    |tmp_224_reg_3612                  |  64|  32|    8|          0|
+    |tmp_226_reg_3627                  |  64|  32|    8|          0|
+    |tmp_228_reg_3642                  |  64|  32|    8|          0|
+    |tmp_230_reg_3657                  |  64|  32|    8|          0|
+    |tmp_232_reg_3672                  |  64|  32|    8|          0|
+    |tmp_234_reg_3687                  |  64|  32|    8|          0|
+    |tmp_236_reg_3702                  |  64|  32|    8|          0|
+    |tmp_238_reg_3717                  |  64|  32|    8|          0|
+    |tmp_240_reg_3732                  |  64|  32|    8|          0|
+    |tmp_242_reg_3747                  |  64|  32|    8|          0|
+    |tmp_244_reg_3762                  |  64|  32|    8|          0|
+    |trunc_ln15_reg_3226               |  64|  32|    1|          0|
+    |zext_ln18_reg_3236                |  64|  32|   64|         63|
+    +----------------------------------+----+----+-----+-----------+
+    |Total                             |2738|1024| 1059|        126|
+    +----------------------------------+----+----+-----+-----------+
+
+
+
+================================================================
+== Interface
+================================================================
+* Summary: 
++---------------+-----+-----+------------+----------------------+--------------+
+|   RTL Ports   | Dir | Bits|  Protocol  |     Source Object    |    C Type    |
++---------------+-----+-----+------------+----------------------+--------------+
+|ap_clk         |   in|    1|  ap_ctrl_hs|  matvec<128, 512, 64>|  return value|
+|ap_rst         |   in|    1|  ap_ctrl_hs|  matvec<128, 512, 64>|  return value|
+|ap_start       |   in|    1|  ap_ctrl_hs|  matvec<128, 512, 64>|  return value|
+|ap_done        |  out|    1|  ap_ctrl_hs|  matvec<128, 512, 64>|  return value|
+|ap_idle        |  out|    1|  ap_ctrl_hs|  matvec<128, 512, 64>|  return value|
+|ap_ready       |  out|    1|  ap_ctrl_hs|  matvec<128, 512, 64>|  return value|
+|W_address0     |  out|   11|   ap_memory|                     W|         array|
+|W_ce0          |  out|    1|   ap_memory|                     W|         array|
+|W_q0           |   in|  512|   ap_memory|                     W|         array|
+|W_offset       |   in|    1|     ap_none|              W_offset|        scalar|
+|x_0_address0   |  out|    1|   ap_memory|                   x_0|         array|
+|x_0_ce0        |  out|    1|   ap_memory|                   x_0|         array|
+|x_0_q0         |   in|    8|   ap_memory|                   x_0|         array|
+|x_1_address0   |  out|    1|   ap_memory|                   x_1|         array|
+|x_1_ce0        |  out|    1|   ap_memory|                   x_1|         array|
+|x_1_q0         |   in|    8|   ap_memory|                   x_1|         array|
+|x_2_address0   |  out|    1|   ap_memory|                   x_2|         array|
+|x_2_ce0        |  out|    1|   ap_memory|                   x_2|         array|
+|x_2_q0         |   in|    8|   ap_memory|                   x_2|         array|
+|x_3_address0   |  out|    1|   ap_memory|                   x_3|         array|
+|x_3_ce0        |  out|    1|   ap_memory|                   x_3|         array|
+|x_3_q0         |   in|    8|   ap_memory|                   x_3|         array|
+|x_4_address0   |  out|    1|   ap_memory|                   x_4|         array|
+|x_4_ce0        |  out|    1|   ap_memory|                   x_4|         array|
+|x_4_q0         |   in|    8|   ap_memory|                   x_4|         array|
+|x_5_address0   |  out|    1|   ap_memory|                   x_5|         array|
+|x_5_ce0        |  out|    1|   ap_memory|                   x_5|         array|
+|x_5_q0         |   in|    8|   ap_memory|                   x_5|         array|
+|x_6_address0   |  out|    1|   ap_memory|                   x_6|         array|
+|x_6_ce0        |  out|    1|   ap_memory|                   x_6|         array|
+|x_6_q0         |   in|    8|   ap_memory|                   x_6|         array|
+|x_7_address0   |  out|    1|   ap_memory|                   x_7|         array|
+|x_7_ce0        |  out|    1|   ap_memory|                   x_7|         array|
+|x_7_q0         |   in|    8|   ap_memory|                   x_7|         array|
+|x_8_address0   |  out|    1|   ap_memory|                   x_8|         array|
+|x_8_ce0        |  out|    1|   ap_memory|                   x_8|         array|
+|x_8_q0         |   in|    8|   ap_memory|                   x_8|         array|
+|x_9_address0   |  out|    1|   ap_memory|                   x_9|         array|
+|x_9_ce0        |  out|    1|   ap_memory|                   x_9|         array|
+|x_9_q0         |   in|    8|   ap_memory|                   x_9|         array|
+|x_10_address0  |  out|    1|   ap_memory|                  x_10|         array|
+|x_10_ce0       |  out|    1|   ap_memory|                  x_10|         array|
+|x_10_q0        |   in|    8|   ap_memory|                  x_10|         array|
+|x_11_address0  |  out|    1|   ap_memory|                  x_11|         array|
+|x_11_ce0       |  out|    1|   ap_memory|                  x_11|         array|
+|x_11_q0        |   in|    8|   ap_memory|                  x_11|         array|
+|x_12_address0  |  out|    1|   ap_memory|                  x_12|         array|
+|x_12_ce0       |  out|    1|   ap_memory|                  x_12|         array|
+|x_12_q0        |   in|    8|   ap_memory|                  x_12|         array|
+|x_13_address0  |  out|    1|   ap_memory|                  x_13|         array|
+|x_13_ce0       |  out|    1|   ap_memory|                  x_13|         array|
+|x_13_q0        |   in|    8|   ap_memory|                  x_13|         array|
+|x_14_address0  |  out|    1|   ap_memory|                  x_14|         array|
+|x_14_ce0       |  out|    1|   ap_memory|                  x_14|         array|
+|x_14_q0        |   in|    8|   ap_memory|                  x_14|         array|
+|x_15_address0  |  out|    1|   ap_memory|                  x_15|         array|
+|x_15_ce0       |  out|    1|   ap_memory|                  x_15|         array|
+|x_15_q0        |   in|    8|   ap_memory|                  x_15|         array|
+|x_16_address0  |  out|    1|   ap_memory|                  x_16|         array|
+|x_16_ce0       |  out|    1|   ap_memory|                  x_16|         array|
+|x_16_q0        |   in|    8|   ap_memory|                  x_16|         array|
+|x_17_address0  |  out|    1|   ap_memory|                  x_17|         array|
+|x_17_ce0       |  out|    1|   ap_memory|                  x_17|         array|
+|x_17_q0        |   in|    8|   ap_memory|                  x_17|         array|
+|x_18_address0  |  out|    1|   ap_memory|                  x_18|         array|
+|x_18_ce0       |  out|    1|   ap_memory|                  x_18|         array|
+|x_18_q0        |   in|    8|   ap_memory|                  x_18|         array|
+|x_19_address0  |  out|    1|   ap_memory|                  x_19|         array|
+|x_19_ce0       |  out|    1|   ap_memory|                  x_19|         array|
+|x_19_q0        |   in|    8|   ap_memory|                  x_19|         array|
+|x_20_address0  |  out|    1|   ap_memory|                  x_20|         array|
+|x_20_ce0       |  out|    1|   ap_memory|                  x_20|         array|
+|x_20_q0        |   in|    8|   ap_memory|                  x_20|         array|
+|x_21_address0  |  out|    1|   ap_memory|                  x_21|         array|
+|x_21_ce0       |  out|    1|   ap_memory|                  x_21|         array|
+|x_21_q0        |   in|    8|   ap_memory|                  x_21|         array|
+|x_22_address0  |  out|    1|   ap_memory|                  x_22|         array|
+|x_22_ce0       |  out|    1|   ap_memory|                  x_22|         array|
+|x_22_q0        |   in|    8|   ap_memory|                  x_22|         array|
+|x_23_address0  |  out|    1|   ap_memory|                  x_23|         array|
+|x_23_ce0       |  out|    1|   ap_memory|                  x_23|         array|
+|x_23_q0        |   in|    8|   ap_memory|                  x_23|         array|
+|x_24_address0  |  out|    1|   ap_memory|                  x_24|         array|
+|x_24_ce0       |  out|    1|   ap_memory|                  x_24|         array|
+|x_24_q0        |   in|    8|   ap_memory|                  x_24|         array|
+|x_25_address0  |  out|    1|   ap_memory|                  x_25|         array|
+|x_25_ce0       |  out|    1|   ap_memory|                  x_25|         array|
+|x_25_q0        |   in|    8|   ap_memory|                  x_25|         array|
+|x_26_address0  |  out|    1|   ap_memory|                  x_26|         array|
+|x_26_ce0       |  out|    1|   ap_memory|                  x_26|         array|
+|x_26_q0        |   in|    8|   ap_memory|                  x_26|         array|
+|x_27_address0  |  out|    1|   ap_memory|                  x_27|         array|
+|x_27_ce0       |  out|    1|   ap_memory|                  x_27|         array|
+|x_27_q0        |   in|    8|   ap_memory|                  x_27|         array|
+|x_28_address0  |  out|    1|   ap_memory|                  x_28|         array|
+|x_28_ce0       |  out|    1|   ap_memory|                  x_28|         array|
+|x_28_q0        |   in|    8|   ap_memory|                  x_28|         array|
+|x_29_address0  |  out|    1|   ap_memory|                  x_29|         array|
+|x_29_ce0       |  out|    1|   ap_memory|                  x_29|         array|
+|x_29_q0        |   in|    8|   ap_memory|                  x_29|         array|
+|x_30_address0  |  out|    1|   ap_memory|                  x_30|         array|
+|x_30_ce0       |  out|    1|   ap_memory|                  x_30|         array|
+|x_30_q0        |   in|    8|   ap_memory|                  x_30|         array|
+|x_31_address0  |  out|    1|   ap_memory|                  x_31|         array|
+|x_31_ce0       |  out|    1|   ap_memory|                  x_31|         array|
+|x_31_q0        |   in|    8|   ap_memory|                  x_31|         array|
+|x_32_address0  |  out|    1|   ap_memory|                  x_32|         array|
+|x_32_ce0       |  out|    1|   ap_memory|                  x_32|         array|
+|x_32_q0        |   in|    8|   ap_memory|                  x_32|         array|
+|x_33_address0  |  out|    1|   ap_memory|                  x_33|         array|
+|x_33_ce0       |  out|    1|   ap_memory|                  x_33|         array|
+|x_33_q0        |   in|    8|   ap_memory|                  x_33|         array|
+|x_34_address0  |  out|    1|   ap_memory|                  x_34|         array|
+|x_34_ce0       |  out|    1|   ap_memory|                  x_34|         array|
+|x_34_q0        |   in|    8|   ap_memory|                  x_34|         array|
+|x_35_address0  |  out|    1|   ap_memory|                  x_35|         array|
+|x_35_ce0       |  out|    1|   ap_memory|                  x_35|         array|
+|x_35_q0        |   in|    8|   ap_memory|                  x_35|         array|
+|x_36_address0  |  out|    1|   ap_memory|                  x_36|         array|
+|x_36_ce0       |  out|    1|   ap_memory|                  x_36|         array|
+|x_36_q0        |   in|    8|   ap_memory|                  x_36|         array|
+|x_37_address0  |  out|    1|   ap_memory|                  x_37|         array|
+|x_37_ce0       |  out|    1|   ap_memory|                  x_37|         array|
+|x_37_q0        |   in|    8|   ap_memory|                  x_37|         array|
+|x_38_address0  |  out|    1|   ap_memory|                  x_38|         array|
+|x_38_ce0       |  out|    1|   ap_memory|                  x_38|         array|
+|x_38_q0        |   in|    8|   ap_memory|                  x_38|         array|
+|x_39_address0  |  out|    1|   ap_memory|                  x_39|         array|
+|x_39_ce0       |  out|    1|   ap_memory|                  x_39|         array|
+|x_39_q0        |   in|    8|   ap_memory|                  x_39|         array|
+|x_40_address0  |  out|    1|   ap_memory|                  x_40|         array|
+|x_40_ce0       |  out|    1|   ap_memory|                  x_40|         array|
+|x_40_q0        |   in|    8|   ap_memory|                  x_40|         array|
+|x_41_address0  |  out|    1|   ap_memory|                  x_41|         array|
+|x_41_ce0       |  out|    1|   ap_memory|                  x_41|         array|
+|x_41_q0        |   in|    8|   ap_memory|                  x_41|         array|
+|x_42_address0  |  out|    1|   ap_memory|                  x_42|         array|
+|x_42_ce0       |  out|    1|   ap_memory|                  x_42|         array|
+|x_42_q0        |   in|    8|   ap_memory|                  x_42|         array|
+|x_43_address0  |  out|    1|   ap_memory|                  x_43|         array|
+|x_43_ce0       |  out|    1|   ap_memory|                  x_43|         array|
+|x_43_q0        |   in|    8|   ap_memory|                  x_43|         array|
+|x_44_address0  |  out|    1|   ap_memory|                  x_44|         array|
+|x_44_ce0       |  out|    1|   ap_memory|                  x_44|         array|
+|x_44_q0        |   in|    8|   ap_memory|                  x_44|         array|
+|x_45_address0  |  out|    1|   ap_memory|                  x_45|         array|
+|x_45_ce0       |  out|    1|   ap_memory|                  x_45|         array|
+|x_45_q0        |   in|    8|   ap_memory|                  x_45|         array|
+|x_46_address0  |  out|    1|   ap_memory|                  x_46|         array|
+|x_46_ce0       |  out|    1|   ap_memory|                  x_46|         array|
+|x_46_q0        |   in|    8|   ap_memory|                  x_46|         array|
+|x_47_address0  |  out|    1|   ap_memory|                  x_47|         array|
+|x_47_ce0       |  out|    1|   ap_memory|                  x_47|         array|
+|x_47_q0        |   in|    8|   ap_memory|                  x_47|         array|
+|x_48_address0  |  out|    1|   ap_memory|                  x_48|         array|
+|x_48_ce0       |  out|    1|   ap_memory|                  x_48|         array|
+|x_48_q0        |   in|    8|   ap_memory|                  x_48|         array|
+|x_49_address0  |  out|    1|   ap_memory|                  x_49|         array|
+|x_49_ce0       |  out|    1|   ap_memory|                  x_49|         array|
+|x_49_q0        |   in|    8|   ap_memory|                  x_49|         array|
+|x_50_address0  |  out|    1|   ap_memory|                  x_50|         array|
+|x_50_ce0       |  out|    1|   ap_memory|                  x_50|         array|
+|x_50_q0        |   in|    8|   ap_memory|                  x_50|         array|
+|x_51_address0  |  out|    1|   ap_memory|                  x_51|         array|
+|x_51_ce0       |  out|    1|   ap_memory|                  x_51|         array|
+|x_51_q0        |   in|    8|   ap_memory|                  x_51|         array|
+|x_52_address0  |  out|    1|   ap_memory|                  x_52|         array|
+|x_52_ce0       |  out|    1|   ap_memory|                  x_52|         array|
+|x_52_q0        |   in|    8|   ap_memory|                  x_52|         array|
+|x_53_address0  |  out|    1|   ap_memory|                  x_53|         array|
+|x_53_ce0       |  out|    1|   ap_memory|                  x_53|         array|
+|x_53_q0        |   in|    8|   ap_memory|                  x_53|         array|
+|x_54_address0  |  out|    1|   ap_memory|                  x_54|         array|
+|x_54_ce0       |  out|    1|   ap_memory|                  x_54|         array|
+|x_54_q0        |   in|    8|   ap_memory|                  x_54|         array|
+|x_55_address0  |  out|    1|   ap_memory|                  x_55|         array|
+|x_55_ce0       |  out|    1|   ap_memory|                  x_55|         array|
+|x_55_q0        |   in|    8|   ap_memory|                  x_55|         array|
+|x_56_address0  |  out|    1|   ap_memory|                  x_56|         array|
+|x_56_ce0       |  out|    1|   ap_memory|                  x_56|         array|
+|x_56_q0        |   in|    8|   ap_memory|                  x_56|         array|
+|x_57_address0  |  out|    1|   ap_memory|                  x_57|         array|
+|x_57_ce0       |  out|    1|   ap_memory|                  x_57|         array|
+|x_57_q0        |   in|    8|   ap_memory|                  x_57|         array|
+|x_58_address0  |  out|    1|   ap_memory|                  x_58|         array|
+|x_58_ce0       |  out|    1|   ap_memory|                  x_58|         array|
+|x_58_q0        |   in|    8|   ap_memory|                  x_58|         array|
+|x_59_address0  |  out|    1|   ap_memory|                  x_59|         array|
+|x_59_ce0       |  out|    1|   ap_memory|                  x_59|         array|
+|x_59_q0        |   in|    8|   ap_memory|                  x_59|         array|
+|x_60_address0  |  out|    1|   ap_memory|                  x_60|         array|
+|x_60_ce0       |  out|    1|   ap_memory|                  x_60|         array|
+|x_60_q0        |   in|    8|   ap_memory|                  x_60|         array|
+|x_61_address0  |  out|    1|   ap_memory|                  x_61|         array|
+|x_61_ce0       |  out|    1|   ap_memory|                  x_61|         array|
+|x_61_q0        |   in|    8|   ap_memory|                  x_61|         array|
+|x_62_address0  |  out|    1|   ap_memory|                  x_62|         array|
+|x_62_ce0       |  out|    1|   ap_memory|                  x_62|         array|
+|x_62_q0        |   in|    8|   ap_memory|                  x_62|         array|
+|x_63_address0  |  out|    1|   ap_memory|                  x_63|         array|
+|x_63_ce0       |  out|    1|   ap_memory|                  x_63|         array|
+|x_63_q0        |   in|    8|   ap_memory|                  x_63|         array|
+|y_address0     |  out|    9|   ap_memory|                     y|         array|
+|y_ce0          |  out|    1|   ap_memory|                     y|         array|
+|y_we0          |  out|    1|   ap_memory|                     y|         array|
+|y_d0           |  out|   32|   ap_memory|                     y|         array|
++---------------+-----+-----+------------+----------------------+--------------+
+

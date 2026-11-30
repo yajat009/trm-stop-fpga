@@ -7,7 +7,9 @@ set -e
 TOP=${1:?usage: remote_hls.sh <top> [steps] [host]}
 STEPS=${2:-"csim synth"}
 HOST=${3:-balboa}
-REMOTE_DIR=trm-stop-fpga
+REMOTE_DIR=${REMOTE_DIR:-trm-stop-fpga}   # separate dirs allow parallel runs
+REPORT=${REPORT:-$TOP}                   # local reports/<name>
+EXTRA_CFLAGS=${EXTRA_CFLAGS:-}
 cd "$(dirname "$0")/.."
 
 python3 golden/gen_vectors.py build/vectors >/dev/null
@@ -23,9 +25,9 @@ fi
 COPYFILE_DISABLE=1 tar --no-xattrs -cf - --exclude third_party --exclude .git --exclude 'build/hls_*' --exclude 'build/tb_*' --exclude build/model_full --exclude reports . |
   ssh "$HOST" "mkdir -p $REMOTE_DIR && cd $REMOTE_DIR && tar xf -"
 
-ssh "$HOST" "cd $REMOTE_DIR && bash scripts/vitis_run.sh $TOP '$STEPS' $EXTRA" || rc=$?
+ssh "$HOST" "cd $REMOTE_DIR && env EXTRA_CFLAGS='$EXTRA_CFLAGS' bash scripts/vitis_run.sh $TOP '$STEPS' $EXTRA" || rc=$?
 
-mkdir -p "reports/$TOP"
-ssh "$HOST" "cd $REMOTE_DIR/build && tar cf - hls_$TOP.log hls_$TOP/sol1/syn/report hls_$TOP/sol1/impl/report" | tar xf - -C "reports/$TOP" 2>/dev/null || true
-echo "reports copied to reports/$TOP"
+mkdir -p "reports/$REPORT"
+ssh "$HOST" "cd $REMOTE_DIR/build && tar cf - hls_$TOP.log hls_$TOP/sol1/syn/report hls_$TOP/sol1/impl/report" | tar xf - -C "reports/$REPORT" 2>/dev/null || true
+echo "reports copied to reports/$REPORT"
 exit ${rc:-0}

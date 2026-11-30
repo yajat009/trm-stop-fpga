@@ -1,0 +1,310 @@
+
+
+================================================================
+== Vitis HLS Report for 'p_anonymous_namespace_run_round'
+================================================================
+* Date:           Mon Nov 30 13:51:33 2026
+
+* Version:        2026.1 (Build 6493734 on Jun 16 2026)
+* Project:        hls_trm_top
+* Solution:       sol1 (Vivado IP Flow Target)
+* Product family: zynquplus
+* Target device:  xck26-sfvc784-2LV-c
+
+
+================================================================
+== Performance Estimates
+================================================================
++ Timing: 
+    * Summary: 
+    +--------+---------+----------+------------+
+    |  Clock |  Target | Estimated| Uncertainty|
+    +--------+---------+----------+------------+
+    |ap_clk  |  5.00 ns|  3.641 ns|     1.35 ns|
+    +--------+---------+----------+------------+
+
++ Latency: 
+    * Summary: 
+    +---------+----------+-----------+-----------+---------+----------+---------+
+    |  Latency (cycles)  |   Latency (absolute)  |      Interval      | Pipeline|
+    |   min   |    max   |    min    |    max    |   min   |    max   |   Type  |
+    +---------+----------+-----------+-----------+---------+----------+---------+
+    |  8593097|  90100528|  42.965 ms|  0.451 sec|  8593097|  90100528|       no|
+    +---------+----------+-----------+-----------+---------+----------+---------+
+
+    + Detail: 
+        * Instance: 
+        +----------------------------------------------------------------------------+-----------------------------------------------------------------+---------+---------+----------+----------+---------+---------+-------------------+
+        |                                                                            |                                                                 |  Latency (cycles) |  Latency (absolute) |      Interval     |      Pipeline     |
+        |                                  Instance                                  |                              Module                             |   min   |   max   |    min   |    max   |   min   |   max   |        Type       |
+        +----------------------------------------------------------------------------+-----------------------------------------------------------------+---------+---------+----------+----------+---------+---------+-------------------+
+        |grp_p_anonymous_namespace_run_round_Pipeline_inj_VITIS_LOOP_202_1_fu_211    |p_anonymous_namespace_run_round_Pipeline_inj_VITIS_LOOP_202_1    |    24836|    24836|  0.124 ms|  0.124 ms|        0|        0|  loop pipeline stp|
+        |grp_p_anonymous_namespace_run_round_Pipeline_add_VITIS_LOOP_166_1_fu_221    |p_anonymous_namespace_run_round_Pipeline_add_VITIS_LOOP_166_1    |    24836|    24836|  0.124 ms|  0.124 ms|        0|        0|  loop pipeline stp|
+        |grp_p_anonymous_namespace_run_round_Pipeline_add_VITIS_LOOP_166_126_fu_229  |p_anonymous_namespace_run_round_Pipeline_add_VITIS_LOOP_166_126  |    24836|    24836|  0.124 ms|  0.124 ms|        0|        0|  loop pipeline stp|
+        |grp_p_anonymous_namespace_tok_mix_fu_237                                    |p_anonymous_namespace_tok_mix                                    |  1030145|  1031169|  5.151 ms|  5.156 ms|  1030145|  1031169|                 no|
+        |grp_p_anonymous_namespace_ch_mix_fu_297                                     |p_anonymous_namespace_ch_mix                                     |  1099496|  1099884|  5.497 ms|  5.499 ms|  1099496|  1099884|                 no|
+        +----------------------------------------------------------------------------+-----------------------------------------------------------------+---------+---------+----------+----------+---------+---------+-------------------+
+
+        * Loop: 
+        +-------------+---------+----------+--------------------+-----------+-----------+-------+----------+
+        |             |  Latency (cycles)  |      Iteration     |  Initiation Interval  |  Trip |          |
+        |  Loop Name  |   min   |    max   |       Latency      |  achieved |   target  | Count | Pipelined|
+        +-------------+---------+----------+--------------------+-----------+-----------+-------+----------+
+        |- rec        |  8593096|  90100527|  8593096 ~ 30033509|          -|          -|  1 ~ 3|        no|
+        | + lat       |  4284129|  25721718|   4284129 ~ 4286953|          -|          -|  1 ~ 6|        no|
+        |  ++ layers  |  4259290|   4262114|   2129645 ~ 2131057|          -|          -|      2|        no|
+        | + layers    |  4259290|   4262114|   2129645 ~ 2131057|          -|          -|      2|        no|
+        +-------------+---------+----------+--------------------+-----------+-----------+-------+----------+
+
+
+
+================================================================
+== Utilization Estimates
+================================================================
+* Summary: 
++-----------------+---------+------+--------+--------+-----+
+|       Name      | BRAM_18K|  DSP |   FF   |   LUT  | URAM|
++-----------------+---------+------+--------+--------+-----+
+|DSP              |        -|     -|       -|       -|    -|
+|Expression       |        -|     -|       0|      82|    -|
+|FIFO             |        -|     -|       -|       -|    -|
+|Instance         |       15|   172|   19628|   36779|    0|
+|Memory           |       28|     -|       0|       0|    0|
+|Multiplexer      |        -|     -|       0|     522|    -|
+|Register         |        -|     -|      43|       -|    -|
++-----------------+---------+------+--------+--------+-----+
+|Total            |       43|   172|   19671|   37383|    0|
++-----------------+---------+------+--------+--------+-----+
+|Available        |      288|  1248|  234240|  117120|   64|
++-----------------+---------+------+--------+--------+-----+
+|Utilization (%)  |       14|    13|       8|      31|    0|
++-----------------+---------+------+--------+--------+-----+
+
++ Detail: 
+    * Instance: 
+    +----------------------------------------------------------------------------+-----------------------------------------------------------------+---------+----+------+-------+-----+
+    |                                  Instance                                  |                              Module                             | BRAM_18K| DSP|  FF  |  LUT  | URAM|
+    +----------------------------------------------------------------------------+-----------------------------------------------------------------+---------+----+------+-------+-----+
+    |grp_p_anonymous_namespace_ch_mix_fu_297                                     |p_anonymous_namespace_ch_mix                                     |        8|  86|  9750|  18060|    0|
+    |grp_p_anonymous_namespace_run_round_Pipeline_add_VITIS_LOOP_166_1_fu_221    |p_anonymous_namespace_run_round_Pipeline_add_VITIS_LOOP_166_1    |        0|   0|    84|    294|    0|
+    |grp_p_anonymous_namespace_run_round_Pipeline_add_VITIS_LOOP_166_126_fu_229  |p_anonymous_namespace_run_round_Pipeline_add_VITIS_LOOP_166_126  |        0|   0|    84|    294|    0|
+    |grp_p_anonymous_namespace_run_round_Pipeline_inj_VITIS_LOOP_202_1_fu_211    |p_anonymous_namespace_run_round_Pipeline_inj_VITIS_LOOP_202_1    |        0|   0|    84|    294|    0|
+    |grp_p_anonymous_namespace_tok_mix_fu_237                                    |p_anonymous_namespace_tok_mix                                    |        7|  86|  9626|  17837|    0|
+    +----------------------------------------------------------------------------+-----------------------------------------------------------------+---------+----+------+-------+-----+
+    |Total                                                                       |                                                                 |       15| 172| 19628|  36779|    0|
+    +----------------------------------------------------------------------------+-----------------------------------------------------------------+---------+----+------+-------+-----+
+
+    * DSP: 
+    N/A
+
+    * Memory: 
+    +-------+---------------------------------------------------+---------+---+----+-----+-------+-----+------+-------------+
+    | Memory|                       Module                      | BRAM_18K| FF| LUT| URAM| Words | Bits| Banks| W*Bits*Banks|
+    +-------+---------------------------------------------------+---------+---+----+-----+-------+-----+------+-------------+
+    |INJ_U  |p_anonymous_namespace_run_round_INJ_RAM_AUTO_1R1W  |       28|  0|   0|    0|  24832|   16|     1|       397312|
+    +-------+---------------------------------------------------+---------+---+----+-----+-------+-----+------+-------------+
+    |Total  |                                                   |       28|  0|   0|    0|  24832|   16|     1|       397312|
+    +-------+---------------------------------------------------+---------+---+----+-----+-------+-----+------+-------------+
+
+    * FIFO: 
+    N/A
+
+    * Expression: 
+    +------------------------+----------+----+---+----+------------+------------+
+    |      Variable Name     | Operation| DSP| FF| LUT| Bitwidth P0| Bitwidth P1|
+    +------------------------+----------+----+---+----+------------+------------+
+    |i_12_fu_381_p2          |         +|   0|  0|  12|           4|           1|
+    |l_3_fu_410_p2           |         +|   0|  0|   9|           2|           1|
+    |l_4_fu_393_p2           |         +|   0|  0|   9|           2|           1|
+    |t_12_fu_370_p2          |         +|   0|  0|  10|           3|           1|
+    |icmp_ln171_1_fu_387_p2  |      icmp|   0|  0|  10|           2|           3|
+    |icmp_ln171_fu_404_p2    |      icmp|   0|  0|  10|           2|           3|
+    |icmp_ln198_fu_365_p2    |      icmp|   0|  0|  10|           3|           3|
+    |icmp_ln207_fu_376_p2    |      icmp|   0|  0|  12|           4|           4|
+    +------------------------+----------+----+---+----+------------+------------+
+    |Total                   |          |   0|  0|  82|          22|          17|
+    +------------------------+----------+----+---+----+------------+------------+
+
+    * Multiplexer: 
+    +-----------------------------------------------+----+-----------+-----+-----------+
+    |                      Name                     | LUT| Input Size| Bits| Total Bits|
+    +-----------------------------------------------+----+-----------+-----+-----------+
+    |INJ_address0                                   |  14|          3|   15|         45|
+    |INJ_ce0                                        |  14|          3|    1|          3|
+    |INJ_we0                                        |   9|          2|    1|          2|
+    |Y_address0                                     |  26|          5|   15|         75|
+    |Y_ce0                                          |  26|          5|    1|          5|
+    |Y_ce1                                          |   9|          2|    1|          2|
+    |Y_d0                                           |  20|          4|   16|         64|
+    |Y_we0                                          |  20|          4|    1|          4|
+    |Z_address0                                     |  26|          5|   15|         75|
+    |Z_ce0                                          |  26|          5|    1|          5|
+    |Z_ce1                                          |   9|          2|    1|          2|
+    |Z_d0                                           |  20|          4|   16|         64|
+    |Z_we0                                          |  20|          4|    1|          4|
+    |ap_NS_fsm                                      |  65|         15|    1|         15|
+    |chLut_ce0                                      |   9|          2|    1|          2|
+    |chMd_ce0                                       |   9|          2|    1|          2|
+    |chMg_ce0                                       |   9|          2|    1|          2|
+    |chMu_ce0                                       |   9|          2|    1|          2|
+    |chWd_ce0                                       |   9|          2|    1|          2|
+    |chWg_ce0                                       |   9|          2|    1|          2|
+    |chWu_ce0                                       |   9|          2|    1|          2|
+    |grp_p_anonymous_namespace_ch_mix_fu_297_H_q0   |  14|          3|   16|         48|
+    |grp_p_anonymous_namespace_ch_mix_fu_297_l      |  14|          3|    1|          3|
+    |grp_p_anonymous_namespace_tok_mix_fu_237_H_q0  |  14|          3|   16|         48|
+    |grp_p_anonymous_namespace_tok_mix_fu_237_l     |  14|          3|    1|          3|
+    |i_reg_178                                      |   9|          2|    4|          8|
+    |l_2_reg_189                                    |   9|          2|    2|          4|
+    |l_reg_200                                      |   9|          2|    2|          4|
+    |t_fu_162                                       |   9|          2|    3|          6|
+    |tokLut_ce0                                     |   9|          2|    1|          2|
+    |tokMd_ce0                                      |   9|          2|    1|          2|
+    |tokMg_ce0                                      |   9|          2|    1|          2|
+    |tokMu_ce0                                      |   9|          2|    1|          2|
+    |tokWd_ce0                                      |   9|          2|    1|          2|
+    |tokWg_ce0                                      |   9|          2|    1|          2|
+    |tokWu_ce0                                      |   9|          2|    1|          2|
+    +-----------------------------------------------+----+-----------+-----+-----------+
+    |Total                                          | 522|        111|  145|        517|
+    +-----------------------------------------------+----+-----------+-----+-----------+
+
+    * Register: 
+    +-----------------------------------------------------------------------------------------+----+----+-----+-----------+
+    |                                           Name                                          | FF | LUT| Bits| Const Bits|
+    +-----------------------------------------------------------------------------------------+----+----+-----+-----------+
+    |ap_CS_fsm                                                                                |  14|   0|   14|          0|
+    |grp_p_anonymous_namespace_ch_mix_fu_297_ap_start_reg                                     |   1|   0|    1|          0|
+    |grp_p_anonymous_namespace_run_round_Pipeline_add_VITIS_LOOP_166_126_fu_229_ap_start_reg  |   1|   0|    1|          0|
+    |grp_p_anonymous_namespace_run_round_Pipeline_add_VITIS_LOOP_166_1_fu_221_ap_start_reg    |   1|   0|    1|          0|
+    |grp_p_anonymous_namespace_run_round_Pipeline_inj_VITIS_LOOP_202_1_fu_211_ap_start_reg    |   1|   0|    1|          0|
+    |grp_p_anonymous_namespace_tok_mix_fu_237_ap_start_reg                                    |   1|   0|    1|          0|
+    |i_12_reg_453                                                                             |   4|   0|    4|          0|
+    |i_reg_178                                                                                |   4|   0|    4|          0|
+    |l_2_reg_189                                                                              |   2|   0|    2|          0|
+    |l_3_reg_475                                                                              |   2|   0|    2|          0|
+    |l_4_reg_461                                                                              |   2|   0|    2|          0|
+    |l_reg_200                                                                                |   2|   0|    2|          0|
+    |t_12_reg_445                                                                             |   3|   0|    3|          0|
+    |t_fu_162                                                                                 |   3|   0|    3|          0|
+    |trunc_ln171_1_reg_466                                                                    |   1|   0|    1|          0|
+    |trunc_ln171_reg_480                                                                      |   1|   0|    1|          0|
+    +-----------------------------------------------------------------------------------------+----+----+-----+-----------+
+    |Total                                                                                    |  43|   0|   43|          0|
+    +-----------------------------------------------------------------------------------------+----+----+-----+-----------+
+
+
+
+================================================================
+== Interface
+================================================================
+* Summary: 
++-------------------+-----+-----+------------+--------------------------------+--------------+
+|     RTL Ports     | Dir | Bits|  Protocol  |          Source Object         |    C Type    |
++-------------------+-----+-----+------------+--------------------------------+--------------+
+|ap_clk             |   in|    1|  ap_ctrl_hs|  (anonymous namespace)run_round|  return value|
+|ap_rst             |   in|    1|  ap_ctrl_hs|  (anonymous namespace)run_round|  return value|
+|ap_start           |   in|    1|  ap_ctrl_hs|  (anonymous namespace)run_round|  return value|
+|ap_done            |  out|    1|  ap_ctrl_hs|  (anonymous namespace)run_round|  return value|
+|ap_idle            |  out|    1|  ap_ctrl_hs|  (anonymous namespace)run_round|  return value|
+|ap_ready           |  out|    1|  ap_ctrl_hs|  (anonymous namespace)run_round|  return value|
+|cfg_0_1_0_0_0_val  |   in|    3|     ap_none|               cfg_0_1_0_0_0_val|        scalar|
+|cfg_0_2_0_0_0_val  |   in|    4|     ap_none|               cfg_0_2_0_0_0_val|        scalar|
+|Y_address0         |  out|   15|   ap_memory|                               Y|         array|
+|Y_ce0              |  out|    1|   ap_memory|                               Y|         array|
+|Y_we0              |  out|    1|   ap_memory|                               Y|         array|
+|Y_d0               |  out|   16|   ap_memory|                               Y|         array|
+|Y_q0               |   in|   16|   ap_memory|                               Y|         array|
+|Y_address1         |  out|   15|   ap_memory|                               Y|         array|
+|Y_ce1              |  out|    1|   ap_memory|                               Y|         array|
+|Y_q1               |   in|   16|   ap_memory|                               Y|         array|
+|X_address0         |  out|   15|   ap_memory|                               X|         array|
+|X_ce0              |  out|    1|   ap_memory|                               X|         array|
+|X_q0               |   in|   16|   ap_memory|                               X|         array|
+|Z_address0         |  out|   15|   ap_memory|                               Z|         array|
+|Z_ce0              |  out|    1|   ap_memory|                               Z|         array|
+|Z_we0              |  out|    1|   ap_memory|                               Z|         array|
+|Z_d0               |  out|   16|   ap_memory|                               Z|         array|
+|Z_q0               |   in|   16|   ap_memory|                               Z|         array|
+|Z_address1         |  out|   15|   ap_memory|                               Z|         array|
+|Z_ce1              |  out|    1|   ap_memory|                               Z|         array|
+|Z_q1               |   in|   16|   ap_memory|                               Z|         array|
+|gTok               |   in|   24|     ap_none|                            gTok|       pointer|
+|gShift             |   in|    6|     ap_none|                          gShift|       pointer|
+|tokQ_sg_0          |   in|    6|     ap_none|                       tokQ_sg_0|       pointer|
+|tokQ_sg_1          |   in|    6|     ap_none|                       tokQ_sg_1|       pointer|
+|tokQ_su_0          |   in|    6|     ap_none|                       tokQ_su_0|       pointer|
+|tokQ_su_1          |   in|    6|     ap_none|                       tokQ_su_1|       pointer|
+|tokQ_mh_0          |   in|   32|     ap_none|                       tokQ_mh_0|       pointer|
+|tokQ_mh_1          |   in|   32|     ap_none|                       tokQ_mh_1|       pointer|
+|tokQ_sh_0          |   in|    6|     ap_none|                       tokQ_sh_0|       pointer|
+|tokQ_sh_1          |   in|    6|     ap_none|                       tokQ_sh_1|       pointer|
+|tokQ_sd_0          |   in|    6|     ap_none|                       tokQ_sd_0|       pointer|
+|tokQ_sd_1          |   in|    6|     ap_none|                       tokQ_sd_1|       pointer|
+|tokQ_rsh_0         |   in|    4|     ap_none|                      tokQ_rsh_0|       pointer|
+|tokQ_rsh_1         |   in|    4|     ap_none|                      tokQ_rsh_1|       pointer|
+|tokQ_m_in_0        |   in|   32|     ap_none|                     tokQ_m_in_0|       pointer|
+|tokQ_m_in_1        |   in|   32|     ap_none|                     tokQ_m_in_1|       pointer|
+|tokQ_s_in_0        |   in|    6|     ap_none|                     tokQ_s_in_0|       pointer|
+|tokQ_s_in_1        |   in|    6|     ap_none|                     tokQ_s_in_1|       pointer|
+|tokWg_address0     |  out|   11|   ap_memory|                           tokWg|         array|
+|tokWg_ce0          |  out|    1|   ap_memory|                           tokWg|         array|
+|tokWg_q0           |   in|  512|   ap_memory|                           tokWg|         array|
+|tokWu_address0     |  out|   11|   ap_memory|                           tokWu|         array|
+|tokWu_ce0          |  out|    1|   ap_memory|                           tokWu|         array|
+|tokWu_q0           |   in|  512|   ap_memory|                           tokWu|         array|
+|tokMg_address0     |  out|   10|   ap_memory|                           tokMg|         array|
+|tokMg_ce0          |  out|    1|   ap_memory|                           tokMg|         array|
+|tokMg_q0           |   in|   32|   ap_memory|                           tokMg|         array|
+|tokMu_address0     |  out|   10|   ap_memory|                           tokMu|         array|
+|tokMu_ce0          |  out|    1|   ap_memory|                           tokMu|         array|
+|tokMu_q0           |   in|   32|   ap_memory|                           tokMu|         array|
+|tokLut_address0    |  out|    9|   ap_memory|                          tokLut|         array|
+|tokLut_ce0         |  out|    1|   ap_memory|                          tokLut|         array|
+|tokLut_q0          |   in|    8|   ap_memory|                          tokLut|         array|
+|tokWd_address0     |  out|   11|   ap_memory|                           tokWd|         array|
+|tokWd_ce0          |  out|    1|   ap_memory|                           tokWd|         array|
+|tokWd_q0           |   in|  512|   ap_memory|                           tokWd|         array|
+|tokMd_address0     |  out|    8|   ap_memory|                           tokMd|         array|
+|tokMd_ce0          |  out|    1|   ap_memory|                           tokMd|         array|
+|tokMd_q0           |   in|   32|   ap_memory|                           tokMd|         array|
+|gCh                |   in|   24|     ap_none|                             gCh|       pointer|
+|chQ_m_in_0         |   in|   32|     ap_none|                      chQ_m_in_0|       pointer|
+|chQ_m_in_1         |   in|   32|     ap_none|                      chQ_m_in_1|       pointer|
+|chQ_s_in_0         |   in|    6|     ap_none|                      chQ_s_in_0|       pointer|
+|chQ_s_in_1         |   in|    6|     ap_none|                      chQ_s_in_1|       pointer|
+|chQ_sg_0           |   in|    6|     ap_none|                        chQ_sg_0|       pointer|
+|chQ_sg_1           |   in|    6|     ap_none|                        chQ_sg_1|       pointer|
+|chQ_su_0           |   in|    6|     ap_none|                        chQ_su_0|       pointer|
+|chQ_su_1           |   in|    6|     ap_none|                        chQ_su_1|       pointer|
+|chQ_mh_0           |   in|   32|     ap_none|                        chQ_mh_0|       pointer|
+|chQ_mh_1           |   in|   32|     ap_none|                        chQ_mh_1|       pointer|
+|chQ_sh_0           |   in|    6|     ap_none|                        chQ_sh_0|       pointer|
+|chQ_sh_1           |   in|    6|     ap_none|                        chQ_sh_1|       pointer|
+|chQ_sd_0           |   in|    6|     ap_none|                        chQ_sd_0|       pointer|
+|chQ_sd_1           |   in|    6|     ap_none|                        chQ_sd_1|       pointer|
+|chQ_rsh_0          |   in|    4|     ap_none|                       chQ_rsh_0|       pointer|
+|chQ_rsh_1          |   in|    4|     ap_none|                       chQ_rsh_1|       pointer|
+|chWg_address0      |  out|   13|   ap_memory|                            chWg|         array|
+|chWg_ce0           |  out|    1|   ap_memory|                            chWg|         array|
+|chWg_q0            |   in|  512|   ap_memory|                            chWg|         array|
+|chWu_address0      |  out|   13|   ap_memory|                            chWu|         array|
+|chWu_ce0           |  out|    1|   ap_memory|                            chWu|         array|
+|chWu_q0            |   in|  512|   ap_memory|                            chWu|         array|
+|chMg_address0      |  out|   11|   ap_memory|                            chMg|         array|
+|chMg_ce0           |  out|    1|   ap_memory|                            chMg|         array|
+|chMg_q0            |   in|   32|   ap_memory|                            chMg|         array|
+|chMu_address0      |  out|   11|   ap_memory|                            chMu|         array|
+|chMu_ce0           |  out|    1|   ap_memory|                            chMu|         array|
+|chMu_q0            |   in|   32|   ap_memory|                            chMu|         array|
+|chLut_address0     |  out|    9|   ap_memory|                           chLut|         array|
+|chLut_ce0          |  out|    1|   ap_memory|                           chLut|         array|
+|chLut_q0           |   in|    8|   ap_memory|                           chLut|         array|
+|chWd_address0      |  out|   13|   ap_memory|                            chWd|         array|
+|chWd_ce0           |  out|    1|   ap_memory|                            chWd|         array|
+|chWd_q0            |   in|  512|   ap_memory|                            chWd|         array|
+|chMd_address0      |  out|    9|   ap_memory|                            chMd|         array|
+|chMd_ce0           |  out|    1|   ap_memory|                            chMd|         array|
+|chMd_q0            |   in|   32|   ap_memory|                            chMd|         array|
++-------------------+-----+-----+------------+--------------------------------+--------------+
+

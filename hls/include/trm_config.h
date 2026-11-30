@@ -12,5 +12,9 @@ constexpr int N_LAYERS = 2;
 constexpr int N_SUP    = 16;   // supervision rounds (max)
 constexpr int T_REC    = 3;    // recursions per round
 constexpr int N_LAT    = 6;    // latent updates per recursion
+#ifdef TRM_MV_PE  // design-space sweep: -DTRM_MV_PE=64 (scripts/sweep_pe.sh)
+constexpr int MV_PE    = TRM_MV_PE;
+#else
 constexpr int MV_PE    = 32;   // int8 MACs per cycle per matvec engine (tunable)
+#endif
 }  // namespace trm
