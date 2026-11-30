@@ -36,12 +36,13 @@ void delta_matvec(const q8_t WT[IN][OUT], const index_t idx[IN], const delta_t d
                   acc_t y[OUT]) {
   constexpr int STEPS = OUT / PE;
   static_assert(OUT % PE == 0, "OUT must be a multiple of PE");
-  static_assert(STEPS >= 8, "accumulator reuse distance must cover the pipeline depth");
+  static_assert(STEPS >= 2, "need at least two output chunks");
 upd:
   for (int t = 0; t < n * STEPS; ++t) {
 #pragma HLS LOOP_TRIPCOUNT min = 0 max = IN * STEPS avg = IN * STEPS / 4
 #pragma HLS PIPELINE II = 1
-#pragma HLS DEPENDENCE variable = y type = inter dependent = false
+// Chunk o0 is written again only STEPS iterations later.
+#pragma HLS DEPENDENCE variable = y type = inter direction = RAW distance = STEPS dependent = true
     const int k = t / STEPS;
     const int o0 = (t % STEPS) * PE;
     const index_t i = idx[k];

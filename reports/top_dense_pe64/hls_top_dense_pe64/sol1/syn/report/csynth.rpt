@@ -1,0 +1,611 @@
+
+
+================================================================
+== Synthesis Summary Report of 'top_dense_pe64'
+================================================================
++ General Information: 
+    * Date:           Sun Nov 29 16:00:51 2026
+    * Version:        2026.1 (Build 6493734 on Jun 16 2026)
+    * Project:        hls_top_dense_pe64
+    * Solution:       sol1 (Vivado IP Flow Target)
+    * Product family: zynquplus
+    * Target device:  xck26-sfvc784-2LV-c
+    
+
+* Performance & Resource Estimates: 
++------------------------+------+---------------+----------+---------+------+----------+---------+-----------+------+------+---------+-----------+-----------+-----+
+|         Modules        | Issue|               | Iteration|         | Trip |          |       Latency       |      |      |         |           |           |     |
+|         & Loops        | Type | Violation Type|  Latency | Interval| Count| Pipelined| (cycles)|    (ns)   | Slack| BRAM |   DSP   |     FF    |    LUT    | URAM|
++------------------------+------+---------------+----------+---------+------+----------+---------+-----------+------+------+---------+-----------+-----------+-----+
+|+ top_dense_pe64        |     -|              -|         -|     3081|     -|        no|     3080|  1.540e+04|  0.28|     -|  33 (2%)|  2867 (1%)|  3310 (2%)|    -|
+| + matvec_256_768_64_s  |     -|              -|         -|     3079|     -|       yes|     3079|  1.540e+04|  0.28|     -|  33 (2%)|  2864 (1%)|  3296 (2%)|    -|
+|  o flat                |     -|              -|         7|        1|  3072|       yes|     3077|  1.538e+04|  3.65|     -|        -|          -|          -|    -|
++------------------------+------+---------------+----------+---------+------+----------+---------+-----------+------+------+---------+-----------+-----------+-----+
+    Name Prefix: '+' for module, 'o' for loop, '*' for dataflow
+
+
+================================================================
+== HW Interfaces
+================================================================
+* AP_MEMORY
++---------------+-----------+----------+
+| Port          | Direction | Bitwidth |
++---------------+-----------+----------+
+| W_address0    | out       | 12       |
+| W_q0          | in        | 512      |
+| x_0_address0  | out       | 2        |
+| x_0_q0        | in        | 8        |
+| x_10_address0 | out       | 2        |
+| x_10_q0       | in        | 8        |
+| x_11_address0 | out       | 2        |
+| x_11_q0       | in        | 8        |
+| x_12_address0 | out       | 2        |
+| x_12_q0       | in        | 8        |
+| x_13_address0 | out       | 2        |
+| x_13_q0       | in        | 8        |
+| x_14_address0 | out       | 2        |
+| x_14_q0       | in        | 8        |
+| x_15_address0 | out       | 2        |
+| x_15_q0       | in        | 8        |
+| x_16_address0 | out       | 2        |
+| x_16_q0       | in        | 8        |
+| x_17_address0 | out       | 2        |
+| x_17_q0       | in        | 8        |
+| x_18_address0 | out       | 2        |
+| x_18_q0       | in        | 8        |
+| x_19_address0 | out       | 2        |
+| x_19_q0       | in        | 8        |
+| x_1_address0  | out       | 2        |
+| x_1_q0        | in        | 8        |
+| x_20_address0 | out       | 2        |
+| x_20_q0       | in        | 8        |
+| x_21_address0 | out       | 2        |
+| x_21_q0       | in        | 8        |
+| x_22_address0 | out       | 2        |
+| x_22_q0       | in        | 8        |
+| x_23_address0 | out       | 2        |
+| x_23_q0       | in        | 8        |
+| x_24_address0 | out       | 2        |
+| x_24_q0       | in        | 8        |
+| x_25_address0 | out       | 2        |
+| x_25_q0       | in        | 8        |
+| x_26_address0 | out       | 2        |
+| x_26_q0       | in        | 8        |
+| x_27_address0 | out       | 2        |
+| x_27_q0       | in        | 8        |
+| x_28_address0 | out       | 2        |
+| x_28_q0       | in        | 8        |
+| x_29_address0 | out       | 2        |
+| x_29_q0       | in        | 8        |
+| x_2_address0  | out       | 2        |
+| x_2_q0        | in        | 8        |
+| x_30_address0 | out       | 2        |
+| x_30_q0       | in        | 8        |
+| x_31_address0 | out       | 2        |
+| x_31_q0       | in        | 8        |
+| x_32_address0 | out       | 2        |
+| x_32_q0       | in        | 8        |
+| x_33_address0 | out       | 2        |
+| x_33_q0       | in        | 8        |
+| x_34_address0 | out       | 2        |
+| x_34_q0       | in        | 8        |
+| x_35_address0 | out       | 2        |
+| x_35_q0       | in        | 8        |
+| x_36_address0 | out       | 2        |
+| x_36_q0       | in        | 8        |
+| x_37_address0 | out       | 2        |
+| x_37_q0       | in        | 8        |
+| x_38_address0 | out       | 2        |
+| x_38_q0       | in        | 8        |
+| x_39_address0 | out       | 2        |
+| x_39_q0       | in        | 8        |
+| x_3_address0  | out       | 2        |
+| x_3_q0        | in        | 8        |
+| x_40_address0 | out       | 2        |
+| x_40_q0       | in        | 8        |
+| x_41_address0 | out       | 2        |
+| x_41_q0       | in        | 8        |
+| x_42_address0 | out       | 2        |
+| x_42_q0       | in        | 8        |
+| x_43_address0 | out       | 2        |
+| x_43_q0       | in        | 8        |
+| x_44_address0 | out       | 2        |
+| x_44_q0       | in        | 8        |
+| x_45_address0 | out       | 2        |
+| x_45_q0       | in        | 8        |
+| x_46_address0 | out       | 2        |
+| x_46_q0       | in        | 8        |
+| x_47_address0 | out       | 2        |
+| x_47_q0       | in        | 8        |
+| x_48_address0 | out       | 2        |
+| x_48_q0       | in        | 8        |
+| x_49_address0 | out       | 2        |
+| x_49_q0       | in        | 8        |
+| x_4_address0  | out       | 2        |
+| x_4_q0        | in        | 8        |
+| x_50_address0 | out       | 2        |
+| x_50_q0       | in        | 8        |
+| x_51_address0 | out       | 2        |
+| x_51_q0       | in        | 8        |
+| x_52_address0 | out       | 2        |
+| x_52_q0       | in        | 8        |
+| x_53_address0 | out       | 2        |
+| x_53_q0       | in        | 8        |
+| x_54_address0 | out       | 2        |
+| x_54_q0       | in        | 8        |
+| x_55_address0 | out       | 2        |
+| x_55_q0       | in        | 8        |
+| x_56_address0 | out       | 2        |
+| x_56_q0       | in        | 8        |
+| x_57_address0 | out       | 2        |
+| x_57_q0       | in        | 8        |
+| x_58_address0 | out       | 2        |
+| x_58_q0       | in        | 8        |
+| x_59_address0 | out       | 2        |
+| x_59_q0       | in        | 8        |
+| x_5_address0  | out       | 2        |
+| x_5_q0        | in        | 8        |
+| x_60_address0 | out       | 2        |
+| x_60_q0       | in        | 8        |
+| x_61_address0 | out       | 2        |
+| x_61_q0       | in        | 8        |
+| x_62_address0 | out       | 2        |
+| x_62_q0       | in        | 8        |
+| x_63_address0 | out       | 2        |
+| x_63_q0       | in        | 8        |
+| x_6_address0  | out       | 2        |
+| x_6_q0        | in        | 8        |
+| x_7_address0  | out       | 2        |
+| x_7_q0        | in        | 8        |
+| x_8_address0  | out       | 2        |
+| x_8_q0        | in        | 8        |
+| x_9_address0  | out       | 2        |
+| x_9_q0        | in        | 8        |
+| y_address0    | out       | 10       |
+| y_d0          | out       | 32       |
++---------------+-----------+----------+
+
+* TOP LEVEL CONTROL
++-----------+------------+-----------------------------------+
+| Interface | Type       | Ports                             |
++-----------+------------+-----------------------------------+
+| ap_clk    | clock      | ap_clk                            |
+| ap_rst    | reset      | ap_rst                            |
+| ap_ctrl   | ap_ctrl_hs | ap_done ap_idle ap_ready ap_start |
++-----------+------------+-----------------------------------+
+
+
+================================================================
+== SW I/O Information
+================================================================
+* Top Function Arguments
++----------+-----------+-------------------+
+| Argument | Direction | Datatype          |
++----------+-----------+-------------------+
+| W        | in        | ap_int<8> const * |
+| x        | in        | ap_int<8> const * |
+| y        | out       | ap_int<32>*       |
++----------+-----------+-------------------+
+
+* SW-to-HW Mapping
++----------+---------------+---------+----------+
+| Argument | HW Interface  | HW Type | HW Usage |
++----------+---------------+---------+----------+
+| W        | W_address0    | port    | offset   |
+| W        | W_ce0         | port    |          |
+| W        | W_q0          | port    |          |
+| x        | x_0_address0  | port    | offset   |
+| x        | x_0_ce0       | port    |          |
+| x        | x_0_q0        | port    |          |
+| x        | x_1_address0  | port    | offset   |
+| x        | x_1_ce0       | port    |          |
+| x        | x_1_q0        | port    |          |
+| x        | x_2_address0  | port    | offset   |
+| x        | x_2_ce0       | port    |          |
+| x        | x_2_q0        | port    |          |
+| x        | x_3_address0  | port    | offset   |
+| x        | x_3_ce0       | port    |          |
+| x        | x_3_q0        | port    |          |
+| x        | x_4_address0  | port    | offset   |
+| x        | x_4_ce0       | port    |          |
+| x        | x_4_q0        | port    |          |
+| x        | x_5_address0  | port    | offset   |
+| x        | x_5_ce0       | port    |          |
+| x        | x_5_q0        | port    |          |
+| x        | x_6_address0  | port    | offset   |
+| x        | x_6_ce0       | port    |          |
+| x        | x_6_q0        | port    |          |
+| x        | x_7_address0  | port    | offset   |
+| x        | x_7_ce0       | port    |          |
+| x        | x_7_q0        | port    |          |
+| x        | x_8_address0  | port    | offset   |
+| x        | x_8_ce0       | port    |          |
+| x        | x_8_q0        | port    |          |
+| x        | x_9_address0  | port    | offset   |
+| x        | x_9_ce0       | port    |          |
+| x        | x_9_q0        | port    |          |
+| x        | x_10_address0 | port    | offset   |
+| x        | x_10_ce0      | port    |          |
+| x        | x_10_q0       | port    |          |
+| x        | x_11_address0 | port    | offset   |
+| x        | x_11_ce0      | port    |          |
+| x        | x_11_q0       | port    |          |
+| x        | x_12_address0 | port    | offset   |
+| x        | x_12_ce0      | port    |          |
+| x        | x_12_q0       | port    |          |
+| x        | x_13_address0 | port    | offset   |
+| x        | x_13_ce0      | port    |          |
+| x        | x_13_q0       | port    |          |
+| x        | x_14_address0 | port    | offset   |
+| x        | x_14_ce0      | port    |          |
+| x        | x_14_q0       | port    |          |
+| x        | x_15_address0 | port    | offset   |
+| x        | x_15_ce0      | port    |          |
+| x        | x_15_q0       | port    |          |
+| x        | x_16_address0 | port    | offset   |
+| x        | x_16_ce0      | port    |          |
+| x        | x_16_q0       | port    |          |
+| x        | x_17_address0 | port    | offset   |
+| x        | x_17_ce0      | port    |          |
+| x        | x_17_q0       | port    |          |
+| x        | x_18_address0 | port    | offset   |
+| x        | x_18_ce0      | port    |          |
+| x        | x_18_q0       | port    |          |
+| x        | x_19_address0 | port    | offset   |
+| x        | x_19_ce0      | port    |          |
+| x        | x_19_q0       | port    |          |
+| x        | x_20_address0 | port    | offset   |
+| x        | x_20_ce0      | port    |          |
+| x        | x_20_q0       | port    |          |
+| x        | x_21_address0 | port    | offset   |
+| x        | x_21_ce0      | port    |          |
+| x        | x_21_q0       | port    |          |
+| x        | x_22_address0 | port    | offset   |
+| x        | x_22_ce0      | port    |          |
+| x        | x_22_q0       | port    |          |
+| x        | x_23_address0 | port    | offset   |
+| x        | x_23_ce0      | port    |          |
+| x        | x_23_q0       | port    |          |
+| x        | x_24_address0 | port    | offset   |
+| x        | x_24_ce0      | port    |          |
+| x        | x_24_q0       | port    |          |
+| x        | x_25_address0 | port    | offset   |
+| x        | x_25_ce0      | port    |          |
+| x        | x_25_q0       | port    |          |
+| x        | x_26_address0 | port    | offset   |
+| x        | x_26_ce0      | port    |          |
+| x        | x_26_q0       | port    |          |
+| x        | x_27_address0 | port    | offset   |
+| x        | x_27_ce0      | port    |          |
+| x        | x_27_q0       | port    |          |
+| x        | x_28_address0 | port    | offset   |
+| x        | x_28_ce0      | port    |          |
+| x        | x_28_q0       | port    |          |
+| x        | x_29_address0 | port    | offset   |
+| x        | x_29_ce0      | port    |          |
+| x        | x_29_q0       | port    |          |
+| x        | x_30_address0 | port    | offset   |
+| x        | x_30_ce0      | port    |          |
+| x        | x_30_q0       | port    |          |
+| x        | x_31_address0 | port    | offset   |
+| x        | x_31_ce0      | port    |          |
+| x        | x_31_q0       | port    |          |
+| x        | x_32_address0 | port    | offset   |
+| x        | x_32_ce0      | port    |          |
+| x        | x_32_q0       | port    |          |
+| x        | x_33_address0 | port    | offset   |
+| x        | x_33_ce0      | port    |          |
+| x        | x_33_q0       | port    |          |
+| x        | x_34_address0 | port    | offset   |
+| x        | x_34_ce0      | port    |          |
+| x        | x_34_q0       | port    |          |
+| x        | x_35_address0 | port    | offset   |
+| x        | x_35_ce0      | port    |          |
+| x        | x_35_q0       | port    |          |
+| x        | x_36_address0 | port    | offset   |
+| x        | x_36_ce0      | port    |          |
+| x        | x_36_q0       | port    |          |
+| x        | x_37_address0 | port    | offset   |
+| x        | x_37_ce0      | port    |          |
+| x        | x_37_q0       | port    |          |
+| x        | x_38_address0 | port    | offset   |
+| x        | x_38_ce0      | port    |          |
+| x        | x_38_q0       | port    |          |
+| x        | x_39_address0 | port    | offset   |
+| x        | x_39_ce0      | port    |          |
+| x        | x_39_q0       | port    |          |
+| x        | x_40_address0 | port    | offset   |
+| x        | x_40_ce0      | port    |          |
+| x        | x_40_q0       | port    |          |
+| x        | x_41_address0 | port    | offset   |
+| x        | x_41_ce0      | port    |          |
+| x        | x_41_q0       | port    |          |
+| x        | x_42_address0 | port    | offset   |
+| x        | x_42_ce0      | port    |          |
+| x        | x_42_q0       | port    |          |
+| x        | x_43_address0 | port    | offset   |
+| x        | x_43_ce0      | port    |          |
+| x        | x_43_q0       | port    |          |
+| x        | x_44_address0 | port    | offset   |
+| x        | x_44_ce0      | port    |          |
+| x        | x_44_q0       | port    |          |
+| x        | x_45_address0 | port    | offset   |
+| x        | x_45_ce0      | port    |          |
+| x        | x_45_q0       | port    |          |
+| x        | x_46_address0 | port    | offset   |
+| x        | x_46_ce0      | port    |          |
+| x        | x_46_q0       | port    |          |
+| x        | x_47_address0 | port    | offset   |
+| x        | x_47_ce0      | port    |          |
+| x        | x_47_q0       | port    |          |
+| x        | x_48_address0 | port    | offset   |
+| x        | x_48_ce0      | port    |          |
+| x        | x_48_q0       | port    |          |
+| x        | x_49_address0 | port    | offset   |
+| x        | x_49_ce0      | port    |          |
+| x        | x_49_q0       | port    |          |
+| x        | x_50_address0 | port    | offset   |
+| x        | x_50_ce0      | port    |          |
+| x        | x_50_q0       | port    |          |
+| x        | x_51_address0 | port    | offset   |
+| x        | x_51_ce0      | port    |          |
+| x        | x_51_q0       | port    |          |
+| x        | x_52_address0 | port    | offset   |
+| x        | x_52_ce0      | port    |          |
+| x        | x_52_q0       | port    |          |
+| x        | x_53_address0 | port    | offset   |
+| x        | x_53_ce0      | port    |          |
+| x        | x_53_q0       | port    |          |
+| x        | x_54_address0 | port    | offset   |
+| x        | x_54_ce0      | port    |          |
+| x        | x_54_q0       | port    |          |
+| x        | x_55_address0 | port    | offset   |
+| x        | x_55_ce0      | port    |          |
+| x        | x_55_q0       | port    |          |
+| x        | x_56_address0 | port    | offset   |
+| x        | x_56_ce0      | port    |          |
+| x        | x_56_q0       | port    |          |
+| x        | x_57_address0 | port    | offset   |
+| x        | x_57_ce0      | port    |          |
+| x        | x_57_q0       | port    |          |
+| x        | x_58_address0 | port    | offset   |
+| x        | x_58_ce0      | port    |          |
+| x        | x_58_q0       | port    |          |
+| x        | x_59_address0 | port    | offset   |
+| x        | x_59_ce0      | port    |          |
+| x        | x_59_q0       | port    |          |
+| x        | x_60_address0 | port    | offset   |
+| x        | x_60_ce0      | port    |          |
+| x        | x_60_q0       | port    |          |
+| x        | x_61_address0 | port    | offset   |
+| x        | x_61_ce0      | port    |          |
+| x        | x_61_q0       | port    |          |
+| x        | x_62_address0 | port    | offset   |
+| x        | x_62_ce0      | port    |          |
+| x        | x_62_q0       | port    |          |
+| x        | x_63_address0 | port    | offset   |
+| x        | x_63_ce0      | port    |          |
+| x        | x_63_q0       | port    |          |
+| y        | y_address0    | port    | offset   |
+| y        | y_ce0         | port    |          |
+| y        | y_we0         | port    |          |
+| y        | y_d0          | port    |          |
++----------+---------------+---------+----------+
+
+
+================================================================
+== Bind Op Report
+================================================================
++------------------------------------+-----+--------+---------------+--------+-----------+---------+
+| Name                               | DSP | Pragma | Variable      | Op     | Impl      | Latency |
++------------------------------------+-----+--------+---------------+--------+-----------+---------+
+| + top_dense_pe64                   | 33  |        |               |        |           |         |
+|  + matvec_256_768_64_s             | 33  |        |               |        |           |         |
+|    icmp_ln15_fu_1179_p2            |     |        | icmp_ln15     | seteq  | auto      | 0       |
+|    t_2_fu_1185_p2                  |     |        | t_2           | add    | fabric    | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U33 | 1   |        | part          | mul    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U33 | 1   |        | sext_ln19     | sext   | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U34 | 1   |        | mul_ln23      | mul    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U34 | 1   |        | sext_ln23_4   | sext   | dsp_slice | 3       |
+|    mul_8s_8s_16_1_1_U2             |     |        | mul_ln23_1    | mul    | auto      | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U35 | 1   |        | mul_ln23_2    | mul    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U35 | 1   |        | sext_ln23_10  | sext   | dsp_slice | 3       |
+|    mul_8s_8s_16_1_1_U3             |     |        | mul_ln23_3    | mul    | auto      | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U36 | 1   |        | mul_ln23_4    | mul    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U36 | 1   |        | sext_ln23_16  | sext   | dsp_slice | 3       |
+|    mul_8s_8s_16_1_1_U4             |     |        | mul_ln23_5    | mul    | auto      | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U37 | 1   |        | mul_ln23_6    | mul    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U37 | 1   |        | sext_ln23_22  | sext   | dsp_slice | 3       |
+|    mul_8s_8s_16_1_1_U5             |     |        | mul_ln23_7    | mul    | auto      | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U38 | 1   |        | mul_ln23_8    | mul    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U38 | 1   |        | sext_ln23_28  | sext   | dsp_slice | 3       |
+|    mul_8s_8s_16_1_1_U6             |     |        | mul_ln23_9    | mul    | auto      | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U39 | 1   |        | mul_ln23_10   | mul    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U39 | 1   |        | sext_ln23_34  | sext   | dsp_slice | 3       |
+|    mul_8s_8s_16_1_1_U7             |     |        | mul_ln23_11   | mul    | auto      | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U40 | 1   |        | mul_ln23_12   | mul    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U40 | 1   |        | sext_ln23_40  | sext   | dsp_slice | 3       |
+|    mul_8s_8s_16_1_1_U8             |     |        | mul_ln23_13   | mul    | auto      | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U41 | 1   |        | mul_ln23_14   | mul    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U41 | 1   |        | sext_ln23_46  | sext   | dsp_slice | 3       |
+|    mul_8s_8s_16_1_1_U9             |     |        | mul_ln23_15   | mul    | auto      | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U42 | 1   |        | mul_ln23_16   | mul    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U42 | 1   |        | sext_ln23_52  | sext   | dsp_slice | 3       |
+|    mul_8s_8s_16_1_1_U10            |     |        | mul_ln23_17   | mul    | auto      | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U43 | 1   |        | mul_ln23_18   | mul    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U43 | 1   |        | sext_ln23_58  | sext   | dsp_slice | 3       |
+|    mul_8s_8s_16_1_1_U11            |     |        | mul_ln23_19   | mul    | auto      | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U44 | 1   |        | mul_ln23_20   | mul    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U44 | 1   |        | sext_ln23_64  | sext   | dsp_slice | 3       |
+|    mul_8s_8s_16_1_1_U12            |     |        | mul_ln23_21   | mul    | auto      | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U45 | 1   |        | mul_ln23_22   | mul    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U45 | 1   |        | sext_ln23_70  | sext   | dsp_slice | 3       |
+|    mul_8s_8s_16_1_1_U13            |     |        | mul_ln23_23   | mul    | auto      | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U46 | 1   |        | mul_ln23_24   | mul    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U46 | 1   |        | sext_ln23_76  | sext   | dsp_slice | 3       |
+|    mul_8s_8s_16_1_1_U14            |     |        | mul_ln23_25   | mul    | auto      | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U47 | 1   |        | mul_ln23_26   | mul    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U47 | 1   |        | sext_ln23_82  | sext   | dsp_slice | 3       |
+|    mul_8s_8s_16_1_1_U15            |     |        | mul_ln23_27   | mul    | auto      | 0       |
+|    mul_8s_8s_16_1_1_U1             |     |        | mul_ln23_28   | mul    | auto      | 0       |
+|    mac_muladd_8s_8s_17s_17_4_1_U48 | 1   |        | mul_ln23_29   | mul    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_17s_17_4_1_U48 | 1   |        | sext_ln23_91  | sext   | dsp_slice | 3       |
+|    mul_8s_8s_16_1_1_U16            |     |        | mul_ln23_30   | mul    | auto      | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U49 | 1   |        | mul_ln23_31   | mul    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U49 | 1   |        | sext_ln23_97  | sext   | dsp_slice | 3       |
+|    mul_8s_8s_16_1_1_U17            |     |        | mul_ln23_32   | mul    | auto      | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U50 | 1   |        | mul_ln23_33   | mul    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U50 | 1   |        | sext_ln23_103 | sext   | dsp_slice | 3       |
+|    mul_8s_8s_16_1_1_U18            |     |        | mul_ln23_34   | mul    | auto      | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U51 | 1   |        | mul_ln23_35   | mul    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U51 | 1   |        | sext_ln23_109 | sext   | dsp_slice | 3       |
+|    mul_8s_8s_16_1_1_U19            |     |        | mul_ln23_36   | mul    | auto      | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U52 | 1   |        | mul_ln23_37   | mul    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U52 | 1   |        | sext_ln23_115 | sext   | dsp_slice | 3       |
+|    mul_8s_8s_16_1_1_U20            |     |        | mul_ln23_38   | mul    | auto      | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U53 | 1   |        | mul_ln23_39   | mul    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U53 | 1   |        | sext_ln23_121 | sext   | dsp_slice | 3       |
+|    mul_8s_8s_16_1_1_U21            |     |        | mul_ln23_40   | mul    | auto      | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U54 | 1   |        | mul_ln23_41   | mul    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U54 | 1   |        | sext_ln23_127 | sext   | dsp_slice | 3       |
+|    mul_8s_8s_16_1_1_U22            |     |        | mul_ln23_42   | mul    | auto      | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U55 | 1   |        | mul_ln23_43   | mul    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U55 | 1   |        | sext_ln23_133 | sext   | dsp_slice | 3       |
+|    mul_8s_8s_16_1_1_U23            |     |        | mul_ln23_44   | mul    | auto      | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U56 | 1   |        | mul_ln23_45   | mul    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U56 | 1   |        | sext_ln23_139 | sext   | dsp_slice | 3       |
+|    mul_8s_8s_16_1_1_U24            |     |        | mul_ln23_46   | mul    | auto      | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U57 | 1   |        | mul_ln23_47   | mul    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U57 | 1   |        | sext_ln23_145 | sext   | dsp_slice | 3       |
+|    mul_8s_8s_16_1_1_U25            |     |        | mul_ln23_48   | mul    | auto      | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U58 | 1   |        | mul_ln23_49   | mul    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U58 | 1   |        | sext_ln23_151 | sext   | dsp_slice | 3       |
+|    mul_8s_8s_16_1_1_U26            |     |        | mul_ln23_50   | mul    | auto      | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U59 | 1   |        | mul_ln23_51   | mul    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U59 | 1   |        | sext_ln23_157 | sext   | dsp_slice | 3       |
+|    mul_8s_8s_16_1_1_U27            |     |        | mul_ln23_52   | mul    | auto      | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U60 | 1   |        | mul_ln23_53   | mul    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U60 | 1   |        | sext_ln23_163 | sext   | dsp_slice | 3       |
+|    mul_8s_8s_16_1_1_U28            |     |        | mul_ln23_54   | mul    | auto      | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U61 | 1   |        | mul_ln23_55   | mul    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U61 | 1   |        | sext_ln23_169 | sext   | dsp_slice | 3       |
+|    mul_8s_8s_16_1_1_U29            |     |        | mul_ln23_56   | mul    | auto      | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U62 | 1   |        | mul_ln23_57   | mul    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U62 | 1   |        | sext_ln23_175 | sext   | dsp_slice | 3       |
+|    mul_8s_8s_16_1_1_U30            |     |        | mul_ln23_58   | mul    | auto      | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U63 | 1   |        | mul_ln23_59   | mul    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U63 | 1   |        | sext_ln23_181 | sext   | dsp_slice | 3       |
+|    mac_muladd_8s_8s_17s_32_4_1_U64 | 1   |        | mul_ln23_60   | mul    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_17s_32_4_1_U64 | 1   |        | sext_ln23_184 | sext   | dsp_slice | 3       |
+|    mul_8s_8s_16_1_1_U31            |     |        | mul_ln23_61   | mul    | auto      | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U32 | 1   |        | mul_ln23_62   | mul    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U32 | 1   |        | sext_ln25     | sext   | dsp_slice | 3       |
+|    icmp_ln25_fu_1215_p2            |     |        | icmp_ln25     | seteq  | auto      | 0       |
+|    select_ln25_fu_2829_p3          |     |        | select_ln25   | select | auto_sel  | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U63 | 1   |        | add_ln25_1    | add    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_17s_32_4_1_U64 | 1   |        | add_ln25      | add    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U61 | 1   |        | add_ln25_3    | add    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U62 | 1   |        | add_ln25_4    | add    | dsp_slice | 3       |
+|    add_ln25_5_fu_2508_p2           |     |        | add_ln25_5    | add    | fabric    | 0       |
+|    add_ln25_2_fu_2839_p2           |     |        | add_ln25_2    | add    | fabric    | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U57 | 1   |        | add_ln25_7    | add    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U58 | 1   |        | add_ln25_8    | add    | dsp_slice | 3       |
+|    add_ln25_9_fu_2520_p2           |     |        | add_ln25_9    | add    | fabric    | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U59 | 1   |        | add_ln25_10   | add    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U60 | 1   |        | add_ln25_11   | add    | dsp_slice | 3       |
+|    add_ln25_12_fu_2536_p2          |     |        | add_ln25_12   | add    | fabric    | 0       |
+|    add_ln25_13_fu_2546_p2          |     |        | add_ln25_13   | add    | fabric    | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U49 | 1   |        | add_ln25_15   | add    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U50 | 1   |        | add_ln25_16   | add    | dsp_slice | 3       |
+|    add_ln25_17_fu_2558_p2          |     |        | add_ln25_17   | add    | fabric    | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U51 | 1   |        | add_ln25_18   | add    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U52 | 1   |        | add_ln25_19   | add    | dsp_slice | 3       |
+|    add_ln25_20_fu_2574_p2          |     |        | add_ln25_20   | add    | fabric    | 0       |
+|    add_ln25_21_fu_2584_p2          |     |        | add_ln25_21   | add    | fabric    | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U53 | 1   |        | add_ln25_22   | add    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U54 | 1   |        | add_ln25_23   | add    | dsp_slice | 3       |
+|    add_ln25_24_fu_2600_p2          |     |        | add_ln25_24   | add    | fabric    | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U55 | 1   |        | add_ln25_25   | add    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U56 | 1   |        | add_ln25_26   | add    | dsp_slice | 3       |
+|    add_ln25_27_fu_2616_p2          |     |        | add_ln25_27   | add    | fabric    | 0       |
+|    add_ln25_28_fu_2626_p2          |     |        | add_ln25_28   | add    | fabric    | 0       |
+|    add_ln25_29_fu_2636_p2          |     |        | add_ln25_29   | add    | fabric    | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U33 | 1   |        | add_ln25_31   | add    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U34 | 1   |        | add_ln25_32   | add    | dsp_slice | 3       |
+|    add_ln25_33_fu_2648_p2          |     |        | add_ln25_33   | add    | fabric    | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U35 | 1   |        | add_ln25_34   | add    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U36 | 1   |        | add_ln25_35   | add    | dsp_slice | 3       |
+|    add_ln25_36_fu_2664_p2          |     |        | add_ln25_36   | add    | fabric    | 0       |
+|    add_ln25_37_fu_2674_p2          |     |        | add_ln25_37   | add    | fabric    | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U37 | 1   |        | add_ln25_38   | add    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U38 | 1   |        | add_ln25_39   | add    | dsp_slice | 3       |
+|    add_ln25_40_fu_2690_p2          |     |        | add_ln25_40   | add    | fabric    | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U39 | 1   |        | add_ln25_41   | add    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U40 | 1   |        | add_ln25_42   | add    | dsp_slice | 3       |
+|    add_ln25_43_fu_2706_p2          |     |        | add_ln25_43   | add    | fabric    | 0       |
+|    add_ln25_44_fu_2716_p2          |     |        | add_ln25_44   | add    | fabric    | 0       |
+|    add_ln25_45_fu_2726_p2          |     |        | add_ln25_45   | add    | fabric    | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U41 | 1   |        | add_ln25_46   | add    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U42 | 1   |        | add_ln25_47   | add    | dsp_slice | 3       |
+|    add_ln25_48_fu_2738_p2          |     |        | add_ln25_48   | add    | fabric    | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U43 | 1   |        | add_ln25_49   | add    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U44 | 1   |        | add_ln25_50   | add    | dsp_slice | 3       |
+|    add_ln25_51_fu_2754_p2          |     |        | add_ln25_51   | add    | fabric    | 0       |
+|    add_ln25_52_fu_2764_p2          |     |        | add_ln25_52   | add    | fabric    | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U45 | 1   |        | add_ln25_53   | add    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U46 | 1   |        | add_ln25_54   | add    | dsp_slice | 3       |
+|    add_ln25_55_fu_2780_p2          |     |        | add_ln25_55   | add    | fabric    | 0       |
+|    mac_muladd_8s_8s_16s_17_4_1_U47 | 1   |        | add_ln25_56   | add    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_16s_17_4_1_U32 | 1   |        | add_ln25_57   | add    | dsp_slice | 3       |
+|    mac_muladd_8s_8s_17s_17_4_1_U48 | 1   |        | add_ln25_58   | add    | dsp_slice | 3       |
+|    add_ln25_59_fu_2796_p2          |     |        | add_ln25_59   | add    | fabric    | 0       |
+|    add_ln25_60_fu_2806_p2          |     |        | add_ln25_60   | add    | fabric    | 0       |
+|    add_ln25_61_fu_2816_p2          |     |        | add_ln25_61   | add    | fabric    | 0       |
+|    add_ln25_62_fu_2868_p2          |     |        | add_ln25_62   | add    | fabric    | 0       |
+|    icmp_ln27_fu_1221_p2            |     |        | icmp_ln27     | seteq  | auto      | 0       |
++------------------------------------+-----+--------+---------------+--------+-----------+---------+
+
+
+================================================================
+== Storage Report
+================================================================
+  No bind storage info in design
+
+================================================================
+== Pragma Report
+================================================================
+* Ignored Pragmas
++-----------------+-----------------------------------------------------------------------------+------------------------------------------------------------------------+-----------------+
+| Type            | Options                                                                     | Location                                                               | Messages        |
++-----------------+-----------------------------------------------------------------------------+------------------------------------------------------------------------+-----------------+
+| LOOP_TRIPCOUNT  | min = 0 max = IN * STEPS avg = IN * STEPS / 4                               | in delta_matvec (../experiments/delta_feasibility/delta_matvec.h:42)   | Not implemented |
+| DEPENDENCE      | variable = y type = inter direction = RAW distance = STEPS dependent = true | in delta_matvec (../experiments/delta_feasibility/delta_matvec.h:45)   | Not implemented |
+| UNROLL          |                                                                             | in delta_matvec (../experiments/delta_feasibility/delta_matvec.h:52)   | Not implemented |
+| ARRAY_RESHAPE   | variable = WT type = cyclic factor = 32 dim = 2                             | in top_delta_pe32 (../experiments/delta_feasibility/delta_top.cpp:34)  | Not implemented |
+| ARRAY_PARTITION | variable = y_out type = cyclic factor = 32                                  | in top_delta_pe32 (../experiments/delta_feasibility/delta_top.cpp:35)  | Not implemented |
+| ARRAY_PARTITION | variable = y type = cyclic factor = 32                                      | in top_delta_pe32 (../experiments/delta_feasibility/delta_top.cpp:38)  | Not implemented |
+| ARRAY_RESHAPE   | variable = WT type = cyclic factor = 64 dim = 2                             | in top_delta_pe64 (../experiments/delta_feasibility/delta_top.cpp:44)  | Not implemented |
+| ARRAY_PARTITION | variable = y_out type = cyclic factor = 64                                  | in top_delta_pe64 (../experiments/delta_feasibility/delta_top.cpp:45)  | Not implemented |
+| ARRAY_PARTITION | variable = y type = cyclic factor = 64                                      | in top_delta_pe64 (../experiments/delta_feasibility/delta_top.cpp:48)  | Not implemented |
+| ARRAY_RESHAPE   | variable = WT type = cyclic factor = 128 dim = 2                            | in top_delta_pe128 (../experiments/delta_feasibility/delta_top.cpp:54) | Not implemented |
+| ARRAY_PARTITION | variable = y_out type = cyclic factor = 128                                 | in top_delta_pe128 (../experiments/delta_feasibility/delta_top.cpp:55) | Not implemented |
+| ARRAY_PARTITION | variable = y type = cyclic factor = 128                                     | in top_delta_pe128 (../experiments/delta_feasibility/delta_top.cpp:58) | Not implemented |
+| ARRAY_RESHAPE   | variable = W type = cyclic factor = 64 dim = 2                              | in top_dense_pe64 (../experiments/delta_feasibility/delta_top.cpp:69)  | Not implemented |
+| ARRAY_PARTITION | variable = x type = cyclic factor = 64                                      | in top_dense_pe64 (../experiments/delta_feasibility/delta_top.cpp:70)  | Not implemented |
+| ARRAY_RESHAPE   | variable = W type = cyclic factor = 128 dim = 2                             | in top_dense_pe128 (../experiments/delta_feasibility/delta_top.cpp:74) | Not implemented |
+| ARRAY_PARTITION | variable = x type = cyclic factor = 128                                     | in top_dense_pe128 (../experiments/delta_feasibility/delta_top.cpp:75) | Not implemented |
+| UNROLL          |                                                                             | in matvec (../hls/src/matvec.h:22)                                     | Not implemented |
++-----------------+-----------------------------------------------------------------------------+------------------------------------------------------------------------+-----------------+
+
+* Valid Pragma Syntax
++----------+---------+----------------------------------------------------------------------+
+| Type     | Options | Location                                                             |
++----------+---------+----------------------------------------------------------------------+
+| PIPELINE | II = 1  | in delta_encode (../experiments/delta_feasibility/delta_matvec.h:18) |
+| PIPELINE | II = 1  | in delta_matvec (../experiments/delta_feasibility/delta_matvec.h:43) |
+| PIPELINE | II = 1  | in delta_layer (../experiments/delta_feasibility/delta_top.cpp:18)   |
+| PIPELINE | II = 1  | in delta_layer (../experiments/delta_feasibility/delta_top.cpp:26)   |
+| PIPELINE | II = 1  | in matvec (../hls/src/matvec.h:16)                                   |
++----------+---------+----------------------------------------------------------------------+
+
+

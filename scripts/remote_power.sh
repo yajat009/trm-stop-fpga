@@ -1,0 +1,17 @@
+#!/bin/sh
+# Vivado power estimate for a top that was run with STEPS including "impl".
+#   scripts/remote_power.sh <top> [host]
+TOP=${1:-trm_top}; HOST=${2:-balboa}
+cd "$(dirname "$0")/.."
+scp -q scripts/power.tcl "$HOST:trm-stop-fpga/scripts/power.tcl"
+cat <<REMOTE | ssh "$HOST" bash
+cd trm-stop-fpga
+[ -f "\$HOME/.Xilinx/Xilinx.lic" ] && export XILINXD_LICENSE_FILE="\$HOME/.Xilinx/Xilinx.lic"
+source /ecelib/eceware/xilinx_2026.1/2026.1/Vivado/settings64.sh >/dev/null
+DCP=\$(ls build/hls_$TOP/sol1/impl/verilog/project.runs/impl_1/*_routed.dcp | head -1)
+mkdir -p build/power_$TOP && cd build/power_$TOP
+vivado -mode batch -nojournal -nolog -source ../../scripts/power.tcl -tclargs ../../\$DCP power.rpt > vivado.out 2>&1
+grep -E "Total On-Chip Power|Dynamic \(W\)|Device Static|Confidence Level|ERROR" power.rpt vivado.out | head
+REMOTE
+mkdir -p reports/$TOP/power
+scp -q "$HOST:trm-stop-fpga/build/power_$TOP/power*.rpt" reports/$TOP/power/

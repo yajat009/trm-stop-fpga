@@ -4,7 +4,7 @@
 == Synthesis Summary Report of 'top_delta_pe32'
 ================================================================
 + General Information: 
-    * Date:           Thu Nov 26 20:21:33 2026
+    * Date:           Sun Nov 29 16:02:16 2026
     * Version:        2026.1 (Build 6493734 on Jun 16 2026)
     * Project:        hls_top_delta_pe32
     * Solution:       sol1 (Vivado IP Flow Target)
@@ -17,16 +17,16 @@
 |                  Modules                  | Issue|               | Iteration|         | Trip |          |       Latency       |      |        |         |           |           |     |
 |                  & Loops                  | Type | Violation Type|  Latency | Interval| Count| Pipelined| (cycles)|    (ns)   | Slack|  BRAM  |   DSP   |     FF    |    LUT    | URAM|
 +-------------------------------------------+------+---------------+----------+---------+------+----------+---------+-----------+------+--------+---------+-----------+-----------+-----+
-|+ top_delta_pe32                           |     -|              -|         -|     6703|     -|        no|     6702|  3.351e+04|  0.12|  3 (1%)|  32 (2%)|  2793 (1%)|  3823 (3%)|    -|
-| + delta_layer_32_s                        |     -|              -|         -|     6701|     -|        no|     6701|  3.350e+04|  0.12|  3 (1%)|  32 (2%)|  2781 (1%)|  3809 (3%)|    -|
+|+ top_delta_pe32                           |     -|              -|         -|     6703|     -|        no|     6702|  3.351e+04|  0.12|  3 (1%)|  32 (2%)|  2793 (1%)|  3815 (3%)|    -|
+| + delta_layer_32_s                        |     -|              -|         -|     6701|     -|        no|     6701|  3.350e+04|  0.12|  3 (1%)|  32 (2%)|  2781 (1%)|  3801 (3%)|    -|
 |  + delta_layer_32_Pipeline_clr_in         |     -|              -|         -|      258|     -|       yes|      258|  1.290e+03|  1.21|       -|        -|   11 (~0%)|   60 (~0%)|    -|
 |   o clr_in                                |     -|              -|         1|        1|   256|       yes|      256|  1.280e+03|  3.65|       -|        -|          -|          -|    -|
 |  + delta_layer_32_Pipeline_clr_out        |     -|              -|         -|       26|     -|       yes|       26|    130.000|  1.76|       -|        -|   12 (~0%)|   61 (~0%)|    -|
 |   o clr_out                               |     -|              -|         1|        1|    24|       yes|       24|    120.000|  3.65|       -|        -|          -|          -|    -|
 |  + delta_layer_32_Pipeline_enc            |     -|              -|         -|      259|     -|       yes|      259|  1.295e+03|  0.12|       -|        -|   98 (~0%)|  173 (~0%)|    -|
 |   o enc                                   |     -|              -|         3|        1|   256|       yes|      257|  1.285e+03|  3.65|       -|        -|          -|          -|    -|
-|  + delta_matvec_256_768_32_s              |     -|              -|         -|     6151|     -|        no|     6151|  3.076e+04|  1.42|       -|  32 (2%)|  581 (~0%)|  405 (~0%)|    -|
-|   + delta_matvec_256_768_32_Pipeline_upd  |     -|              -|         -|     6150|     -|       yes|     6150|  3.075e+04|  1.42|       -|  32 (2%)|  546 (~0%)|  352 (~0%)|    -|
+|  + delta_matvec_256_768_32_s              |     -|              -|         -|     6151|     -|        no|     6151|  3.076e+04|  1.42|       -|  32 (2%)|  581 (~0%)|  397 (~0%)|    -|
+|   + delta_matvec_256_768_32_Pipeline_upd  |     -|              -|         -|     6150|     -|       yes|     6150|  3.075e+04|  1.42|       -|  32 (2%)|  546 (~0%)|  344 (~0%)|    -|
 |    o upd                                  |     -|              -|         6|        1|  6144|       yes|     6148|  3.074e+04|  3.65|       -|        -|          -|          -|    -|
 |  + delta_layer_32_Pipeline_copy           |     -|              -|         -|       26|     -|       yes|       26|    130.000|  2.01|       -|        -|   18 (~0%)|   72 (~0%)|    -|
 |   o copy                                  |     -|              -|         2|        1|    24|       yes|       24|    120.000|  3.65|       -|        -|          -|          -|    -|
@@ -319,103 +319,103 @@
 |      add_ln43_fu_859_p2                   |     |        | add_ln43     | add    | fabric    | 0       |
 |      icmp_ln43_fu_865_p2                  |     |        | icmp_ln43    | seteq  | auto      | 0       |
 |      select_ln43_fu_871_p3                |     |        | select_ln43  | select | auto_sel  | 0       |
-|      add_ln45_fu_825_p2                   |     |        | add_ln45     | add    | fabric    | 0       |
-|      mac_muladd_9s_8s_32s_32_4_1_U40      | 1   |        | mul_ln52     | mul    | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U40      | 1   |        | sext_ln52_2  | sext   | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U40      | 1   |        | add_ln52     | add    | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U41      | 1   |        | mul_ln52_1   | mul    | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U41      | 1   |        | sext_ln52_4  | sext   | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U42      | 1   |        | mul_ln52_2   | mul    | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U42      | 1   |        | sext_ln52_6  | sext   | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U43      | 1   |        | mul_ln52_3   | mul    | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U43      | 1   |        | sext_ln52_8  | sext   | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U44      | 1   |        | mul_ln52_4   | mul    | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U44      | 1   |        | sext_ln52_10 | sext   | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U45      | 1   |        | mul_ln52_5   | mul    | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U45      | 1   |        | sext_ln52_12 | sext   | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U46      | 1   |        | mul_ln52_6   | mul    | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U46      | 1   |        | sext_ln52_14 | sext   | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U47      | 1   |        | mul_ln52_7   | mul    | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U47      | 1   |        | sext_ln52_16 | sext   | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U48      | 1   |        | mul_ln52_8   | mul    | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U48      | 1   |        | sext_ln52_18 | sext   | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U49      | 1   |        | mul_ln52_9   | mul    | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U49      | 1   |        | sext_ln52_20 | sext   | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U50      | 1   |        | mul_ln52_10  | mul    | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U50      | 1   |        | sext_ln52_22 | sext   | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U51      | 1   |        | mul_ln52_11  | mul    | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U51      | 1   |        | sext_ln52_24 | sext   | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U52      | 1   |        | mul_ln52_12  | mul    | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U52      | 1   |        | sext_ln52_26 | sext   | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U53      | 1   |        | mul_ln52_13  | mul    | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U53      | 1   |        | sext_ln52_28 | sext   | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U54      | 1   |        | mul_ln52_14  | mul    | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U54      | 1   |        | sext_ln52_30 | sext   | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U55      | 1   |        | mul_ln52_15  | mul    | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U55      | 1   |        | sext_ln52_32 | sext   | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U56      | 1   |        | mul_ln52_16  | mul    | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U56      | 1   |        | sext_ln52_34 | sext   | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U57      | 1   |        | mul_ln52_17  | mul    | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U57      | 1   |        | sext_ln52_36 | sext   | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U58      | 1   |        | mul_ln52_18  | mul    | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U58      | 1   |        | sext_ln52_38 | sext   | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U59      | 1   |        | mul_ln52_19  | mul    | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U59      | 1   |        | sext_ln52_40 | sext   | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U60      | 1   |        | mul_ln52_20  | mul    | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U60      | 1   |        | sext_ln52_42 | sext   | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U61      | 1   |        | mul_ln52_21  | mul    | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U61      | 1   |        | sext_ln52_44 | sext   | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U62      | 1   |        | mul_ln52_22  | mul    | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U62      | 1   |        | sext_ln52_46 | sext   | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U63      | 1   |        | mul_ln52_23  | mul    | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U63      | 1   |        | sext_ln52_48 | sext   | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U64      | 1   |        | mul_ln52_24  | mul    | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U64      | 1   |        | sext_ln52_50 | sext   | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U65      | 1   |        | mul_ln52_25  | mul    | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U65      | 1   |        | sext_ln52_52 | sext   | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U66      | 1   |        | mul_ln52_26  | mul    | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U66      | 1   |        | sext_ln52_54 | sext   | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U67      | 1   |        | mul_ln52_27  | mul    | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U67      | 1   |        | sext_ln52_56 | sext   | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U68      | 1   |        | mul_ln52_28  | mul    | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U68      | 1   |        | sext_ln52_58 | sext   | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U69      | 1   |        | mul_ln52_29  | mul    | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U69      | 1   |        | sext_ln52_60 | sext   | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U70      | 1   |        | mul_ln52_30  | mul    | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U70      | 1   |        | sext_ln52_62 | sext   | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U71      | 1   |        | mul_ln52_31  | mul    | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U71      | 1   |        | sext_ln52_64 | sext   | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U41      | 1   |        | add_ln52_1   | add    | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U42      | 1   |        | add_ln52_2   | add    | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U43      | 1   |        | add_ln52_3   | add    | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U44      | 1   |        | add_ln52_4   | add    | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U45      | 1   |        | add_ln52_5   | add    | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U46      | 1   |        | add_ln52_6   | add    | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U47      | 1   |        | add_ln52_7   | add    | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U48      | 1   |        | add_ln52_8   | add    | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U49      | 1   |        | add_ln52_9   | add    | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U50      | 1   |        | add_ln52_10  | add    | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U51      | 1   |        | add_ln52_11  | add    | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U52      | 1   |        | add_ln52_12  | add    | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U53      | 1   |        | add_ln52_13  | add    | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U54      | 1   |        | add_ln52_14  | add    | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U55      | 1   |        | add_ln52_15  | add    | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U56      | 1   |        | add_ln52_16  | add    | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U57      | 1   |        | add_ln52_17  | add    | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U58      | 1   |        | add_ln52_18  | add    | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U59      | 1   |        | add_ln52_19  | add    | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U60      | 1   |        | add_ln52_20  | add    | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U61      | 1   |        | add_ln52_21  | add    | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U62      | 1   |        | add_ln52_22  | add    | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U63      | 1   |        | add_ln52_23  | add    | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U64      | 1   |        | add_ln52_24  | add    | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U65      | 1   |        | add_ln52_25  | add    | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U66      | 1   |        | add_ln52_26  | add    | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U67      | 1   |        | add_ln52_27  | add    | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U68      | 1   |        | add_ln52_28  | add    | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U69      | 1   |        | add_ln52_29  | add    | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U70      | 1   |        | add_ln52_30  | add    | dsp_slice | 3       |
-|      mac_muladd_9s_8s_32s_32_4_1_U71      | 1   |        | add_ln52_31  | add    | dsp_slice | 3       |
+|      add_ln46_fu_825_p2                   |     |        | add_ln46     | add    | fabric    | 0       |
+|      mac_muladd_9s_8s_32s_32_4_1_U40      | 1   |        | mul_ln53     | mul    | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U40      | 1   |        | sext_ln53_2  | sext   | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U40      | 1   |        | add_ln53     | add    | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U41      | 1   |        | mul_ln53_1   | mul    | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U41      | 1   |        | sext_ln53_4  | sext   | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U42      | 1   |        | mul_ln53_2   | mul    | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U42      | 1   |        | sext_ln53_6  | sext   | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U43      | 1   |        | mul_ln53_3   | mul    | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U43      | 1   |        | sext_ln53_8  | sext   | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U44      | 1   |        | mul_ln53_4   | mul    | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U44      | 1   |        | sext_ln53_10 | sext   | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U45      | 1   |        | mul_ln53_5   | mul    | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U45      | 1   |        | sext_ln53_12 | sext   | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U46      | 1   |        | mul_ln53_6   | mul    | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U46      | 1   |        | sext_ln53_14 | sext   | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U47      | 1   |        | mul_ln53_7   | mul    | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U47      | 1   |        | sext_ln53_16 | sext   | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U48      | 1   |        | mul_ln53_8   | mul    | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U48      | 1   |        | sext_ln53_18 | sext   | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U49      | 1   |        | mul_ln53_9   | mul    | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U49      | 1   |        | sext_ln53_20 | sext   | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U50      | 1   |        | mul_ln53_10  | mul    | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U50      | 1   |        | sext_ln53_22 | sext   | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U51      | 1   |        | mul_ln53_11  | mul    | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U51      | 1   |        | sext_ln53_24 | sext   | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U52      | 1   |        | mul_ln53_12  | mul    | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U52      | 1   |        | sext_ln53_26 | sext   | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U53      | 1   |        | mul_ln53_13  | mul    | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U53      | 1   |        | sext_ln53_28 | sext   | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U54      | 1   |        | mul_ln53_14  | mul    | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U54      | 1   |        | sext_ln53_30 | sext   | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U55      | 1   |        | mul_ln53_15  | mul    | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U55      | 1   |        | sext_ln53_32 | sext   | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U56      | 1   |        | mul_ln53_16  | mul    | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U56      | 1   |        | sext_ln53_34 | sext   | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U57      | 1   |        | mul_ln53_17  | mul    | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U57      | 1   |        | sext_ln53_36 | sext   | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U58      | 1   |        | mul_ln53_18  | mul    | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U58      | 1   |        | sext_ln53_38 | sext   | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U59      | 1   |        | mul_ln53_19  | mul    | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U59      | 1   |        | sext_ln53_40 | sext   | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U60      | 1   |        | mul_ln53_20  | mul    | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U60      | 1   |        | sext_ln53_42 | sext   | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U61      | 1   |        | mul_ln53_21  | mul    | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U61      | 1   |        | sext_ln53_44 | sext   | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U62      | 1   |        | mul_ln53_22  | mul    | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U62      | 1   |        | sext_ln53_46 | sext   | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U63      | 1   |        | mul_ln53_23  | mul    | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U63      | 1   |        | sext_ln53_48 | sext   | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U64      | 1   |        | mul_ln53_24  | mul    | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U64      | 1   |        | sext_ln53_50 | sext   | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U65      | 1   |        | mul_ln53_25  | mul    | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U65      | 1   |        | sext_ln53_52 | sext   | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U66      | 1   |        | mul_ln53_26  | mul    | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U66      | 1   |        | sext_ln53_54 | sext   | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U67      | 1   |        | mul_ln53_27  | mul    | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U67      | 1   |        | sext_ln53_56 | sext   | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U68      | 1   |        | mul_ln53_28  | mul    | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U68      | 1   |        | sext_ln53_58 | sext   | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U69      | 1   |        | mul_ln53_29  | mul    | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U69      | 1   |        | sext_ln53_60 | sext   | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U70      | 1   |        | mul_ln53_30  | mul    | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U70      | 1   |        | sext_ln53_62 | sext   | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U71      | 1   |        | mul_ln53_31  | mul    | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U71      | 1   |        | sext_ln53_64 | sext   | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U41      | 1   |        | add_ln53_1   | add    | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U42      | 1   |        | add_ln53_2   | add    | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U43      | 1   |        | add_ln53_3   | add    | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U44      | 1   |        | add_ln53_4   | add    | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U45      | 1   |        | add_ln53_5   | add    | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U46      | 1   |        | add_ln53_6   | add    | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U47      | 1   |        | add_ln53_7   | add    | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U48      | 1   |        | add_ln53_8   | add    | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U49      | 1   |        | add_ln53_9   | add    | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U50      | 1   |        | add_ln53_10  | add    | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U51      | 1   |        | add_ln53_11  | add    | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U52      | 1   |        | add_ln53_12  | add    | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U53      | 1   |        | add_ln53_13  | add    | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U54      | 1   |        | add_ln53_14  | add    | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U55      | 1   |        | add_ln53_15  | add    | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U56      | 1   |        | add_ln53_16  | add    | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U57      | 1   |        | add_ln53_17  | add    | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U58      | 1   |        | add_ln53_18  | add    | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U59      | 1   |        | add_ln53_19  | add    | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U60      | 1   |        | add_ln53_20  | add    | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U61      | 1   |        | add_ln53_21  | add    | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U62      | 1   |        | add_ln53_22  | add    | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U63      | 1   |        | add_ln53_23  | add    | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U64      | 1   |        | add_ln53_24  | add    | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U65      | 1   |        | add_ln53_25  | add    | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U66      | 1   |        | add_ln53_26  | add    | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U67      | 1   |        | add_ln53_27  | add    | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U68      | 1   |        | add_ln53_28  | add    | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U69      | 1   |        | add_ln53_29  | add    | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U70      | 1   |        | add_ln53_30  | add    | dsp_slice | 3       |
+|      mac_muladd_9s_8s_32s_32_4_1_U71      | 1   |        | add_ln53_31  | add    | dsp_slice | 3       |
 |   + delta_layer_32_Pipeline_copy          | 0   |        |              |        |           |         |
 |     icmp_ln25_fu_1040_p2                  |     |        | icmp_ln25    | setlt  | auto      | 0       |
 |     add_ln25_fu_1092_p2                   |     |        | add_ln25     | add    | fabric    | 0       |
@@ -473,18 +473,26 @@
 == Pragma Report
 ================================================================
 * Ignored Pragmas
-+-----------------+-------------------------------------------------+-----------------------------------------------------------------------+-----------------+
-| Type            | Options                                         | Location                                                              | Messages        |
-+-----------------+-------------------------------------------------+-----------------------------------------------------------------------+-----------------+
-| LOOP_TRIPCOUNT  | min = 0 max = IN * STEPS avg = IN * STEPS / 4   | in delta_matvec (../experiments/delta_feasibility/delta_matvec.h:42)  | Not implemented |
-| DEPENDENCE      | variable = y type = inter dependent = false     | in delta_matvec (../experiments/delta_feasibility/delta_matvec.h:44)  | Not implemented |
-| UNROLL          |                                                 | in delta_matvec (../experiments/delta_feasibility/delta_matvec.h:51)  | Not implemented |
-| ARRAY_RESHAPE   | variable = WT type = cyclic factor = 32 dim = 2 | in top_delta_pe32 (../experiments/delta_feasibility/delta_top.cpp:34) | Not implemented |
-| ARRAY_PARTITION | variable = y_out type = cyclic factor = 32      | in top_delta_pe32 (../experiments/delta_feasibility/delta_top.cpp:35) | Not implemented |
-| ARRAY_RESHAPE   | variable = WT type = cyclic factor = 64 dim = 2 | in top_delta_pe64 (../experiments/delta_feasibility/delta_top.cpp:44) | Not implemented |
-| ARRAY_PARTITION | variable = y_out type = cyclic factor = 64      | in top_delta_pe64 (../experiments/delta_feasibility/delta_top.cpp:45) | Not implemented |
-| ARRAY_PARTITION | variable = y type = cyclic factor = 64          | in top_delta_pe64 (../experiments/delta_feasibility/delta_top.cpp:48) | Not implemented |
-+-----------------+-------------------------------------------------+-----------------------------------------------------------------------+-----------------+
++-----------------+-----------------------------------------------------------------------------+------------------------------------------------------------------------+-----------------+
+| Type            | Options                                                                     | Location                                                               | Messages        |
++-----------------+-----------------------------------------------------------------------------+------------------------------------------------------------------------+-----------------+
+| LOOP_TRIPCOUNT  | min = 0 max = IN * STEPS avg = IN * STEPS / 4                               | in delta_matvec (../experiments/delta_feasibility/delta_matvec.h:42)   | Not implemented |
+| DEPENDENCE      | variable = y type = inter direction = RAW distance = STEPS dependent = true | in delta_matvec (../experiments/delta_feasibility/delta_matvec.h:45)   | Not implemented |
+| UNROLL          |                                                                             | in delta_matvec (../experiments/delta_feasibility/delta_matvec.h:52)   | Not implemented |
+| ARRAY_RESHAPE   | variable = WT type = cyclic factor = 32 dim = 2                             | in top_delta_pe32 (../experiments/delta_feasibility/delta_top.cpp:34)  | Not implemented |
+| ARRAY_PARTITION | variable = y_out type = cyclic factor = 32                                  | in top_delta_pe32 (../experiments/delta_feasibility/delta_top.cpp:35)  | Not implemented |
+| ARRAY_RESHAPE   | variable = WT type = cyclic factor = 64 dim = 2                             | in top_delta_pe64 (../experiments/delta_feasibility/delta_top.cpp:44)  | Not implemented |
+| ARRAY_PARTITION | variable = y_out type = cyclic factor = 64                                  | in top_delta_pe64 (../experiments/delta_feasibility/delta_top.cpp:45)  | Not implemented |
+| ARRAY_PARTITION | variable = y type = cyclic factor = 64                                      | in top_delta_pe64 (../experiments/delta_feasibility/delta_top.cpp:48)  | Not implemented |
+| ARRAY_RESHAPE   | variable = WT type = cyclic factor = 128 dim = 2                            | in top_delta_pe128 (../experiments/delta_feasibility/delta_top.cpp:54) | Not implemented |
+| ARRAY_PARTITION | variable = y_out type = cyclic factor = 128                                 | in top_delta_pe128 (../experiments/delta_feasibility/delta_top.cpp:55) | Not implemented |
+| ARRAY_PARTITION | variable = y type = cyclic factor = 128                                     | in top_delta_pe128 (../experiments/delta_feasibility/delta_top.cpp:58) | Not implemented |
+| ARRAY_RESHAPE   | variable = W type = cyclic factor = 64 dim = 2                              | in top_dense_pe64 (../experiments/delta_feasibility/delta_top.cpp:69)  | Not implemented |
+| ARRAY_PARTITION | variable = x type = cyclic factor = 64                                      | in top_dense_pe64 (../experiments/delta_feasibility/delta_top.cpp:70)  | Not implemented |
+| ARRAY_RESHAPE   | variable = W type = cyclic factor = 128 dim = 2                             | in top_dense_pe128 (../experiments/delta_feasibility/delta_top.cpp:74) | Not implemented |
+| ARRAY_PARTITION | variable = x type = cyclic factor = 128                                     | in top_dense_pe128 (../experiments/delta_feasibility/delta_top.cpp:75) | Not implemented |
+| UNROLL          |                                                                             | in matvec (../hls/src/matvec.h:22)                                     | Not implemented |
++-----------------+-----------------------------------------------------------------------------+------------------------------------------------------------------------+-----------------+
 
 * Inferred Pragmas
 +----------+---------+------------------------------------------------------------------------------------------------------------------------------------------+-------------------------------+
@@ -499,7 +507,7 @@
 +-----------------+------------------------------------------------------------------------------------------------------------------------------------+----------------------------------------------------------------------------------------------+
 | ARRAY_PARTITION | dim=1 type=cyclic factor=32 variable=top_delta_pe32(ap_int<8> const (*) [768], ap_int<8> const*, ap_uint<8>, bool, ap_int<32>*)::y | in top_delta_pe32 (../experiments/delta_feasibility/delta_top.cpp:38)                        |
 | LOOP_TRIPCOUNT  | max=6144 min=0 avg=1536                                                                                                            | in delta_matvec<256, 768, 32>_pipeline_upd (experiments/delta_feasibility/delta_matvec.h:42) |
-| DEPENDENCE      | variable=top_delta_pe32(ap_int const (*)[768],ap_int const*,ap_uint,bool,ap_int*)y.9 false inter                                   | in delta_matvec<256, 768, 32>_pipeline_upd (experiments/delta_feasibility/delta_matvec.h:44) |
+| DEPENDENCE      | variable=top_delta_pe32(ap_int const (*)[768],ap_int const*,ap_uint,bool,ap_int*)y.9 'RAW' inter distance=24 direction=RAW         | in delta_matvec<256, 768, 32>_pipeline_upd (experiments/delta_feasibility/delta_matvec.h:45) |
 +-----------------+------------------------------------------------------------------------------------------------------------------------------------+----------------------------------------------------------------------------------------------+
 
 * Valid Pragma Syntax
@@ -511,6 +519,7 @@
 | PIPELINE        | II = 1                                 | in delta_layer (../experiments/delta_feasibility/delta_top.cpp:18)    |
 | PIPELINE        | II = 1                                 | in delta_layer (../experiments/delta_feasibility/delta_top.cpp:26)    |
 | ARRAY_PARTITION | variable = y type = cyclic factor = 32 | in top_delta_pe32 (../experiments/delta_feasibility/delta_top.cpp:38) |
+| PIPELINE        | II = 1                                 | in matvec (../hls/src/matvec.h:16)                                    |
 +-----------------+----------------------------------------+-----------------------------------------------------------------------+
 
 

@@ -15,7 +15,7 @@ if [ "$TOP" = trm_top ]; then
   # Full model: small loop so C-sim finishes quickly.
   python3 -W ignore golden/run_model.py --puzzles 1 --rounds 2 --t 1 --n 1 --out build/model >/dev/null
   EXTRA="trm_model.cpp tb_model.cpp build/model"
-elif [ "${TOP#top_delta}" != "$TOP" ]; then
+elif [ "${TOP#top_delta}" != "$TOP" ] || [ "${TOP#top_dense}" != "$TOP" ]; then
   EXTRA="experiments/delta_feasibility/delta_top.cpp experiments/delta_feasibility/tb_delta.cpp build/vectors"
 else
   EXTRA=""
@@ -26,6 +26,6 @@ COPYFILE_DISABLE=1 tar --no-xattrs -cf - --exclude third_party --exclude .git --
 ssh "$HOST" "cd $REMOTE_DIR && bash scripts/vitis_run.sh $TOP '$STEPS' $EXTRA" || rc=$?
 
 mkdir -p "reports/$TOP"
-ssh "$HOST" "cd $REMOTE_DIR/build && tar cf - hls_$TOP.log hls_$TOP/sol1/syn/report" | tar xf - -C "reports/$TOP" 2>/dev/null || true
+ssh "$HOST" "cd $REMOTE_DIR/build && tar cf - hls_$TOP.log hls_$TOP/sol1/syn/report hls_$TOP/sol1/impl/report" | tar xf - -C "reports/$TOP" 2>/dev/null || true
 echo "reports copied to reports/$TOP"
 exit ${rc:-0}

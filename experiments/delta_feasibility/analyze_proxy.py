@@ -60,6 +60,7 @@ class DeltaTRM(tm.IntTRM):
         self.total = 0
         self.pass_sent = 0
         self.pass_total = 0
+        self.site_stats = {}
 
     def _send(self, site, a, macs_per_input):
         key = (self.kind, site)
@@ -73,6 +74,9 @@ class DeltaTRM(tm.IntTRM):
             n = int(move.sum())
         self.pass_sent += n * macs_per_input
         self.pass_total += a.size * macs_per_input
+        st = self.site_stats.setdefault((self.kind, site), [0, 0])
+        st[0] += n * macs_per_input
+        st[1] += a.size * macs_per_input
         return self.last[key]
 
     def _swiglu(self, a, sp, site, out_dim):
@@ -121,46 +125,72 @@ class DeltaTRM(tm.IntTRM):
         return out
 
 
+def _one_puzzle(job):
+    """Worker: float trace plus every threshold for one puzzle."""
+    q, fp, pz, sol, rounds, thrs = job
+    cfg = tm.LoopCfg(rounds, 3, 6)
+    ft = tm.FloatTRM(fp).solve(tm.digits_to_tokens(pz), cfg)
+    out = {"float": [bool(np.array_equal(t[0], sol)) for t in ft]}
+    for thr in thrs:
+        m = DeltaTRM(q, thr)
+        res = m.run(pz, cfg)
+        out[thr] = {"correct": [bool(np.array_equal(a, sol)) for a, _, _ in res],
+                    "answers": [a for a, _, _ in res],
+                    "sent": [s for _, s, _ in res], "total": [t for _, _, t in res],
+                    "sites": m.site_stats}
+    return out
+
+
 def main():
+    import multiprocessing as mp
     ap = argparse.ArgumentParser()
     ap.add_argument("--weights", default=os.path.join(ROOT, "build", "proxy", "weights.npz"))
-    ap.add_argument("--puzzles", type=int, default=40)
+    ap.add_argument("--puzzles", type=int, default=60)
     ap.add_argument("--rounds", type=int, default=8)
+    ap.add_argument("--thr", default="0,1,2,3")
+    ap.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 2) - 2))
     a = ap.parse_args()
+    thrs = [int(t) for t in a.thr.split(",")]
     fp = load_float(a.weights)
-    cfg = tm.LoopCfg(a.rounds, 3, 6)
-    calib_set = puzzles(8, 777)
-    q = tm.quantize(fp, tm.calibrate(fp, [p for p, _ in calib_set], tm.LoopCfg(4, 3, 6)))
+    q = tm.quantize(fp, tm.calibrate(fp, [p for p, _ in puzzles(8, 777)], tm.LoopCfg(4, 3, 6)))
     test = puzzles(a.puzzles, 2024)
-
-    fm = tm.FloatTRM(fp)
-    facc = np.zeros(a.rounds)
-    for pz, sol in test:
-        tr = fm.solve(tm.digits_to_tokens(pz), cfg)
-        facc += np.array([np.array_equal(t[0], sol) for t in tr])
-    print(f"proxy model, {a.puzzles} easy test puzzles, {a.rounds} rounds of T=3, n=6")
-    print("float exact-puzzle accuracy by round: " + " ".join(f"{v:.2f}" for v in facc / a.puzzles))
-
-    for thr in (0, 1, 2, 4, 8):
-        acc = np.zeros(a.rounds)
-        sent = tot = sent_pre = tot_pre = 0
-        quiet_rounds = []
-        for pz, sol in test:
-            m = DeltaTRM(q, thr)
-            res = m.run(pz, cfg)
-            solved_at = next((i for i, (ans, _, _) in enumerate(res) if np.array_equal(ans, sol)), None)
-            for i, (ans, s, t) in enumerate(res):
-                acc[i] += np.array_equal(ans, sol)
-                sent += s; tot += t
-                if solved_at is None or i <= solved_at:
-                    sent_pre += s; tot_pre += t
-            # round after which the answer never changes again (stop signal proxy)
-            last_change = max([i for i in range(1, len(res)) if not np.array_equal(res[i][0], res[i - 1][0])], default=0)
-            quiet_rounds.append(last_change + 1)
-        tag = "exact (thr 0)" if thr == 0 else f"delta thr>{thr}"
-        print(f"{tag:>13}: acc by round " + " ".join(f"{v:.2f}" for v in acc / a.puzzles)
-              + f" | work done {sent / tot:5.1%} (until solved: {sent_pre / tot_pre:5.1%})"
-              + f" | answer settles by round {np.mean(quiet_rounds):.1f} on average")
+    with mp.Pool(a.workers) as pool:
+        res = pool.map(_one_puzzle, [(q, fp, p, s, a.rounds, thrs) for p, s in test])
+    n, R = len(res), a.rounds
+    print(f"proxy model, {n} easy test puzzles, {R} rounds of T=3, n=6 (21 passes per round)")
+    acc = lambda key: np.mean([[r[key][i] if key == "float" else r[key]["correct"][i] for i in range(R)] for r in res], axis=0)  # noqa: E731
+    print("accuracy by round (exact puzzle):")
+    print("  float         " + " ".join(f"{v:.2f}" for v in acc("float")))
+    for thr in thrs:
+        print(f"  thr {thr:<2}        " + " ".join(f"{v:.2f}" for v in acc(thr)))
+    print("share of multiply-adds still done, by round (round 1 includes the first, dense pass):")
+    for thr in thrs:
+        per = [sum(r[thr]["sent"][i] for r in res) / sum(r[thr]["total"][i] for r in res) for i in range(R)]
+        tot = sum(sum(r[thr]["sent"]) for r in res) / sum(sum(r[thr]["total"]) for r in res)
+        # work only up to (and including) the first round whose answer is correct
+        s_pre = t_pre = 0
+        for r in res:
+            c = r[thr]["correct"]
+            k = c.index(True) if True in c else R - 1
+            s_pre += sum(r[thr]["sent"][:k + 1]); t_pre += sum(r[thr]["total"][:k + 1])
+        print(f"  thr {thr:<2} total {tot:5.1%} | until first correct {s_pre / t_pre:5.1%} | by round "
+              + " ".join(f"{v:4.0%}" for v in per))
+    print("share still done per site at thr 0 (z = latent update, y = answer update):")
+    agg = {}
+    for r in res:
+        for k, (sv, tv) in r[thrs[0]]["sites"].items():
+            e = agg.setdefault(k, [0, 0]); e[0] += sv; e[1] += tv
+    for (kind, site), (sv, tv) in sorted(agg.items(), key=lambda kv: (kv[0][1], kv[0][0])):
+        print(f"  {site:<12} {kind}: {sv / tv:5.1%}")
+    # free stop signal: first round where the answer equals the previous round's answer
+    for thr in thrs:
+        stops, ok = [], 0
+        for r in res:
+            ans = r[thr]["answers"]
+            k = next((i for i in range(1, R) if np.array_equal(ans[i], ans[i - 1])), R - 1)
+            stops.append(k + 1); ok += r[thr]["correct"][k]
+        print(f"  thr {thr}: 'answer unchanged' stop fires at round {np.mean(stops):.1f} on average, "
+              f"accuracy at that stop {ok / n:.2f} (vs {acc(thr)[-1]:.2f} after {R} rounds)")
 
 
 if __name__ == "__main__":

@@ -26,5 +26,8 @@ create_clock -period 5 -name default
 
 if {[lsearch $steps csim] >= 0}  { csim_design -argv "$root/$argv_" }
 if {[lsearch $steps synth] >= 0} { csynth_design }
+# impl: Vivado synthesis + place and route (out of context) for post-route
+# timing and utilization; reports land in sol1/impl/report/verilog.
+if {[lsearch $steps impl] >= 0}  { export_design -flow impl -format ip_catalog }
 if {[lsearch $steps cosim] >= 0} { cosim_design -argv "$root/$argv_" }
 exit
