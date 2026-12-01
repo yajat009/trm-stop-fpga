@@ -1,6 +1,6 @@
 # When to Stop Thinking: project report
 
-EECS 298 final project. Yajat Nagaraj Kiran. Status on 2026-11-29.
+EECS 298 final project. Yajat Nagaraj Kiran. Status on 2026-12-01 (final report).
 Code: `github.com/yajat009/trm-stop-fpga` (private).
 
 ## 1. Summary
@@ -31,14 +31,38 @@ What is done:
   slower than the proposal's estimate, because the design has one 32-wide
   multiply engine instead of 512 to 1024 multipliers.
 
+New since 2026-11-29 (sections 8 to 11):
+
+* **Design-space sweep (section 9).** The same design with a 64-wide and a
+  128-wide engine stays bit-exact and places and routes on the K26. At 64
+  multiply-accumulates (MACs) per cycle, one round takes 0.45 s at 200 MHz
+  and 1.22 W (estimate). At 128 MACs per cycle, one round takes 0.30 s at
+  170 MHz, and block RAM is 99% full. Memory, not multipliers, now limits
+  the design.
+* **CPU and GPU baselines (section 8).** One round takes 18 ms on an
+  Apple M4 CPU, 36 ms on a 16-core Xeon and 9.6 ms on an A100 GPU for one
+  puzzle. The A100 uses 0.92 J per round for one puzzle (measured) and
+  0.06 J per puzzle when it runs 2,048 puzzles at once. The FPGA design
+  uses about 0.56 J per round (estimate). So the FPGA is more
+  energy-efficient than a GPU that solves one puzzle at a time, but it is
+  much slower, and a batched GPU is better on both.
+* **Sudoku-Extreme model (section 10, preliminary).** The stand-in model
+  solves 0% of Sudoku-Extreme puzzles. A new model with the same hardware
+  shape, trained on the Sudoku-Extreme training set on an A100, solved 34%
+  of 2,000 test puzzles after 30 minutes of training. Training continued
+  overnight, but the server was not reachable when this report was
+  written, so the later numbers are not in this report.
+* **Comparison with prior early-exit work (section 11).**
+
 What is not done:
 
 * No KR260 board was available, so there are no board runs, no measured
   energy and no FPGA-versus-host comparison (hypothesis H3).
-* No trained TRM on Sudoku-Extreme exists yet. All model results use a
-  **stand-in model**: the same TRM structure, trained for about two hours on
-  easy, generated Sudoku puzzles. Its numbers show how the method works.
-  They are not the final accuracy numbers.
+* The stop-rule study (section 5) uses a **stand-in model**: the same TRM
+  structure, trained for about two hours on easy, generated Sudoku puzzles.
+  Its numbers show how the method works. They are not final accuracy
+  numbers. The Sudoku-Extreme model (section 10) is still training, and
+  the stop-rule study was not rerun on it before the presentation.
 
 ## 2. What was built
 
@@ -259,48 +283,241 @@ measurement tool only.
 
 Figures 1 and 2 show the skip rate per round and the same-area comparison.
 
-## 7. Limitations
 
-* **Stand-in model.** It is trained on easy puzzles, not on
-  Sudoku-Extreme, and it uses about 2 hours of training. Its accuracy (69%
-  best possible) is far below the published TRM (87.4% on Sudoku-Extreme).
-* **Estimated latency, power and energy.** The latency comes from the
-  synthesis cycle count. The power comes from a vectorless Vivado estimate.
+## 7. Where each hypothesis stands
+
+| Hypothesis (from the proposal) | Status | Evidence |
+|---|---|---|
+| H1: int8 does not change the stop decision | Supported on the stand-in model only | Same accuracy (66%) and almost the same tuned threshold for int8 and float (section 5.4). The halting heads are weak, so the test is not strong. |
+| H2: early stopping saves energy in proportion to rounds | Supported as an estimate | Energy per round is fixed by the hardware (0.55 to 0.56 J at 32 or 64 MACs/cycle). The hybrid rule runs 3.77 instead of 16 rounds, so it uses about 4.2 times less energy (2.1 J against 9.0 J). Not measured on a board. |
+| H3: stopping in the FPGA beats stopping on the host | Not tested | Needs a board. The design has both modes (on-chip stop and one round per host call). |
+
+## 8. CPU and GPU baselines
+
+### 8.1 Method
+
+* The script `experiments/baselines/bench_platforms.py` runs the float
+  model in PyTorch. The model has the same shape as the accelerator: one
+  round is 21 network passes, about 4.0 billion MACs.
+* It measures the wall-clock time per round after a warm-up, for at least
+  8 to 10 seconds per setting.
+* On the A100, it reads the GPU's energy counter (NVML, the NVIDIA
+  management library). This counter covers the whole GPU board, including
+  its idle power.
+* The CPUs give no energy counter without administrator rights, so CPU
+  energy is not reported.
+* Raw results: `results/bench_mac.jsonl`, `results/bench_hpc3.jsonl`.
+
+### 8.2 Results
+
+Time and energy for **one round of one puzzle**:
+
+| Platform | Batch | Time per puzzle-round | Energy per puzzle-round | Source |
+|---|---|---|---|---|
+| FPGA design, 32 MACs/cycle, 200 MHz | 1 | 790 ms | 0.56 J | estimate |
+| FPGA design, 64 MACs/cycle, 200 MHz | 1 | 450 ms | 0.55 J | estimate |
+| FPGA design, 128 MACs/cycle, 170 MHz | 1 | 297 ms | about 0.36 J | estimate |
+| Intel Xeon Gold 6148, 16 cores (HPC3) | 1 | 36.3 ms | - | measured |
+| Intel Xeon Gold 6148, 16 cores (HPC3) | 64 | 13.1 ms | - | measured |
+| Apple M4 CPU, 4 performance cores | 1 | 18.3 ms | - | measured |
+| Apple M4 GPU (Metal) | 1 | 23.3 ms | - | measured |
+| Apple M4 GPU (Metal) | 8 | 6.4 ms | - | measured |
+| NVIDIA A100 80 GB, fp32 | 1 | 9.9 ms | 1.13 J | measured |
+| NVIDIA A100 80 GB, bf16 | 1 | 9.6 ms | 0.92 J | measured |
+| NVIDIA A100 80 GB, bf16 | 64 | 0.27 ms | 0.07 J | measured |
+| NVIDIA A100 80 GB, bf16 | 2,048 | 0.20 ms | 0.06 J | measured |
+
+Figure 4 (`docs/figures/fig4_platforms.png`) plots these numbers.
+
+### 8.3 What the baselines show
+
+* **Speed: the FPGA design is the slowest platform.** At 128 MACs/cycle
+  it is about 16 times slower than the M4 CPU and about 31 times slower
+  than the A100 for one puzzle. The reason is the low number of parallel
+  multipliers (section 9), not the stop logic.
+* **Energy for one puzzle: the FPGA design is better than the A100.**
+  0.36 to 0.56 J per round against 0.92 J. One reason is that the GPU board
+  draws about 50 to 100 W even when it is mostly idle, waiting for small
+  kernels. The FPGA number is an estimate without the processor system or
+  board, so the real gap is smaller.
+* **Energy for many puzzles: the GPU wins.** When the A100 runs 2,048
+  puzzles at once, it uses 0.06 J per puzzle-round, about 6 to 9 times
+  less than the FPGA design. An FPGA design only wins here if it reaches
+  much higher throughput.
+* **What this means for early stopping.** With the hybrid rule (3.77
+  rounds), one puzzle costs about 2.1 J and 1.7 s on the 64-wide FPGA
+  design, 3.5 J and 36 ms on the A100 (one puzzle), and 0.23 J on the A100
+  (2,048 puzzles). Early stopping helps every platform by the same factor
+  (4.2 times). The FPGA advantage is that the stop decision costs one clock
+  cycle and needs no host. On a GPU that runs a batch, one puzzle that
+  stops early does not shorten the batch.
+
+## 9. Design-space sweep
+
+### 9.1 Method
+
+* `MV_PE`, the number of MACs per cycle in the matrix-vector engine, can
+  now be set at compile time (`-DTRM_MV_PE=64`). No kernel code changed.
+* For each width, the flow ran C simulation (bit-exact check against the
+  golden model), HLS synthesis, Vivado place and route and a vectorless
+  power estimate on balboa.
+* A width of 256 does not compile: the token-mixing input is padded to
+  128 values, and the engine width must divide it.
+
+### 9.2 Results (after Vivado place and route, K26 part)
+
+| MACs/cycle | Bit-exact | Cycles per round | Clock reached | Time per round | Power (est.) | Energy per round | LUT | DSP | BRAM (18 Kb) | URAM |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 32 | Yes | 158.0 M | 200 MHz (met) | 0.79 s | 0.71 W | 0.56 J | 23,046 (20%) | 148 (12%) | 165 (57%) | 48 (75%) |
+| 64 | Yes | 90.1 M | 200 MHz (met) | 0.45 s | 1.22 W | 0.55 J | 36,042 (31%) | 218 (17%) | 229 (80%) | 64 (100%) |
+| 128 | Yes | 50.6 M | 170 MHz (5.87 ns; 200 MHz missed) | 0.30 s | about 1.2 W at 170 MHz (1.36 W at 200 MHz) | about 0.36 J | 61,941 (53%) | 447 (36%) | 286 (99%) | 60 (94%) |
+
+Figure 5 (`docs/figures/fig5_sweep.png`) plots time per round against
+engine width, next to the ideal time if only the multiplications counted.
+
+### 9.3 What the sweep shows
+
+* **Doubling the width gives less than double the speed:** 1.75 times
+  from 32 to 64 and 1.78 times from 64 to 128 (in cycles). The rest of the
+  round does not get wider: data gathering, the SiLU step, residual adds
+  and RMSNorm run one value per cycle. At 128 MACs/cycle they are about
+  20% to 40% of the round.
+* **Memory is the limit, not multipliers.** At 128 MACs/cycle, 64% of the
+  DSPs are still free, but block RAM is 99% full and UltraRAM is 94% full.
+  A wider engine needs wider weight words. The tools then waste part of
+  each memory block, because one weight matrix does not fill the depth of
+  a wide memory.
+* **Energy per round stays the same or falls.** A wider engine draws more
+  power but finishes sooner. At 64 MACs/cycle the energy per round is the
+  same as at 32. At 128 it is about 35% lower.
+* **How to reach the proposal's speed (not built):**
+  1. Reuse each weight word for several positions. In channel mixing, all
+     97 positions use the same weights. An engine that multiplies one
+     weight word with k positions at once does k times more work for the
+     same memory bandwidth and the same weight storage.
+  2. Widen the per-value steps (SiLU, residual, RMSNorm) by the same
+     factor, so they do not become the new bottleneck.
+  3. Pack two int8 multiplies into each DSP.
+  4. Pack several weight matrices into one memory so that wide words do
+     not waste memory blocks.
+  The ideal line in Figure 5 reaches the 0.0375 s target near 512
+  MACs/cycle. This matches the proposal's 512 to 1,024 estimate.
+
+## 10. Sudoku-Extreme model (preliminary)
+
+### 10.1 Why
+
+The stand-in model was trained on easy puzzles. On 8 Sudoku-Extreme test
+puzzles it solved none (0%) in all 16 rounds. A stop rule cannot be
+judged on a model that never solves anything, so a model trained on the
+real benchmark is needed.
+
+### 10.2 Method
+
+* Script: `experiments/sudoku_extreme/train_extreme.py`.
+* Model: the same as the hardware (D = 256, 2 token- and channel-mixing
+  layers, T = 3, n = 6, 16 rounds, halting head). Its weights load into
+  the int8 golden model and the HLS design without changes.
+* Data: the Sudoku-Extreme training split (3.8 million hard puzzles from
+  the HRM and TRM papers). The TRM paper trains on only 1,000 of these
+  puzzles with augmentation for a much longer time. We used the full split
+  because we had about one GPU-day.
+* Augmentation: relabel the digits, transpose, and shuffle rows, columns,
+  bands and stacks. Each transform keeps a valid Sudoku.
+* Training: deep supervision (one optimizer step per round), as in TRM.
+  Each batch slot keeps its state between steps. A slot gets a new puzzle
+  after 16 rounds or when the halting head says "stop". Adam with weight
+  decay, bf16 arithmetic, and an exponential moving average of the
+  weights. One A100 GPU on HPC3.
+* Evaluation: exact-puzzle accuracy after each of the 16 rounds on 2,000
+  random test puzzles. "Exact" means that all 81 cells are correct.
+
+### 10.3 Results so far
+
+| Model | Training | Exact accuracy after 16 rounds (Sudoku-Extreme test) |
+|---|---|---|
+| Stand-in model | 2 h, easy puzzles | 0% (8 puzzles) |
+| New model, run A (learning rate 2e-4, batch 384) | 30 min | 34.1% (2,000 puzzles) |
+| New model, run B (learning rate 1e-4, batch 768, weight decay 1.0) | 30 min | 2.5% (stopped; replaced by run C) |
+| Published TRM, MLP variant (paper; larger model, D = 512) | much longer, 1,000 puzzles with heavy augmentation | 87.4% |
+
+Accuracy of run A by round after 30 minutes: 6.3% after 1 round, 20.4%
+after 2, 28.1% after 3, 31.2% after 5, 32.8% after 9 and 34.1% after 16.
+Most of the gain comes in the first 3 to 5 rounds. This is the pattern
+that early stopping exploits.
+
+**Status.** Runs A and C continued overnight (20 hours were planned). The
+HPC3 server was not reachable from this computer when this report was
+written (the UCI VPN was off), so the later checkpoints and the stop-rule
+study on this model are not in this report. Treat all numbers in this
+section as preliminary.
+
+## 11. Comparison with prior early-exit work
+
+Full table: `docs/related_work.md`. In short:
+
+* Most early-exit work (BranchyNet, DeeBERT, CALM) exits between
+  *different* layers and uses a learned confidence score.
+* Learned halting for repeated networks comes from ACT (Graves 2016),
+  Universal Transformers and PonderNet. HRM and TRM use a learned halting
+  head of this kind.
+* The closest FPGA work (ATHEENA, 2023; ExitLUT, 2026) puts exits between
+  different stages of a network. ExitLUT also argues that cheap logical
+  exit tests suit FPGAs better than arithmetic confidence scores.
+* **What this project adds:** (1) an exact checker as the stop signal,
+  which is a certificate (it never accepts a wrong answer); (2) a stop unit
+  next to one looped engine, so the stop only controls a loop counter; and
+  (3) a measured comparison of learned, stability-based and exact rules on
+  the int8 arithmetic of the hardware.
+* We did not rerun these works, so the comparison is about design, not
+  numbers.
+
+## 12. Limitations
+
+* **Stand-in model for the stop-rule study.** The main stop-rule result
+  (section 5) uses a model trained on easy puzzles. The Sudoku-Extreme
+  model is preliminary and has no stop-rule study yet.
+* **Estimated FPGA latency, power and energy.** Latency comes from the
+  synthesis cycle count. Power comes from a vectorless Vivado estimate.
   None of these were measured on a board.
-* **Small test sets.** With 100 test puzzles, a difference of 1 to 2 points
-  is 1 to 2 puzzles, so it is not significant.
-* **One engine.** The accelerator runs every matrix product on one
-  32-wide engine. This is why it is 21 times slower than the proposal.
+* **GPU energy includes idle board power; CPU energy is missing.**
+* **Small test sets.** With 100 test puzzles in section 5, a difference of
+  1 to 2 points is 1 to 2 puzzles, so it is not significant.
+* **Narrow engine.** Even the 128-wide design is about 8 times slower than
+  the proposal's target, and memory is full.
 
-## 8. Next steps
+## 13. Next steps
 
-1. **Train the real model:** D = 256 TRM on Sudoku-Extreme, on a GPU
-   (HPC3). Then rerun `golden/stop_rules.py` with its weights.
-2. **Board runs on the KR260 (needs board access):**
-   * Vivado block design: Zynq processor plus `trm_top` over AXI.
-   * Measure latency and energy for every stop rule. Use the on-board
-     power sensor or an inline 12 V meter (H2).
-   * Compare stopping in the FPGA (solve mode) with stopping on the host
-     (one round per call), which is H3.
-3. **Speed:**
-   * Run the gate and up products in parallel.
-   * Process several channels or positions at the same time.
-   * Pack two int8 MACs into each DSP.
-   * Target: 16 to 32 times the current throughput.
-4. **Skip-unchanged engine:** repeat the measurement on the real model
-   before deciding whether to build it into the accelerator.
+1. Get the final checkpoints of runs A and C from HPC3
+   (`~/trm/runs/extA`, `~/trm/runs/extC`). Run
+   `golden/stop_rules.py --data <Sudoku-Extreme test.csv>` on 1,000
+   puzzles (about 30 minutes on one 40-core HPC3 node; batch script
+   `~/trm/stop.sbatch`).
+2. Board runs on a KR260: latency and energy per stop rule (H2), and
+   on-chip against host stopping (H3).
+3. Speed: multi-position weight reuse, wider per-value steps, two MACs
+   per DSP, packed weight memories (section 9.3).
+4. Skip-unchanged engine: repeat the measurement on the Sudoku-Extreme
+   model.
 
-## 9. How to reproduce
+## 14. How to reproduce
 
 ```bash
 make headers && make test && make test-model           # Mac: unit and full-model tests
 scripts/vitis_all.sh                                   # balboa: C-sim, synthesis, co-sim
 scripts/remote_hls.sh trm_top "synth impl"             # balboa: place and route
 scripts/remote_power.sh trm_top                        # balboa: power estimate
-python3 golden/stop_rules.py --weights build/proxy/weights.npz      # stop-rule table
-python3 experiments/delta_feasibility/analyze_proxy.py              # skip-unchanged study
-python3 docs/figures/make_figures.py                   # figures
+# design-space sweep (section 9)
+REMOTE_DIR=trm-sweep-pe64 REPORT=trm_top_pe64 EXTRA_CFLAGS=-DTRM_MV_PE=64 scripts/remote_hls.sh trm_top "csim synth impl"
+REMOTE_DIR=trm-sweep-pe64 REPORT=trm_top_pe64 scripts/remote_power.sh trm_top
+# baselines (section 8)
+python3 experiments/baselines/bench_platforms.py --device cpu --batches 1 8 64
+python3 experiments/baselines/bench_platforms.py --device cuda --dtype bfloat16 --batches 1 64 512 2048
+# Sudoku-Extreme model (section 10) and its stop-rule study
+python3 experiments/sudoku_extreme/train_extreme.py --data <dir with train.csv, test.csv> --hours 20 --out runs/extA
+python3 golden/stop_rules.py --weights runs/extA/weights.npz --data <test.csv> --val 200 --test 1000 --tag _extreme
+python3 golden/stop_rules.py --weights build/proxy/weights.npz      # stop-rule table (stand-in model)
+python3 docs/figures/make_figures.py && python3 docs/figures/make_figures_v2.py   # figures
 ```
 
-The stand-in model's weights come from
-`experiments/delta_feasibility/train_proxy.py`. They are not stored in git.
+Model weights are not stored in git.
