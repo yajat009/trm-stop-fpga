@@ -26,4 +26,310 @@ the Vivado vectorless power model. No board was used.
 * **Slot**: one puzzle state (y and z) in the accelerator. A multi-slot
   engine holds NS slots and runs them in lockstep with shared weight reads.
 
-<!-- RESULTS -->
+## Summary
+
+| Step | Question | Answer (numbers on the 1,000 test puzzles) |
+|---|---|---|
+| P0 | Is the GPU copy of the int8 hardware exact? | Yes. 320 of 320 compared states match the golden model bit for bit (int4: 32 of 32). |
+| P1 | Does a race over symmetry copies help? | Yes. 1 copy: 91.2%. 4 copies: 97.9%. 16 copies: 99.5%. The checker accepted 0 wrong answers in 2.76 M checks. |
+| P2 | Can one engine run many slots for almost no extra time? | Yes. The time per round does not change with the slot count. Memory, not time, limits the slot count. |
+| P3 | Is a finer check, or a smarter give-up, better? | A check after every y update saves 9% to 16% of passes. A restart with a new copy every 4 rounds gives 94.3% (from 91.2%) at the same work. A violation-based give-up is not better than a fixed limit. |
+| P4 | When does on-chip stopping matter? | Only when a round takes less than about 20 ms (Linux host) or 1 ms (bare-metal host). Our engines need 0.46 to 1.04 s per round. |
+| P5 | Is int4 safe with the checker? | Yes. 1 copy falls to 86.3%, but 8 copies give 98.6% (int8: 98.6%). 0 wrong certificates. int4 frees memory for twice the slots (pe64 with 4 slots fits; with int8 it does not), but energy per correct puzzle does not improve. |
+
+## Method common to all steps
+
+* **Model**: extA checkpoint (`runs/extA/weights.npz`), D = 256, 2 layers,
+  T = 3, n = 6, 16 rounds. int8 weights, int16 states. The quantization
+  calibration is the same as `golden/stop_rules.py` (8 puzzles, seed 777).
+* **Data**: 1,200 puzzles from `data/test.csv`, drawn with seed 31337. The
+  first 200 are the validation set. The other 1,000 are the test set. Every
+  rule with a free parameter is tuned on the validation set and reported on
+  the test set.
+* **GPU path** (`experiments/novelty/trm_gpu.py`): it runs the same integer
+  arithmetic as the HLS code on an A100. Matrix products use float64. A
+  float64 number holds every integer sum of this model exactly, because each
+  sum is smaller than 2^53. All other steps use int64. TF32 is off.
+* **Traces** (`experiments/novelty/run_traces.py`): for every puzzle, every
+  copy and every y update, we save: correct (yes or no), checker pass,
+  halting logit q, number of changed cells, number of violated units, number
+  of clue mismatches, and the answer mapped back to the original puzzle.
+  Copy 0 is the puzzle itself. Copy i uses the random generator
+  `default_rng([seed, i])`. Seeds 0, 1 and 2 give three independent sets of
+  copies.
+* **Raw logs**: `results/novelty/logs/` (HPC3 job output) and
+  `reports/trm_multi_*` (HLS, Vivado and power reports).
+
+## P0: baseline and bit-exact GPU path
+
+* **Bit-exact check** (`check_bitexact.py`): 20 test puzzles, 16 rounds. We
+  compare y, z, the answer, q and the checker result after every round. Result:
+  320 states, 0 mismatches (`results/novelty/bitexact_gpu_vs_golden.json`).
+  The golden model needs 135 s for this. The GPU needs 1.4 s.
+* **Accuracy by round, 1 copy, int8**: 28.4%, 71.2%, 80.4%, ... 91.2% at
+  round 16. The float model reaches 93.7% (from the earlier stop-rule study).
+* **Checker stop**: 91.2% at 3.59 rounds on average. A stop on the checker
+  never loses a correct answer, because a certified answer is correct.
+* **Wrong certificates**: 0 in all three seeds (2.76 M checker calls).
+* **More rounds**: 1 copy for 32 rounds gives 93.5% (91.2% at round 16). No
+  puzzle that is correct at round 16 is wrong at round 32. 23 puzzles are
+  newly solved.
+
+## P1: certified racing over symmetry copies
+
+**Idea.** A Sudoku symmetry (digit relabel, transpose, band, stack, row and
+column shuffles) gives a different input with the same solution after the
+inverse map. The model does not see these copies as the same problem, so its
+errors on them are partly independent. We run k copies at the same time. All
+stop at the first round in which any copy passes the exact checker. Because
+the checker is exact, the result is a *Las Vegas* algorithm: the answer is
+either correct or "no answer", never a wrong answer.
+
+Results, test set, mean of 3 seeds (`results/novelty/p1_racing.json`, Fig. 6 and 7):
+
+| Copies k | Race accuracy | Mean rounds | p99 rounds | Work (copy-rounds) | Vote after 16 rounds | Vote work |
+|---|---|---|---|---|---|---|
+| 1 | 91.2% | 3.59 | 16 | 3.6 | 91.2% | 16 |
+| 2 | 95.6% | 2.72 | 16 | 5.4 | 91.2% | 32 |
+| 4 | 97.9% | 2.13 | 16 | 8.5 | 95.8% | 64 |
+| 8 | 98.7% | 1.78 | 16 | 14.3 | 97.8% | 128 |
+| 16 | 99.5% | 1.50 | 6.3 | 24.0 | 99.0% | 256 |
+
+* The race is more accurate than a majority vote and uses 5x to 10x less work.
+* **Adaptive spawn**: start with 1 copy. If no copy is certified after round
+  r, add 15 copies. With r = 4: 99.4% at 8.7 copy-rounds. With r = 6: 99.3%
+  at 7.8 copy-rounds. So most of the gain of k = 16 costs about 2x the work of
+  one copy.
+* **Halting-head race** (stop when q > threshold, threshold tuned on
+  validation): about the same accuracy, but it accepts 0.3 to 3.7 wrong
+  answers per 1,000 puzzles. The checker race accepts 0.
+* **32-round budget** (seed 0, k up to 8): k = 1 goes from 91.2% to 93.5%; k = 4
+  from 97.6% to 98.1%; k = 8 from 98.6% to 98.8%. Racing is a better use of
+  work than more rounds.
+
+**Prior work.** Symmetry augmentation at *training* time is known (for
+example, arXiv 2611.28971 reports +34.6 points from it for HRM). We found no
+work that races symmetry copies at *inference* time with an exact certificate,
+nor a hardware controller for it. This needs a full literature check before
+submission.
+
+## P2: multi-slot engine
+
+**Design** (`hls/src/trm_multi.cpp`). The engine holds NS slots. Each slot
+has its own y, z, embedding tables and LUTs. The engine reads each weight
+word once and multiplies it into all NS slots in the same cycle. Each slot
+has its own checker and stop unit. A controller reloads a slot as soon as it
+stops (refill). In race mode, the first certificate of a group stops the
+other copies of that group, and the controller skips queued copies of a
+group that is already certified. `experiments/novelty/ref_controller.py`
+is the Python reference. The HLS C simulation matches it exactly for a
+random-weight case and for a real extA case with a race.
+
+**Place and route** (KR260 part xck26-sfvc784-2LV-c, 5 ns target,
+`results/novelty/p2_hw_table.md`, Fig. 8). Power is the Vivado vectorless
+estimate.
+
+| Config | Time per round | Clock | Power (est.) | J per slot-round (est.) | LUT | DSP | BRAM18 | URAM |
+|---|---|---|---|---|---|---|---|---|
+| pe32, NS 1 | 0.80 s | 200 MHz | 0.84 W | 0.67 | 20% | 10% | 36% | 75% |
+| pe32, NS 2 | 0.80 s | 200 MHz | 1.20 W | 0.48 | 29% | 20% | 74% | 75% |
+| pe32, NS 4, states in URAM | 0.99 s | 163 MHz | 1.14 W | 0.28 | 49% | 40% | 51% | 100% |
+| pe64, NS 1 | 0.46 s | 200 MHz | 1.06 W | 0.49 | 30% | 15% | 58% | 100% |
+| pe64, NS 2 | 0.46 s | 200 MHz | 1.07 W | 0.25 | 45% | 29% | 96% | 100% |
+| pe32, NS 4, URAM, int4 weights | 1.04 s | 154 MHz | 1.31 W | 0.34 | 49% | 14% | 52% | 62% |
+| pe32, NS 8, URAM, int4 weights | 1.17 s | 138 MHz | 3.61 W | 0.53 | 95% | 29% | 83% | 88% |
+| pe64, NS 4, URAM, int4 weights | 0.59 s | 159 MHz | 1.50 W | 0.22 | 71% | 16% | 50% | 81% |
+
+* One network pass takes the same number of cycles for every NS (7.57 M at
+  pe32, 4.34 M at pe64). A slot costs memory and DSPs, not time.
+* Without URAM, NS = 4 needs 122% of BRAM. NS = 8 needs 234% of BRAM (or 125%
+  of URAM with the URAM option). pe64 with NS = 4 needs 122% of BRAM.
+
+**Scheduler simulation** (`sched_sim.py`, Fig. 9). It replays the
+certificate round of every test puzzle and copy through the same controller
+as the hardware. FPGA time is cycles / clock. FPGA energy is estimated power
+x time. A100 energy is the *measured* bf16 energy per puzzle-round
+(`results/bench_hpc3.jsonl`) x the simulated schedule.
+
+| Platform and policy | Accuracy | Correct puzzles/s | Energy per correct puzzle |
+|---|---|---|---|
+| FPGA pe64 NS 2, static batch | 91.2% | 0.76 | 1.41 J (est.) |
+| FPGA pe64 NS 2, refill | 91.2% | 1.11 | 0.97 J (est.) |
+| FPGA pe32 NS 4, static batch | 91.2% | 0.47 | 2.41 J (est.) |
+| FPGA pe32 NS 4, refill | 91.2% | 1.02 | 1.11 J (est.) |
+| FPGA pe32 NS 4, race k = 4 | 97.9% | 0.47 | 2.44 J (est.) |
+| FPGA pe32 NS 4, one puzzle at a time, 1 copy | 91.2% | 0.26 | 4.41 J (est.) |
+| FPGA pe32 NS 4, one puzzle at a time, 4 copies | 97.9% | 0.47 | 2.44 J (est.) |
+| A100 batch 1 | 91.2% | 26 | 3.64 J |
+| A100 batch 64, static | 91.2% | 205 | 1.25 J |
+| A100 batch 64, compaction | 91.2% | 268 | 0.64 J |
+| A100 batch 64, refill | 91.2% | 915 | 0.28 J |
+| A100 batch 1,000, refill | 91.2% | 1,098 | 0.25 J |
+
+* Refill halves the FPGA energy per correct puzzle (pe32 NS 4: 2.41 J to
+  1.11 J), because static batches wait for their slowest puzzle.
+* When only one puzzle is waiting, the idle slots still use power. Racing
+  copies in those slots raises accuracy from 91.2% to 97.9% and lowers the
+  energy per correct puzzle from 4.41 J to 2.44 J. This is the clearest case
+  for racing in hardware.
+* **Honest comparison.** Refill and compaction help the GPU by a similar
+  factor. The FPGA beats only small-batch GPU use (batch 1: 3.64 J). The A100
+  is 100x to 1,000x faster per round. The contribution is the controller
+  (per-slot certificate stop, refill and race in hardware), not an energy win.
+
+## P3: stop granularity, violation give-up and restarts
+
+**(a) Check after every y update.** A round has 3 y updates. The checker can
+run after each one instead of once per round (Fig. 10a). Network passes per
+puzzle, mean over seeds:
+
+| Copies | Once per round | After every y update | Saving |
+|---|---|---|---|
+| 1 | 75.4 | 68.9 | 9% |
+| race, 4 | 184.6 | 160.7 | 13% |
+| race, 16 | 508.4 | 426.3 | 16% |
+
+Accuracy does not change. The saving grows with k because the race stops at
+the earliest certificate of any copy.
+
+**(b) Violation give-up.** The checker can also count violated units
+(rows, columns and boxes that are not a permutation of 1..9). The rule "give
+up when the count has not dropped for m rounds" was tuned on validation. On
+test it is about equal to a fixed round limit at the same accuracy loss (for
+example, 1-point loss: violation rule 3.31 rounds, fixed limit G = 11 3.10
+rounds). This is a negative result: the violation trajectory does not predict
+failure better than the round count.
+
+**(c) Restarts (one slot).** Instead of 16 rounds on one copy, give up after
+c rounds and start a new copy. Mean of 3 seeds:
+
+| Policy | Accuracy | Mean rounds |
+|---|---|---|
+| 1 copy, 16 rounds | 91.2% | 3.59 |
+| Budget 16, new copy every 4 rounds | 94.3% | 3.43 |
+| Budget 16, new copy when violations do not drop for 3 rounds | 94.1% | 3.44 |
+| 1 copy, 32 rounds | 93.5% | 4.82 |
+| Budget 32, new copy every 3 rounds | 97.0% | 4.19 |
+
+A restart gives +3.1 points for less work, with one slot. It is the race in
+time instead of in space. The violation trigger is not better than a fixed
+period.
+
+**(d) Hardware cost of the violation counter.** `hls/src/check_viol.h` counts the violated units
+with a popcount of the 27 unit masks. Its C simulation matches the Python
+count on 201 cases (`experiments/novelty/make_viol_tb.py`). Place and route,
+same flow and part as the plain checker (`reports/top_check_viol`,
+`reports/top_sudoku_check_impl`):
+
+| Checker | LUT | FF | DSP / BRAM | Latency | Post-route period |
+|---|---|---|---|---|---|
+| Plain (pass or fail) | 447 | 330 | 0 | 90 cycles | 2.82 ns |
+| With violation count | 379 | 340 | 0 | 93 cycles | 2.51 ns |
+
+The count costs 3 cycles and 10 flip-flops. The LUT difference is inside the
+normal variation of synthesis. So the counter is almost free, but (b) and (c)
+show it gives no gain over a fixed limit. We keep it as an optional output.
+
+## P4: host-decided versus on-chip stopping (model, H3)
+
+`experiments/novelty/p4_h3_model.py`, `results/novelty/p4_h3_table.md`, Fig. 11.
+
+* A host-decided stop stalls the engine for: interrupt latency + AXI-Lite
+  reads + software decision + AXI-Lite writes. An on-chip stop costs 90 cycles
+  (the checker).
+* Interrupt latency on Zynq UltraScale+: 0.232 us best case and about 8.6 us
+  worst case (Horst et al., CPS-IoTBench 2020, arXiv 2009.00506, ZCU102). The
+  AXI-Lite access time (0.2 us) and the Linux user-space time (20 us or
+  200 us) are **assumptions**.
+* Built engines (0.46 to 1.04 s per round): the host stop costs less than
+  0.15% in every case.
+* Proposal target (2.3 ms per round): Linux at 200 us costs 8.6% (once per
+  round) or 26% (every y update). Bare-metal costs at most 0.6%.
+* A host stop costs 1% extra time when decisions come every 0.18 ms
+  (bare-metal best) to every 20 ms (Linux at 200 us).
+
+**Claim for the paper.** On-chip stopping matters for engines that are
+20x to 50x faster than ours, or for fine-grained (y-update) stops with a Linux
+host. The paper should state H3 as a condition, not as a measured result.
+
+## P5: int4 weights with the checker
+
+* Per-channel symmetric int4 weights for the SwiGLU layers (`quant_weight(W, qmax=7)`), post-training,
+  no fine-tuning. The GPU path is bit-exact with the int4 golden model
+  (32 of 32 states, `bitexact_gpu_vs_golden_int4.json`).
+* Accuracy, seed 0 copies, 1,000 test puzzles (Fig. 12):
+
+| Copies k | int8 race | int4 race | int4 mean rounds |
+|---|---|---|---|
+| 1 | 91.2% | 86.3% | 4.44 |
+| 2 | 96.2% | 93.3% | 3.19 |
+| 4 | 97.6% | 96.6% | 2.48 |
+| 8 | 98.6% | 98.6% | 2.00 |
+| 16 | 99.5% | 99.1% | 1.75 |
+
+* Wrong certificates with int4: 0. The halting head (q > 0) accepts 14 wrong
+  answers out of 1,000 with int4 (17 with int8).
+* So the checker makes a cheaper, less accurate model safe, and racing
+  recovers the accuracy: int4 with 8 copies equals int8 with 8 copies.
+* Hardware (pe32, NS 4, URAM states): URAM falls from 64 to 40 blocks, DSPs
+  from 500 to 180. With int4 weights, pe32 with 8 slots and pe64
+  with 4 slots fit on the device after place and route. With int8 weights
+  neither fits. pe64 with 4 slots has the lowest estimated energy per
+  slot-round of all builds (0.22 J). pe32 with 8 slots uses 95% of the LUTs,
+  and its estimated power rises to 3.61 W.
+* **Energy per correct puzzle does not improve** (scheduler simulation with
+  the int4 certificate rounds): pe64 NS 4 int4 with refill needs 1.14 J at
+  86.3% accuracy, against 0.97 J at 91.2% for pe64 NS 2 int8. One puzzle at a
+  time with 4 racing copies: 96.6% at 2.26 J (int4, pe64 NS 4) against 95.6%
+  at 1.40 J with 2 copies (int8, pe64 NS 2). The lower accuracy of int4 uses
+  up the gain from more slots. int4 is useful when the goal is more copies
+  per chip (more accuracy per puzzle in one pass), not lower energy.
+
+## Limits
+
+* **No board.** All FPGA time, power and energy numbers are estimates from
+  HLS, Vivado place and route and the vectorless power model. Real power
+  depends on switching activity and can differ by a large factor.
+* The cycle count per round adds a margin of NS x 100 cycles for the
+  controller. The load time per job comes from the HLS report.
+* The A100 schedule is simulated from measured per-round cost at each batch
+  size. We did not run the refill policy on the GPU.
+* int4 is post-training quantization only. Fine-tuning may change the numbers.
+* One model (extA) and one dataset (Sudoku-Extreme test split). The halting
+  head of extA is very strong (AUC 0.99997), so the checker's safety margin
+  over the halting head is small in absolute terms (0.3 to 3.7 wrong answers
+  per 1,000).
+* The Linux interrupt-to-user-space time is an assumption, not a measurement.
+* The literature check on inference-time symmetry racing is not complete.
+
+## Novelty claims we can make
+
+1. Certified racing of symmetry copies at inference time for a recursive
+   reasoning model: +6.7 points at k = 4 with 0 wrong answers (measured on GPU,
+   bit-exact with the int8 hardware).
+2. A multi-slot accelerator with per-slot exact-certificate stop, refill and
+   race control, checked in C simulation against a Python reference
+   controller.
+3. Restarts with a new symmetry copy: +3.1 points for no extra work, in one slot.
+4. The exact checker makes aggressive quantization (int4) safe, and racing
+   recovers its accuracy.
+5. An analytic condition for when on-chip stopping matters (H3).
+
+
+## How to reproduce
+
+All commands run from the repository root. GPU steps ran on one HPC3 A100
+(`scripts/hpc3_gpu.sbatch`); HLS steps ran on balboa with Vitis 2026.1.
+
+```bash
+python3 experiments/novelty/check_bitexact.py --weights runs/extA/weights.npz --data data/test.csv --out results/novelty/bitexact_gpu_vs_golden.json
+python3 experiments/novelty/run_traces.py --weights runs/extA/weights.npz --data data/test.csv --seed 0 --copies 16 --out results/novelty/traces_k16_seed0.npz
+python3 experiments/novelty/run_traces.py --weights runs/extA/weights.npz --data data/test.csv --seed 0 --copies 16 --wbits 4 --out results/novelty/traces_int4_k16_seed0.npz
+python3 experiments/novelty/analyze_racing.py
+python3 experiments/novelty/analyze_p3.py
+NS=4 EXTRA_CFLAGS="-DTRM_NS=4 -DTRM_MV_PE=32 -DTRM_STATE_URAM" REMOTE_DIR=trm-multi-pe32-ns4-uram REPORT=trm_multi_pe32_ns4_uram scripts/remote_hls.sh trm_multi "csim synth impl"
+python3 scripts/collect_multi.py > results/novelty/p2_hw_table.md
+python3 experiments/novelty/sched_sim.py > results/novelty/p2_sched_table.md
+python3 experiments/novelty/p4_h3_model.py > results/novelty/p4_h3_table.md
+python3 docs/figures/make_figures_novelty.py
+```

@@ -5,7 +5,9 @@ the same function that hls/src/trm_multi.cpp is tested against, so the
 simulated schedule is the hardware schedule. Inputs:
 
 * results/novelty/traces_k16_seed*.npz: for every test puzzle and symmetry
-  copy, the round in which the exact checker first passes.
+  copy, the round in which the exact checker first passes (int8 model).
+  results/novelty/traces_int4_k16_seed*.npz: the same for the int4 model;
+  used for the engines built with int4 weights.
 * results/novelty/p2_hw.json: per (MV_PE, NS) configuration, cycles per
   lockstep round, cycles to load a job, clock after place and route, and the
   vectorless power estimate (scripts/collect_multi.py writes it).
@@ -197,11 +199,16 @@ def main():
     hw = json.load(open(a.hw))
     at, gpu_rows = gpu_curve(a.gpu)
     res = {"hw": hw, "fpga": {}, "gpu": {}}
-    files = sorted(glob.glob(os.path.join(a.traces, "traces_k16_seed*.npz")))
-    for f in files:
+    # int8 engines use the int8 traces (3 seeds); int4-weight engines use the int4
+    # traces (the hardware runs the int4 model, so its certificate rounds differ).
+    jobs = [(f, False) for f in sorted(glob.glob(os.path.join(a.traces, "traces_k16_seed*.npz")))]
+    jobs += [(f, True) for f in sorted(glob.glob(os.path.join(a.traces, "traces_int4_k16_seed*.npz")))]
+    for f, is_w4 in jobs:
         cert, seed = cert_rounds(f)
         N = len(cert)
         for name, h in hw.items():
+            if bool(h.get("int4_weights")) != is_w4:
+                continue
             ns = h["ns"]
             cyc_step = h["cycles_per_round"]
             f_hz = h["fmax_mhz"] * 1e6
@@ -232,6 +239,8 @@ def main():
                     "makespan_s": float(t.sum()), "correct_per_s": float(ok.sum() / t.sum()),
                     "lat_p50_s": float(np.percentile(t, 50)), "lat_p99_s": float(np.percentile(t, 99)),
                     "energy_per_correct_J": float(h["power_w"] * t.sum() / ok.sum()), "utilization": k / ns})
+        if is_w4:
+            continue
         for B in (1, 8, 64, 512, 1000):
             for pol in ("static", "static_compact", "refill"):
                 res["gpu"].setdefault(f"A100bf16|B{B}|{pol}", []).append({"seed": seed, **gpu_sim(cert, B, pol, at)})

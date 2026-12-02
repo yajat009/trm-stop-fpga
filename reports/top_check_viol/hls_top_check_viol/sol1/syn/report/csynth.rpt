@@ -1,0 +1,258 @@
+
+
+================================================================
+== Synthesis Summary Report of 'top_check_viol'
+================================================================
++ General Information: 
+    * Date:           Wed Dec  2 13:41:59 2026
+    * Version:        2026.1 (Build 6493734 on Jun 16 2026)
+    * Project:        hls_top_check_viol
+    * Solution:       sol1 (Vivado IP Flow Target)
+    * Product family: zynquplus
+    * Target device:  xck26-sfvc784-2LV-c
+    
+
+* Performance & Resource Estimates: 
++------------------------------------------------------+------+---------------+----------+---------+------+----------+---------+---------+------+------+----+-----------+-----------+-----+
+|                        Modules                       | Issue|               | Iteration|         | Trip |          |      Latency      |      |      |    |           |           |     |
+|                        & Loops                       | Type | Violation Type|  Latency | Interval| Count| Pipelined| (cycles)|   (ns)  | Slack| BRAM | DSP|     FF    |    LUT    | URAM|
++------------------------------------------------------+------+---------------+----------+---------+------+----------+---------+---------+------+------+----+-----------+-----------+-----+
+|+ top_check_viol                                      |     -|              -|         -|       94|     -|        no|       93|  465.000|  0.06|     -|   -|  733 (~0%)|  2123 (1%)|    -|
+| + sudoku_check_viol                                  |     -|              -|         -|       92|     -|        no|       92|  460.000|  0.06|     -|   -|  730 (~0%)|  2109 (1%)|    -|
+|  + sudoku_check_viol_Pipeline_cells_VITIS_LOOP_22_2  |     -|              -|         -|       89|     -|       yes|       89|  445.000|  0.06|     -|   -|  720 (~0%)|  1493 (1%)|    -|
+|   o cells_VITIS_LOOP_22_2                            |     -|              -|         8|        1|    81|       yes|       87|  435.000|  3.65|     -|   -|          -|          -|    -|
++------------------------------------------------------+------+---------------+----------+---------+------+----------+---------+---------+------+------+----+-----------+-----------+-----+
+    Name Prefix: '+' for module, 'o' for loop, '*' for dataflow
+
+
+================================================================
+== HW Interfaces
+================================================================
+* AP_MEMORY
++----------------+-----------+----------+
+| Port           | Direction | Bitwidth |
++----------------+-----------+----------+
+| clues_address0 | out       | 7        |
+| clues_q0       | in        | 4        |
+| grid_address0  | out       | 7        |
+| grid_q0        | in        | 4        |
++----------------+-----------+----------+
+
+* Other Ports
++------+--------+-----------+----------+
+| Port | Mode   | Direction | Bitwidth |
++------+--------+-----------+----------+
+| ok   | ap_vld | out       | 1        |
+| viol | ap_vld | out       | 5        |
++------+--------+-----------+----------+
+
+* TOP LEVEL CONTROL
++-----------+------------+-----------------------------------+
+| Interface | Type       | Ports                             |
++-----------+------------+-----------------------------------+
+| ap_clk    | clock      | ap_clk                            |
+| ap_rst    | reset      | ap_rst                            |
+| ap_ctrl   | ap_ctrl_hs | ap_done ap_idle ap_ready ap_start |
++-----------+------------+-----------------------------------+
+
+
+================================================================
+== SW I/O Information
+================================================================
+* Top Function Arguments
++----------+-----------+--------------------+
+| Argument | Direction | Datatype           |
++----------+-----------+--------------------+
+| grid     | in        | ap_uint<4> const * |
+| clues    | in        | ap_uint<4> const * |
+| ok       | out       | bool&              |
+| viol     | out       | ap_uint<5>&        |
++----------+-----------+--------------------+
+
+* SW-to-HW Mapping
++----------+----------------+---------+----------+
+| Argument | HW Interface   | HW Type | HW Usage |
++----------+----------------+---------+----------+
+| grid     | grid_address0  | port    | offset   |
+| grid     | grid_ce0       | port    |          |
+| grid     | grid_q0        | port    |          |
+| clues    | clues_address0 | port    | offset   |
+| clues    | clues_ce0      | port    |          |
+| clues    | clues_q0       | port    |          |
+| ok       | ok             | port    |          |
+| ok       | ok_ap_vld      | port    |          |
+| viol     | viol           | port    |          |
+| viol     | viol_ap_vld    | port    |          |
++----------+----------------+---------+----------+
+
+
+================================================================
+== Bind Op Report
+================================================================
++------------------------------------------------------+-----+--------+--------------+-----------+--------------------------+---------+
+| Name                                                 | DSP | Pragma | Variable     | Op        | Impl                     | Latency |
++------------------------------------------------------+-----+--------+--------------+-----------+--------------------------+---------+
+| + top_check_viol                                     | 0   |        |              |           |                          |         |
+|  + sudoku_check_viol                                 | 0   |        |              |           |                          |         |
+|    icmp_ln40_fu_253_p2                               |     |        | icmp_ln40    | setne     | auto                     | 0       |
+|    icmp_ln40_1_fu_263_p2                             |     |        | icmp_ln40_1  | setne     | auto                     | 0       |
+|    icmp_ln40_2_fu_273_p2                             |     |        | icmp_ln40_2  | setne     | auto                     | 0       |
+|    icmp_ln40_3_fu_283_p2                             |     |        | icmp_ln40_3  | setne     | auto                     | 0       |
+|    icmp_ln40_4_fu_293_p2                             |     |        | icmp_ln40_4  | setne     | auto                     | 0       |
+|    icmp_ln40_5_fu_303_p2                             |     |        | icmp_ln40_5  | setne     | auto                     | 0       |
+|    icmp_ln40_6_fu_313_p2                             |     |        | icmp_ln40_6  | setne     | auto                     | 0       |
+|    icmp_ln40_7_fu_323_p2                             |     |        | icmp_ln40_7  | setne     | auto                     | 0       |
+|    icmp_ln40_8_fu_333_p2                             |     |        | icmp_ln40_8  | setne     | auto                     | 0       |
+|    icmp_ln40_9_fu_343_p2                             |     |        | icmp_ln40_9  | setne     | auto                     | 0       |
+|    icmp_ln40_10_fu_353_p2                            |     |        | icmp_ln40_10 | setne     | auto                     | 0       |
+|    icmp_ln40_11_fu_363_p2                            |     |        | icmp_ln40_11 | setne     | auto                     | 0       |
+|    icmp_ln40_12_fu_373_p2                            |     |        | icmp_ln40_12 | setne     | auto                     | 0       |
+|    icmp_ln40_13_fu_383_p2                            |     |        | icmp_ln40_13 | setne     | auto                     | 0       |
+|    icmp_ln40_14_fu_393_p2                            |     |        | icmp_ln40_14 | setne     | auto                     | 0       |
+|    icmp_ln40_15_fu_403_p2                            |     |        | icmp_ln40_15 | setne     | auto                     | 0       |
+|    icmp_ln40_16_fu_413_p2                            |     |        | icmp_ln40_16 | setne     | auto                     | 0       |
+|    icmp_ln40_17_fu_423_p2                            |     |        | icmp_ln40_17 | setne     | auto                     | 0       |
+|    icmp_ln40_18_fu_433_p2                            |     |        | icmp_ln40_18 | setne     | auto                     | 0       |
+|    icmp_ln40_19_fu_443_p2                            |     |        | icmp_ln40_19 | setne     | auto                     | 0       |
+|    icmp_ln40_20_fu_453_p2                            |     |        | icmp_ln40_20 | setne     | auto                     | 0       |
+|    icmp_ln40_21_fu_463_p2                            |     |        | icmp_ln40_21 | setne     | auto                     | 0       |
+|    icmp_ln40_22_fu_473_p2                            |     |        | icmp_ln40_22 | setne     | auto                     | 0       |
+|    icmp_ln40_23_fu_483_p2                            |     |        | icmp_ln40_23 | setne     | auto                     | 0       |
+|    icmp_ln40_24_fu_493_p2                            |     |        | icmp_ln40_24 | setne     | auto                     | 0       |
+|    icmp_ln40_25_fu_503_p2                            |     |        | icmp_ln40_25 | setne     | auto                     | 0       |
+|    icmp_ln40_26_fu_513_p2                            |     |        | icmp_ln40_26 | setne     | auto                     | 0       |
+|    add_ln40_4_fu_555_p2                              |     |        | add_ln40_4   | add       | fabric                   | 0       |
+|    add_ln40_7_fu_581_p2                              |     |        | add_ln40_7   | add       | fabric                   | 0       |
+|    add_ln40_8_fu_591_p2                              |     |        | add_ln40_8   | add       | fabric                   | 0       |
+|    add_ln40_11_fu_617_p2                             |     |        | add_ln40_11  | add       | fabric                   | 0       |
+|    add_ln40_14_fu_643_p2                             |     |        | add_ln40_14  | add       | fabric                   | 0       |
+|    add_ln40_15_fu_653_p2                             |     |        | add_ln40_15  | add       | fabric                   | 0       |
+|    add_ln40_20_fu_695_p2                             |     |        | add_ln40_20  | add       | fabric                   | 0       |
+|    add_ln40_21_fu_705_p2                             |     |        | add_ln40_21  | add       | fabric                   | 0       |
+|    add_ln40_24_fu_731_p2                             |     |        | add_ln40_24  | add       | fabric                   | 0       |
+|    v_fu_741_p2                                       |     |        | v            | add       | fabric                   | 0       |
+|    icmp_ln42_fu_750_p2                               |     |        | icmp_ln42    | seteq     | auto                     | 0       |
+|    and_ln42_fu_755_p2                                |     |        | and_ln42     | and       | auto                     | 0       |
+|   + sudoku_check_viol_Pipeline_cells_VITIS_LOOP_22_2 | 0   |        |              |           |                          |         |
+|     icmp_ln21_fu_834_p2                              |     |        | icmp_ln21    | seteq     | auto                     | 0       |
+|     add_ln21_fu_840_p2                               |     |        | add_ln21     | add       | fabric                   | 0       |
+|     icmp_ln22_fu_852_p2                              |     |        | icmp_ln22    | seteq     | auto                     | 0       |
+|     select_ln11_fu_858_p3                            |     |        | select_ln11  | select    | auto_sel                 | 0       |
+|     empty_25_fu_866_p3                               |     |        | empty_25     | select    | auto_sel                 | 0       |
+|     grp_fu_880_p0                                    |     |        | add_ln21_1   | add       | fabric                   | 0       |
+|     urem_4ns_3ns_4_8_1_U1                            |     |        | urem_ln25    | urem      | auto                     | 7       |
+|     mul_4ns_6ns_9_1_1_U2                             |     |        | mul_ln25     | mul       | auto                     | 0       |
+|     empty_26_fu_956_p2                               |     |        | empty_26     | seteq     | auto                     | 0       |
+|     empty_27_fu_962_p2                               |     |        | empty_27     | seteq     | auto                     | 0       |
+|     empty_28_fu_968_p2                               |     |        | empty_28     | or        | auto                     | 0       |
+|     empty_29_fu_974_p2                               |     |        | empty_29     | seteq     | auto                     | 0       |
+|     empty_30_fu_980_p2                               |     |        | empty_30     | or        | auto                     | 0       |
+|     empty_31_fu_986_p2                               |     |        | empty_31     | seteq     | auto                     | 0       |
+|     empty_32_fu_992_p2                               |     |        | empty_32     | or        | auto                     | 0       |
+|     empty_33_fu_998_p2                               |     |        | empty_33     | seteq     | auto                     | 0       |
+|     empty_34_fu_1004_p2                              |     |        | empty_34     | or        | auto                     | 0       |
+|     empty_35_fu_1010_p2                              |     |        | empty_35     | seteq     | auto                     | 0       |
+|     empty_36_fu_1016_p2                              |     |        | empty_36     | or        | auto                     | 0       |
+|     empty_37_fu_1022_p2                              |     |        | empty_37     | seteq     | auto                     | 0       |
+|     empty_38_fu_1028_p2                              |     |        | empty_38     | or        | auto                     | 0       |
+|     add_ln30_fu_1087_p2                              |     |        | add_ln30     | add       | fabric                   | 0       |
+|     bit_fu_1096_p2                                   |     |        | bit          | shl       | auto_pipe                | 0       |
+|     sparsemux_19_4_9_1_1_U3                          |     |        | tmp_1        | sparsemux | compactencoding_dontcare | 0       |
+|     row_9_fu_1145_p2                                 |     |        | row_9        | or        | auto                     | 0       |
+|     icmp_ln31_fu_1151_p2                             |     |        | icmp_ln31    | seteq     | auto                     | 0       |
+|     icmp_ln31_2_fu_1156_p2                           |     |        | icmp_ln31_2  | seteq     | auto                     | 0       |
+|     icmp_ln31_3_fu_1161_p2                           |     |        | icmp_ln31_3  | seteq     | auto                     | 0       |
+|     icmp_ln31_4_fu_1166_p2                           |     |        | icmp_ln31_4  | seteq     | auto                     | 0       |
+|     icmp_ln31_5_fu_1171_p2                           |     |        | icmp_ln31_5  | seteq     | auto                     | 0       |
+|     icmp_ln31_6_fu_1176_p2                           |     |        | icmp_ln31_6  | seteq     | auto                     | 0       |
+|     icmp_ln31_7_fu_1181_p2                           |     |        | icmp_ln31_7  | seteq     | auto                     | 0       |
+|     icmp_ln31_8_fu_1186_p2                           |     |        | icmp_ln31_8  | seteq     | auto                     | 0       |
+|     or_ln31_fu_1191_p2                               |     |        | or_ln31      | or        | auto                     | 0       |
+|     or_ln31_1_fu_1197_p2                             |     |        | or_ln31_1    | or        | auto                     | 0       |
+|     or_ln31_2_fu_1203_p2                             |     |        | or_ln31_2    | or        | auto                     | 0       |
+|     or_ln31_3_fu_1209_p2                             |     |        | or_ln31_3    | or        | auto                     | 0       |
+|     or_ln31_4_fu_1215_p2                             |     |        | or_ln31_4    | or        | auto                     | 0       |
+|     or_ln31_5_fu_1221_p2                             |     |        | or_ln31_5    | or        | auto                     | 0       |
+|     or_ln31_6_fu_1227_p2                             |     |        | or_ln31_6    | or        | auto                     | 0       |
+|     row_10_fu_1233_p3                                |     |        | row_10       | select    | auto_sel                 | 0       |
+|     row_11_fu_1241_p3                                |     |        | row_11       | select    | auto_sel                 | 0       |
+|     row_12_fu_1249_p3                                |     |        | row_12       | select    | auto_sel                 | 0       |
+|     row_13_fu_1257_p3                                |     |        | row_13       | select    | auto_sel                 | 0       |
+|     row_14_fu_1265_p3                                |     |        | row_14       | select    | auto_sel                 | 0       |
+|     row_15_fu_1273_p3                                |     |        | row_15       | select    | auto_sel                 | 0       |
+|     row_16_fu_1281_p3                                |     |        | row_16       | select    | auto_sel                 | 0       |
+|     row_17_fu_1289_p3                                |     |        | row_17       | select    | auto_sel                 | 0       |
+|     row_18_fu_1297_p3                                |     |        | row_18       | select    | auto_sel                 | 0       |
+|     sparsemux_19_4_9_1_1_U4                          |     |        | tmp_2        | sparsemux | compactencoding_dontcare | 0       |
+|     col_9_fu_1375_p2                                 |     |        | col_9        | or        | auto                     | 0       |
+|     sparsemux_19_4_9_1_1_U5                          |     |        | tmp_3        | sparsemux | compactencoding_dontcare | 0       |
+|     box_9_fu_1516_p2                                 |     |        | box_9        | or        | auto                     | 0       |
+|     icmp_ln31_9_fu_1522_p2                           |     |        | icmp_ln31_9  | seteq     | auto                     | 0       |
+|     icmp_ln31_10_fu_1528_p2                          |     |        | icmp_ln31_10 | seteq     | auto                     | 0       |
+|     icmp_ln31_11_fu_1534_p2                          |     |        | icmp_ln31_11 | seteq     | auto                     | 0       |
+|     icmp_ln31_12_fu_1540_p2                          |     |        | icmp_ln31_12 | seteq     | auto                     | 0       |
+|     icmp_ln31_13_fu_1546_p2                          |     |        | icmp_ln31_13 | seteq     | auto                     | 0       |
+|     icmp_ln31_14_fu_1552_p2                          |     |        | icmp_ln31_14 | seteq     | auto                     | 0       |
+|     icmp_ln31_15_fu_1558_p2                          |     |        | icmp_ln31_15 | seteq     | auto                     | 0       |
+|     icmp_ln31_16_fu_1564_p2                          |     |        | icmp_ln31_16 | seteq     | auto                     | 0       |
+|     or_ln31_9_fu_1570_p2                             |     |        | or_ln31_9    | or        | auto                     | 0       |
+|     or_ln31_10_fu_1576_p2                            |     |        | or_ln31_10   | or        | auto                     | 0       |
+|     or_ln31_11_fu_1582_p2                            |     |        | or_ln31_11   | or        | auto                     | 0       |
+|     or_ln31_12_fu_1588_p2                            |     |        | or_ln31_12   | or        | auto                     | 0       |
+|     or_ln31_13_fu_1594_p2                            |     |        | or_ln31_13   | or        | auto                     | 0       |
+|     or_ln31_14_fu_1600_p2                            |     |        | or_ln31_14   | or        | auto                     | 0       |
+|     or_ln31_15_fu_1606_p2                            |     |        | or_ln31_15   | or        | auto                     | 0       |
+|     box_10_fu_1612_p3                                |     |        | box_10       | select    | auto_sel                 | 0       |
+|     box_11_fu_1620_p3                                |     |        | box_11       | select    | auto_sel                 | 0       |
+|     box_12_fu_1628_p3                                |     |        | box_12       | select    | auto_sel                 | 0       |
+|     box_13_fu_1636_p3                                |     |        | box_13       | select    | auto_sel                 | 0       |
+|     box_14_fu_1644_p3                                |     |        | box_14       | select    | auto_sel                 | 0       |
+|     box_15_fu_1652_p3                                |     |        | box_15       | select    | auto_sel                 | 0       |
+|     box_16_fu_1660_p3                                |     |        | box_16       | select    | auto_sel                 | 0       |
+|     box_17_fu_1668_p3                                |     |        | box_17       | select    | auto_sel                 | 0       |
+|     box_18_fu_1676_p3                                |     |        | box_18       | select    | auto_sel                 | 0       |
+|     icmp_ln32_fu_1684_p2                             |     |        | icmp_ln32    | seteq     | auto                     | 0       |
+|     icmp_ln32_1_fu_1873_p2                           |     |        | icmp_ln32_1  | seteq     | auto                     | 0       |
+|     and_ln32_fu_1878_p2                              |     |        | and_ln32     | and       | auto                     | 0       |
+|     add_ln22_fu_886_p2                               |     |        | add_ln22     | add       | fabric                   | 0       |
++------------------------------------------------------+-----+--------+--------------+-----------+--------------------------+---------+
+
+
+================================================================
+== Storage Report
+================================================================
+  No bind storage info in design
+
+================================================================
+== Pragma Report
+================================================================
+* Ignored Pragmas
++-----------------+-------------------------+---------------------------------------------------+-----------------+
+| Type            | Options                 | Location                                          | Messages        |
++-----------------+-------------------------+---------------------------------------------------+-----------------+
+| ARRAY_PARTITION | variable = row complete | in sudoku_check_viol (../hls/src/check_viol.h:12) | Not implemented |
+| ARRAY_PARTITION | variable = col complete | in sudoku_check_viol (../hls/src/check_viol.h:13) | Not implemented |
+| ARRAY_PARTITION | variable = box complete | in sudoku_check_viol (../hls/src/check_viol.h:14) | Not implemented |
+| UNROLL          |                         | in sudoku_check_viol (../hls/src/check_viol.h:16) | Not implemented |
+| UNROLL          |                         | in sudoku_check_viol (../hls/src/check_viol.h:39) | Not implemented |
++-----------------+-------------------------+---------------------------------------------------+-----------------+
+
+* Implemented Pragmas
++-----------------+----------------------------------+-----------------------------------------------------+
+| Type            | Options                          | Location                                            |
++-----------------+----------------------------------+-----------------------------------------------------+
+| ARRAY_PARTITION | dim=1 type=complete variable=row | in trm::sudoku_check_viol (hls/src/check_viol.h:12) |
+| ARRAY_PARTITION | dim=1 type=complete variable=col | in trm::sudoku_check_viol (hls/src/check_viol.h:13) |
+| ARRAY_PARTITION | dim=1 type=complete variable=box | in trm::sudoku_check_viol (hls/src/check_viol.h:14) |
+| UNROLL          |                                  | in trm::sudoku_check_viol (hls/src/check_viol.h:16) |
+| UNROLL          |                                  | in trm::sudoku_check_viol (hls/src/check_viol.h:39) |
++-----------------+----------------------------------+-----------------------------------------------------+
+
+* Valid Pragma Syntax
++----------+---------+---------------------------------------------------+
+| Type     | Options | Location                                          |
++----------+---------+---------------------------------------------------+
+| PIPELINE | II = 1  | in sudoku_check_viol (../hls/src/check_viol.h:23) |
++----------+---------+---------------------------------------------------+
+
+

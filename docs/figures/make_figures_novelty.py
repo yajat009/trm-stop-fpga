@@ -99,7 +99,7 @@ def fig8_9():
             src = "P&R" if hw[n].get("impl_util") else "HLS est."
             lab.append(n.replace("_", "\n") + f"\n({src})")
         a.set_xticks(x); a.set_xticklabels(lab, fontsize=8.5)
-        a.set_ylabel("Share of the K26 device (%)"); a.legend(frameon=False, ncol=4, loc="upper left", bbox_to_anchor=(0.1, 1.0))
+        a.set_ylabel("Share of the K26 device (%)"); a.legend(frameon=False, ncol=4, loc="upper right")
         a.set_title("Multi-slot engine resources (pe = MACs/cycle per slot, ns = slots)", fontsize=11, loc="left")
         save(fig, "fig8_multislot_resources.png")
     if sch:
