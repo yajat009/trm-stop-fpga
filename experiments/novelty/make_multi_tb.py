@@ -35,6 +35,7 @@ def main():
     ap.add_argument("--ns", type=int, default=2)
     ap.add_argument("--weights"); ap.add_argument("--data"); ap.add_argument("--qcache")
     ap.add_argument("--out", required=True)
+    ap.add_argument("--wbits", type=int, default=8)
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     rng = np.random.default_rng(5)
@@ -42,7 +43,7 @@ def main():
         cfg = tm.LoopCfg(2, 1, 1)
         fp = tm.init_float_params(0)
         pz = make_puzzles(4, 1)
-        q = tm.quantize(fp, tm.calibrate(fp, [p for p, _ in pz[:2]], cfg))
+        q = tm.quantize(fp, tm.calibrate(fp, [p for p, _ in pz[:2]], cfg), (1 << (a.wbits - 1)) - 1)
         base = [np.array(make_puzzles(5, 7)[i][0]) for i in range(5)]
         jobs = []
         for i, p in enumerate(base):

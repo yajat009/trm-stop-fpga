@@ -14,9 +14,14 @@ typedef ap_int<24> gain_t;
 // ---------------------------------------------------------------------------
 // Parameters (same stream order as trm_top, so the same params.txt loads).
 // ---------------------------------------------------------------------------
-static q8_t tokWg[N_LAYERS][TOK_HID][ML_PAD], tokWu[N_LAYERS][TOK_HID][ML_PAD];
-static q8_t tokWd[N_LAYERS][L][TOK_HID];
-static q8_t chWg[N_LAYERS][CH_HID][D], chWu[N_LAYERS][CH_HID][D], chWd[N_LAYERS][D][CH_HID];
+#ifdef TRM_W4
+typedef ap_int<4> wq_t;  // int4 weights (values -7..7), novelty P5: half the weight memory
+#else
+typedef q8_t wq_t;
+#endif
+static wq_t tokWg[N_LAYERS][TOK_HID][ML_PAD], tokWu[N_LAYERS][TOK_HID][ML_PAD];
+static wq_t tokWd[N_LAYERS][L][TOK_HID];
+static wq_t chWg[N_LAYERS][CH_HID][D], chWu[N_LAYERS][CH_HID][D], chWd[N_LAYERS][D][CH_HID];
 static q8_t tokLut[N_LAYERS][NS][256], chLut[N_LAYERS][NS][256];  // one copy per slot (one read port each)
 static mult_t tokMg[N_LAYERS][TOK_HID], tokMu[N_LAYERS][TOK_HID], tokMd[N_LAYERS][L];
 static mult_t chMg[N_LAYERS][CH_HID], chMu[N_LAYERS][CH_HID], chMd[N_LAYERS][D];
@@ -107,17 +112,17 @@ void load_params(const ap_int<32>* wmem) {
   qBias = r.next(); mHead = r.next(); sHead = r.next();
   gTok = r.next(); gCh = r.next(); gShift = r.next();
   for (int l = 0; l < N_LAYERS; ++l) {
-    ld<q8_t, TOK_HID, ML_PAD>(r, tokWg[l]);
-    ld<q8_t, TOK_HID, ML_PAD>(r, tokWu[l]);
-    ld<q8_t, L, TOK_HID>(r, tokWd[l]);
+    ld<wq_t, TOK_HID, ML_PAD>(r, tokWg[l]);
+    ld<wq_t, TOK_HID, ML_PAD>(r, tokWu[l]);
+    ld<wq_t, L, TOK_HID>(r, tokWd[l]);
     ld_lut(r, tokLut[l]);
     ld<mult_t, TOK_HID>(r, tokMg[l]);
     ld<mult_t, TOK_HID>(r, tokMu[l]);
     ld<mult_t, L>(r, tokMd[l]);
     ld_q(r, tokQ[l]);
-    ld<q8_t, CH_HID, D>(r, chWg[l]);
-    ld<q8_t, CH_HID, D>(r, chWu[l]);
-    ld<q8_t, D, CH_HID>(r, chWd[l]);
+    ld<wq_t, CH_HID, D>(r, chWg[l]);
+    ld<wq_t, CH_HID, D>(r, chWu[l]);
+    ld<wq_t, D, CH_HID>(r, chWd[l]);
     ld_lut(r, chLut[l]);
     ld<mult_t, CH_HID>(r, chMg[l]);
     ld<mult_t, CH_HID>(r, chMu[l]);
@@ -132,7 +137,7 @@ void load_params(const ap_int<32>* wmem) {
 
 // y[s] = W x[s] for all slots; one weight word per cycle feeds NS * PE MACs.
 template <int IN, int OUT, int PE>
-void matvec_multi(const q8_t W[OUT][IN], const q8_t x[NS][IN], acc_t y[NS][OUT]) {
+void matvec_multi(const wq_t W[OUT][IN], const q8_t x[NS][IN], acc_t y[NS][OUT]) {
   constexpr int STEPS = IN / PE;
   acc_t acc[NS];
 #pragma HLS ARRAY_PARTITION variable = acc complete
@@ -158,8 +163,8 @@ flat:
 }
 
 template <int IN, int OUT, int HID>
-void swiglu_multi(const q8_t x[NS][IN], const q8_t Wg[HID][IN], const q8_t Wu[HID][IN],
-                  const q8_t Wd[OUT][HID], const q8_t lut[NS][256], const mult_t mg[HID],
+void swiglu_multi(const q8_t x[NS][IN], const wq_t Wg[HID][IN], const wq_t Wu[HID][IN],
+                  const wq_t Wd[OUT][HID], const q8_t lut[NS][256], const mult_t mg[HID],
                   const mult_t mu[HID], const mult_t md[OUT], const SQ& q, q16_t out[NS][OUT]) {
   acc_t gate[NS][HID], up[NS][HID], down[NS][OUT];
   q8_t h[NS][HID];

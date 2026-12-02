@@ -19,7 +19,7 @@ if [ "$TOP" = trm_top ]; then
   EXTRA="trm_model.cpp tb_model.cpp build/model"
 elif [ "$TOP" = trm_multi ]; then
   # Multi-slot engine: random-weight fast case for NS slots (NS from the environment).
-  python3 -W ignore experiments/novelty/make_multi_tb.py --case fast --ns "${NS:-2}" --out build/multi_fast >/dev/null
+  python3 -W ignore experiments/novelty/make_multi_tb.py --case fast --ns "${NS:-2}" --wbits "${WBITS:-8}" --out build/multi_fast >/dev/null
   EXTRA="trm_multi.cpp tb_multi.cpp build/multi_fast"
 elif [ "${TOP#top_delta}" != "$TOP" ] || [ "${TOP#top_dense}" != "$TOP" ]; then
   EXTRA="experiments/delta_feasibility/delta_top.cpp experiments/delta_feasibility/tb_delta.cpp build/vectors"
