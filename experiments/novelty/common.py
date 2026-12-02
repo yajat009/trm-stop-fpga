@@ -19,14 +19,15 @@ import trm_model as tm  # noqa: E402
 N_VAL, N_TEST = 200, 1000
 
 
-def load_q(weights, data, cache=None):
-    """Quantized params, built exactly as golden/stop_rules.py builds them."""
+def load_q(weights, data, cache=None, wqmax=127):
+    """Quantized params, built exactly as golden/stop_rules.py builds them
+    (wqmax = 7 gives int4 SwiGLU weights, P5)."""
     if cache and os.path.exists(cache):
         with open(cache, "rb") as f:
             return pickle.load(f)
     fp = sr.load_float(weights)
     cal = sr.extreme_puzzles(data, 8, 777)
-    q = tm.quantize(fp, tm.calibrate(fp, [p for p, _ in cal], tm.LoopCfg(4, 3, 6)))
+    q = tm.quantize(fp, tm.calibrate(fp, [p for p, _ in cal], tm.LoopCfg(4, 3, 6)), wqmax)
     if cache:
         with open(cache, "wb") as f:
             pickle.dump(q, f)

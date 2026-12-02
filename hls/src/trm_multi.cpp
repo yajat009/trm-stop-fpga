@@ -476,6 +476,14 @@ void trm_multi(int mode, const ap_int<32>* wmem, const ap_uint<32>* jobs, int n_
 #pragma HLS BIND_STORAGE variable = chWd type = ram_1p impl = uram
 #pragma HLS ARRAY_PARTITION variable = Y dim = 1 complete
 #pragma HLS ARRAY_PARTITION variable = Z dim = 1 complete
+#ifdef TRM_STATE_URAM
+  // Slot states in UltraRAM: 4 int16 per 64-bit word, so one 97 x 256 state
+  // takes 2 URAM blocks instead of 25 BRAM18 (needed for NS >= 4 on the K26).
+#pragma HLS ARRAY_RESHAPE variable = Y dim = 3 type = cyclic factor = 4
+#pragma HLS ARRAY_RESHAPE variable = Z dim = 3 type = cyclic factor = 4
+#pragma HLS BIND_STORAGE variable = Y type = ram_2p impl = uram
+#pragma HLS BIND_STORAGE variable = Z type = ram_2p impl = uram
+#endif
 #pragma HLS ARRAY_PARTITION variable = embW dim = 1 complete
 #pragma HLS ARRAY_PARTITION variable = puzW dim = 1 complete
 #pragma HLS ARRAY_PARTITION variable = tokLut dim = 2 complete

@@ -17,12 +17,16 @@ if [ "$TOP" = trm_top ]; then
   # Full model: small loop so C-sim finishes quickly.
   python3 -W ignore golden/run_model.py --puzzles 1 --rounds 2 --t 1 --n 1 --out build/model >/dev/null
   EXTRA="trm_model.cpp tb_model.cpp build/model"
+elif [ "$TOP" = trm_multi ]; then
+  # Multi-slot engine: random-weight fast case for NS slots (NS from the environment).
+  python3 -W ignore experiments/novelty/make_multi_tb.py --case fast --ns "${NS:-2}" --out build/multi_fast >/dev/null
+  EXTRA="trm_multi.cpp tb_multi.cpp build/multi_fast"
 elif [ "${TOP#top_delta}" != "$TOP" ] || [ "${TOP#top_dense}" != "$TOP" ]; then
   EXTRA="experiments/delta_feasibility/delta_top.cpp experiments/delta_feasibility/tb_delta.cpp build/vectors"
 else
   EXTRA=""
 fi
-COPYFILE_DISABLE=1 tar --no-xattrs -cf - --exclude third_party --exclude .git --exclude 'build/hls_*' --exclude 'build/tb_*' --exclude build/model_full --exclude reports . |
+COPYFILE_DISABLE=1 tar --no-xattrs -cf - --exclude third_party --exclude .git --exclude 'build/hls_*' --exclude 'build/tb_*' --exclude build/model_full --exclude build/data --exclude build/extA --exclude 'build/multi_real*' --exclude reports . |
   ssh "$HOST" "mkdir -p $REMOTE_DIR && cd $REMOTE_DIR && tar xf -"
 
 ssh "$HOST" "cd $REMOTE_DIR && env EXTRA_CFLAGS='$EXTRA_CFLAGS' bash scripts/vitis_run.sh $TOP '$STEPS' $EXTRA" || rc=$?

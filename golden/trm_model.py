@@ -166,14 +166,18 @@ def quant_mult(ratio, max_shift: int = 62):
     return (int(m) if m.ndim == 0 else m), s
 
 
-def quant_weight(W):
-    """Per-output-row symmetric int8. Returns (Wq int64, scale per row)."""
-    sc = np.maximum(np.max(np.abs(W), axis=1), 1e-12) / 127.0
-    return np.clip(np.floor(W / sc[:, None] + 0.5), -127, 127).astype(np.int64), sc
+def quant_weight(W, qmax=127):
+    """Per-output-row symmetric quantization to [-qmax, qmax] (127: int8, 7: int4).
+    Returns (Wq int64, scale per row)."""
+    sc = np.maximum(np.max(np.abs(W), axis=1), 1e-12) / float(qmax)
+    return np.clip(np.floor(W / sc[:, None] + 0.5), -qmax, qmax).astype(np.int64), sc
 
 
-def quantize(p: dict, calib: dict) -> dict:
-    """Float params + calibration maxima -> integer params for the int8 model."""
+def quantize(p: dict, calib: dict, wqmax: int = 127) -> dict:
+    """Float params + calibration maxima -> integer params for the int8 model.
+    wqmax sets the range of the six SwiGLU weight matrices per layer (127 for
+    int8, 7 for int4 values held in int8 containers; novelty study P5).
+    Activations, heads and states keep their formats."""
     s_state = 2.0 ** -STATE_FRAC
     q = {"layers": []}
 
@@ -187,9 +191,9 @@ def quantize(p: dict, calib: dict) -> dict:
         s_in = calib[tag + ".in"] / 127.0
         s_g, s_u = (calib[tag + k] / 127.0 for k in (".gate", ".up"))
         s_h = calib[tag + ".h@p"] / 127.0      # h = silu(gate) * up is heavy-tailed
-        gq, sg_w = quant_weight(Wg)
-        uq, su_w = quant_weight(Wu)
-        dq, sd_w = quant_weight(Wd)
+        gq, sg_w = quant_weight(Wg, wqmax)
+        uq, su_w = quant_weight(Wu, wqmax)
+        dq, sd_w = quant_weight(Wd, wqmax)
         if in_pad > Wg.shape[1]:
             pad = in_pad - Wg.shape[1]
             gq = np.pad(gq, ((0, 0), (0, pad)))

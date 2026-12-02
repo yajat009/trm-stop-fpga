@@ -36,11 +36,12 @@ def main():
     ap.add_argument("--batch", type=int, default=1024)
     ap.add_argument("--limit", type=int, default=None, help="only the first n puzzles (smoke test)")
     ap.add_argument("--qcache", default=None)
+    ap.add_argument("--wbits", type=int, default=8, help="SwiGLU weight bits: 8 or 4 (P5)")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     torch.backends.cuda.matmul.allow_tf32 = False
-    q = common.load_q(a.weights, a.data, a.qcache)
+    q = common.load_q(a.weights, a.data, a.qcache, wqmax=(1 << (a.wbits - 1)) - 1)
     val, test = common.split(a.data)
     allp = (val + test)[:a.limit]
     N, K = len(allp), a.copies
@@ -56,12 +57,25 @@ def main():
     model = tg.GpuIntTRM(q, dev)
     t0 = time.time()
     log = lambda m: print(f"[{time.time() - t0:7.0f}s] {m}", flush=True)  # noqa: E731
-    tr = tg.run_traces(model, puz.reshape(N * K, 81), sol.reshape(N * K, 81), a.rounds, batch=a.batch, log=log)
+    tr = tg.run_traces(model, puz.reshape(N * K, 81), sol.reshape(N * K, 81), a.rounds, batch=a.batch, log=log,
+                       keep_answers=True)
     el = time.time() - t0
+    ans = tr.pop("ans").reshape(N, K, a.rounds, 81)
     out = {k: v.reshape(N, K, -1) for k, v in tr.items()}
+    # answers mapped back to the original frame: orig[src[i]] = inv_perm[copy[i]]
+    back = np.zeros_like(ans)
+    for i in range(N):
+        for c in range(K):
+            inv = np.argsort(perms[i, c])
+            back[i, c][:, srcs[i, c]] = inv[ans[i, c]]
+    out["ans"] = back
+    orig = np.stack([s for _, s in allp])
+    hit = out["correct"][:, :, 2::3]                       # correct after each round
+    same = (back == orig[:, None, None, :]).all(-1)
+    assert np.array_equal(hit, same), "mapped-back answers disagree with the correct flags"
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
     np.savez_compressed(a.out, **out, perms=perms.astype(np.int8), srcs=srcs.astype(np.int8),
-                        n_val=common.N_VAL, seed=a.seed, rounds=a.rounds, seconds=el,
+                        n_val=common.N_VAL, seed=a.seed, wbits=a.wbits, rounds=a.rounds, seconds=el,
                         device=str(torch.cuda.get_device_name(0) if dev.type == "cuda" else "cpu"))
     c0 = out["correct"][:, 0]
     print(f"done in {el:.0f} s ({N * K * a.rounds / el:.1f} puzzle-rounds/s). identity copy accuracy by round:",

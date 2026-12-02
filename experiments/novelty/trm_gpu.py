@@ -228,12 +228,14 @@ def invert_transform(grid_t, tf):
 # ---------------------------------------------------------------------------
 
 @torch.no_grad()
-def run_traces(model: GpuIntTRM, puz, sol, n_rounds, t_rec=3, n_lat=6, batch=1024, log=None):
+def run_traces(model: GpuIntTRM, puz, sol, n_rounds, t_rec=3, n_lat=6, batch=1024, log=None,
+               keep_answers=False):
     """puz, sol: [N, 81] int arrays (already transformed). Runs every puzzle
     for n_rounds rounds with no stopping and returns per-y-update arrays of
     shape [N, n_rounds * t_rec]:
       correct, chk (bool), q (int64), viol, mis, wrong (uint8),
       changed (answer differs from the previous y update; False at u = 0).
+    With keep_answers, also "ans": [N, n_rounds, 81] uint8, the answer after each round.
     """
     dev = model.dev
     units_t = torch.as_tensor(UNITS, device=dev)
@@ -241,6 +243,8 @@ def run_traces(model: GpuIntTRM, puz, sol, n_rounds, t_rec=3, n_lat=6, batch=102
     out = {k: np.zeros((N, U), dtype=d) for k, d in
            (("correct", bool), ("chk", bool), ("q", np.int64), ("viol", np.uint8),
             ("mis", np.uint8), ("wrong", np.uint8), ("changed", bool))}
+    if keep_answers:
+        out["ans"] = np.zeros((N, n_rounds, 81), dtype=np.uint8)
     for s in range(0, N, batch):
         dg = torch.as_tensor(np.asarray(puz[s:s + batch]), dtype=I64, device=dev)
         sl = torch.as_tensor(np.asarray(sol[s:s + batch]), dtype=I64, device=dev)
@@ -266,6 +270,8 @@ def run_traces(model: GpuIntTRM, puz, sol, n_rounds, t_rec=3, n_lat=6, batch=102
                     out["changed"][sl_, u] = (ans != prev).any(-1).cpu().numpy()
                 prev = ans
                 u += 1
+            if keep_answers:
+                out["ans"][s:s + len(dg), r] = ans.cpu().numpy()
             if log:
                 log(f"  batch {s // batch}: round {r + 1}/{n_rounds}, "
                     f"correct {out['correct'][s:s + len(dg), u - 1].mean():.3f}")

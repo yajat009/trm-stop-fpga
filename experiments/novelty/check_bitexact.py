@@ -49,10 +49,11 @@ def main():
     ap.add_argument("--workers", type=int, default=20)
     ap.add_argument("--qcache", default=None)
     ap.add_argument("--out", default=None)
+    ap.add_argument("--wbits", type=int, default=8)
     a = ap.parse_args()
     dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     torch.backends.cuda.matmul.allow_tf32 = False
-    q = common.load_q(a.weights, a.data, a.qcache)
+    q = common.load_q(a.weights, a.data, a.qcache, wqmax=(1 << (a.wbits - 1)) - 1)
     _, test = common.split(a.data)
     pzs = [p for p, _ in test[:a.n]]
     t0 = time.time()
@@ -85,7 +86,7 @@ def main():
                     print(f"MISMATCH puzzle {i} round {r + 1}: y {np.sum(gy != yn[i])} z {np.sum(gz != zn[i])} "
                           f"ans {np.sum(ga != an[i])} q {gq} vs {qn[i]}")
     t_gpu = time.time() - t0
-    res = {"puzzles": a.n, "rounds": a.rounds, "compared_states": a.n * a.rounds, "mismatches": mism,
+    res = {"wbits": a.wbits, "puzzles": a.n, "rounds": a.rounds, "compared_states": a.n * a.rounds, "mismatches": mism,
            "device": str(torch.cuda.get_device_name(0) if dev.type == "cuda" else "cpu"),
            "golden_seconds": round(t_gold, 1), "gpu_seconds": round(t_gpu, 1)}
     print(json.dumps(res))
