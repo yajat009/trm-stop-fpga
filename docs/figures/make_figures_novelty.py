@@ -53,7 +53,7 @@ def fig6_7():
         m = np.array([g(f"k{k}.{key}")[0] for k in KS]) * 100
         e = np.array([g(f"k{k}.{key}")[1] for k in KS]) * 100
         a.errorbar(KS, m, yerr=e, color=col, marker="o", ms=6, capsize=3)
-        label_end(a, KS[-1], m[-1], lab, col, dy={"Certified race": 8, "Halting-head race": -2}.get(lab, -12))
+        label_end(a, KS[-1], m[-1], lab, col, dy={"Certified race": 11, "Halting-head race": -3}.get(lab, -12))
     a.set_xscale("log", base=2); a.set_xticks(KS); a.set_xticklabels(KS); a.set_xlim(0.8, 60)
     a.set_xlabel("Copies per puzzle (k)"); a.set_ylabel("Exact accuracy, 1,000 test puzzles (%)")
     a.set_title("Accuracy (mean of 3 seeds, bars: std)", fontsize=11, loc="left")
@@ -93,13 +93,13 @@ def fig8_9():
         for i, (res, col) in enumerate((("LUT", C1), ("BRAM", C2), ("URAM", C3), ("DSP", GREY))):
             vals = [100 * (hw[n].get("impl_util") or hw[n]["csynth_util"])[res] / K26[res] for n in names]
             a.bar(x + (i - 1.5) * w, vals, w * 0.9, color=col, label=res)
-        a.axhline(100, color=INK, lw=1, ls="--"); a.text(len(names) - 0.5, 102, "device limit", ha="right", fontsize=9)
+        a.axhline(100, color=INK, lw=1, ls="--"); a.text(-0.6, 103, "device limit", ha="left", fontsize=9)
         lab = []
         for n in names:
             src = "P&R" if hw[n].get("impl_util") else "HLS est."
             lab.append(n.replace("_", "\n") + f"\n({src})")
         a.set_xticks(x); a.set_xticklabels(lab, fontsize=8.5)
-        a.set_ylabel("Share of the K26 device (%)"); a.legend(frameon=False, ncol=4, loc="upper left")
+        a.set_ylabel("Share of the K26 device (%)"); a.legend(frameon=False, ncol=4, loc="upper left", bbox_to_anchor=(0.1, 1.0))
         a.set_title("Multi-slot engine resources (pe = MACs/cycle per slot, ns = slots)", fontsize=11, loc="left")
         save(fig, "fig8_multislot_resources.png")
     if sch:
@@ -107,11 +107,14 @@ def fig8_9():
         rows = []
         for key, v in s.items():
             side, *rest = key.split("|")
-            if side == "fpga" and rest[1] in ("static", "refill") or (side == "fpga" and rest[1] == "race" and rest[2] in ("k2", "k4")):
-                rows.append((f"FPGA {rest[0]}, {rest[1]}{'' if rest[1] != 'race' else ' ' + rest[2]}",
-                             v["energy_per_correct_J"], v["acc"], C1))
-            if side == "gpu" and rest[0] in ("B1", "B64", "B1000"):
-                rows.append((f"A100 bf16 batch {rest[0][1:]}, {rest[1].replace('_', ' ')}", v["energy_per_correct_J"],
+            if side == "fpga" and (rest[0] in ("pe64_ns2", "pe32_ns4_uram") or (rest[0] == "pe32_ns1" and rest[1] == "static")) and (
+                    rest[1] in ("static", "refill") or (rest[1] in ("race", "single-stream") and rest[2] in ("k1", "k2", "k4"))):
+                pol = {"single-stream": "one puzzle at a time"}.get(rest[1], rest[1])
+                if rest[1] in ("race", "single-stream"):
+                    pol += f", {rest[2][1:]} cop{'y' if rest[2] == 'k1' else 'ies'}"
+                rows.append((f"FPGA {rest[0]}, {pol}", v["energy_per_correct_J"], v["acc"], C1))
+            if side == "gpu" and rest[1] in ("B1", "B64", "B1000") and not (rest[1] == "B1" and rest[2] != "static"):
+                rows.append((f"A100 bf16 batch {rest[1][1:]}, {rest[2].replace('_', ' ')}", v["energy_per_correct_J"],
                              v["acc"], C2))
         fig, a = plt.subplots(figsize=(10, 0.32 * len(rows) + 1.2))
         y = np.arange(len(rows))[::-1]
@@ -119,7 +122,7 @@ def fig8_9():
         for yi, r in zip(y, rows):
             a.text(r[1] * 1.08, yi, f"{r[1]:.2f} J  ({r[2]:.1%} correct)", va="center", fontsize=8.5, color=INK)
         a.set_yticks(y); a.set_yticklabels([r[0] for r in rows], fontsize=8.5); a.set_xscale("log")
-        a.set_xlabel("Energy per correct puzzle (J, log scale). FPGA: estimate; A100: measured J per puzzle-round x simulated schedule")
+        a.set_xlabel("Energy per correct puzzle (J, log scale)\nFPGA: vectorless power estimate. A100: measured J/puzzle-round x simulated schedule")
         a.set_title("Energy per correct puzzle, 1,000 test puzzles (blue: FPGA, orange: A100)", fontsize=11, loc="left")
         a.set_xlim(right=a.get_xlim()[1] * 6)
         save(fig, "fig9_energy_per_correct.png")
@@ -174,6 +177,9 @@ def fig11():
         for tt, gl in ((t, "round"), (t / 3, "y update")):
             a.axvline(tt * 1e3, color="#d0d0d0", lw=1)
     a.set_xscale("log"); a.set_yscale("log"); a.set_ylim(1e-4, 1e3)
+    a.text(400, 3e-4, "built engines\n(P&R estimates)", ha="center", fontsize=9, color=INK2)
+    a.text(2.34, 3e-4, "proposal\ntarget", ha="center", fontsize=9, color=INK2)
+    a.text(0.0234, 3e-4, "100x\ntarget", ha="center", fontsize=9, color=INK2)
     a.set_xlabel("Time between stop decisions (ms, log scale); grey lines: our engines and projected engines")
     a.set_ylabel("Extra time for host-decided stopping (%)")
     a.legend(frameon=False, fontsize=9, loc="upper right")
@@ -192,8 +198,8 @@ def fig12():
         a.plot(np.arange(1, 17), c, color=col, marker="o", ms=4); label_end(a, 16, c[-1], lab, col)
         chk = d["chk"][nv:, :, 2::3]
         acc = [chk[:, :k].any(axis=(1, 2)).mean() * 100 for k in KS]
-        b.plot(KS, acc, color=col, marker="o"); label_end(b, 16, acc[-1], lab, col)
-    a.set_xlabel("Round"); a.set_ylabel("Exact accuracy, one copy (%)"); a.set_xlim(0.5, 24)
+        b.plot(KS, acc, color=col, marker="o"); label_end(b, 16, acc[-1], lab, col, dy=8 if col == C1 else -8)
+    a.set_xlabel("Round"); a.set_ylabel("Exact accuracy, one copy (%)"); a.set_xlim(0.5, 22); a.set_xticks([1, 4, 8, 12, 16])
     a.set_title("(a) Accuracy by round", fontsize=11, loc="left")
     b.set_xscale("log", base=2); b.set_xticks(KS); b.set_xticklabels(KS); b.set_xlim(0.8, 60)
     b.set_xlabel("Copies per puzzle (k)"); b.set_ylabel("Certified race accuracy, 16 rounds (%)")
