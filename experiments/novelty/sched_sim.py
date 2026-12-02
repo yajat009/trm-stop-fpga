@@ -219,6 +219,19 @@ def main():
                     "lat_p50_s": float(np.percentile(lat, 50)), "lat_p99_s": float(np.percentile(lat, 99)),
                     "energy_per_correct_J": h["power_w"] * t / okn,
                     "utilization": (sr / (steps * ns)) if sr else None})
+            # Single stream (one puzzle at a time, latency-bound): the engine runs all
+            # NS slots in lockstep whether they hold work or not, so time and power per
+            # round are the same with 1 copy (other slots idle) or NS racing copies.
+            t_round = cyc_step / f_hz
+            for k in sorted({1, ns}):
+                R = np.minimum(cert[:, :k].min(axis=1), BUDGET)
+                ok = cert[:, :k].min(axis=1) <= BUDGET
+                t = R * t_round + h["cycles_per_load"] * k / f_hz
+                res["fpga"].setdefault(f"{name}|single-stream|k{k}", []).append({
+                    "seed": seed, "acc": float(ok.mean()), "steps": int(R.sum()), "slot_rounds": int(R.sum() * k),
+                    "makespan_s": float(t.sum()), "correct_per_s": float(ok.sum() / t.sum()),
+                    "lat_p50_s": float(np.percentile(t, 50)), "lat_p99_s": float(np.percentile(t, 99)),
+                    "energy_per_correct_J": float(h["power_w"] * t.sum() / ok.sum()), "utilization": k / ns})
         for B in (1, 8, 64, 512, 1000):
             for pol in ("static", "static_compact", "refill"):
                 res["gpu"].setdefault(f"A100bf16|B{B}|{pol}", []).append({"seed": seed, **gpu_sim(cert, B, pol, at)})
