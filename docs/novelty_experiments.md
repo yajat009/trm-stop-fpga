@@ -35,6 +35,7 @@ the Vivado vectorless power model. No board was used.
 | P2 | Can one engine run many slots for almost no extra time? | Yes. The time per round does not change with the slot count. Memory, not time, limits the slot count. |
 | P3 | Is a finer check, or a smarter give-up, better? | A check after every y update saves 9% to 16% of passes. A restart with a new copy every 4 rounds gives 94.3% (from 91.2%) at the same work. A violation-based give-up is not better than a fixed limit. |
 | P4 | When does on-chip stopping matter? | Only when a round takes less than about 20 ms (Linux host) or 1 ms (bare-metal host). Our engines need 0.46 to 1.04 s per round. |
+| GAR | Does our method beat Gated Answer Resampling (GAR, arXiv 2610.16427) at matched work? | Yes, on our int8 model. Restarts with a symmetry copy and the checker gate: 98.6% at 4.9 copy-rounds, 0 wrong answers. GAR as published (resampled y, halting-head gate): 96.6% at 22.3 copy-rounds, 27.7 wrong answers per 1,000. Resampled y with the checker gate: 97.2% at 6.1 copy-rounds. Symmetry + resampled y is no better than symmetry alone. |
 | P5 | Is int4 safe with the checker? | Yes. 1 copy falls to 86.3%, but 8 copies give 98.6% (int8: 98.6%). 0 wrong certificates. int4 frees memory for twice the slots (pe64 with 4 slots fits; with int8 it does not), but energy per correct puzzle does not improve. |
 
 ## Method common to all steps
@@ -107,11 +108,108 @@ Results, test set, mean of 3 seeds (`results/novelty/p1_racing.json`, Fig. 6 and
   from 97.6% to 98.1%; k = 8 from 98.6% to 98.8%. Racing is a better use of
   work than more rounds.
 
-**Prior work.** Symmetry augmentation at *training* time is known (for
-example, arXiv 2611.28971 reports +34.6 points from it for HRM). We found no
-work that races symmetry copies at *inference* time with an exact certificate,
-nor a hardware controller for it. This needs a full literature check before
-submission.
+**Prior work (corrected 2026-12-02).** Symmetry copies at inference are
+*not* new. 2611.28971 (Appendix J) runs 8 random Sudoku symmetries of each
+puzzle and keeps the grid with the highest halting logit (+34.6 points on an
+HRM checkpoint). An earlier version of this file said that 2611.28971 used
+symmetries at training time; that was wrong. Speed is Confidence
+(arXiv 2601.19085) uses digit-permutation test-time augmentation and a
+"halt-first" race, which is our race with the halting head as the gate.
+What these works do not have is the exact certificate as the gate, the
+early stop of all copies at the first certificate, and the hardware. See
+`docs/related_work.md` and the GAR section below.
+
+## GAR comparison: resampled y against symmetry copies
+
+**Question.** GAR (Illouz, arXiv 2610.16427) is the closest prior method. After
+the standard 16-round pass, the halting head re-opens each puzzle whose
+halting logit q is negative. Each retry restarts from the initial state, with
+the blank cells of the answer state y replaced by random directions of the
+norm of y_init. A retry runs 16 rounds and is accepted when q >= 0. We ask:
+on our int8 model and the same 1,000 test puzzles, is a symmetry copy a better
+restart source than a resampled y, and is the checker a better gate than the
+halting head?
+
+**Method.**
+
+* `trm_gpu.resample_y` follows GAR Algorithm 1, line 6, in the integer
+  state format: each blank cell of y gets eps / |eps| x |y_init|
+  (eps ~ N(0, I), 256 values), rounded to the int16 state grid. The prefix
+  and the given cells keep y_init. z restarts from z_init.
+* `run_traces.py --copies 17 --source {y, sym, sym+y}`: copy 0 is the
+  standard pass; copies 1 to 16 are 16 independent restart draws (seeds 0,
+  1, 2). The three sources: resampled y on the plain puzzle (GAR), a symmetry
+  copy with the standard y_init (ours), and a symmetry copy with a resampled
+  y (combined). Because a restart carries no state, the first d rounds of a
+  copy are exactly a retry of depth d.
+* The traces ran on A30 GPUs (the A100 queue was full). Copy 0 and the
+  symmetry copies match the earlier A100 traces bit for bit.
+* `analyze_gar.py` replays three gates over these traces. **halt** is GAR as
+  published: q >= 0 at the end of a block, at most R retries, and a fallback
+  to the grid with the highest q. **haltearly** reads q after every round.
+  **check** is ours: the exact checker after every round. Work is in
+  copy-rounds (one copy, one round), mean per puzzle.
+
+**Results** (mean of 3 seeds; full table in `results/novelty/gar_table.md`;
+Fig. 13):
+
+| Method (one slot, R = 16 retries) | Accuracy | Wrong answers accepted per 1,000 | Work (copy-rounds) |
+|---|---|---|---|
+| Standard pass, 16 rounds, checker stop | 91.2% | 0 | 3.6 |
+| GAR as published: resampled y, halting-head gate, 16-round blocks | 96.6% | 27.7 | 22.3 |
+| Symmetry copy, halting-head gate, 16-round blocks | 99.5% | 0 | 20.8 |
+| Resampled y, checker gate, 16-round blocks | 98.2% | 0 | 12.2 |
+| Symmetry copy, checker gate, 16-round blocks | 99.5% | 0 | 7.6 |
+| Resampled y, checker gate, 4-round blocks | 97.2% | 0 | 6.1 |
+| **Symmetry copy, checker gate, 4-round blocks** | **98.6%** | **0** | **4.9** |
+| Symmetry copy + resampled y, checker gate, 4-round blocks | 98.4% | 0 | 5.2 |
+
+| Parallel race, k copies, checker gate, 16 rounds | k = 2 | k = 4 | k = 8 | k = 16 |
+|---|---|---|---|---|
+| Resampled y | 93.7% (6.1) | 95.6% (10.2) | 97.0% (17.6) | 98.1% (29.7) |
+| Symmetry copy | 95.6% (5.4) | 97.9% (8.5) | 98.7% (14.3) | 99.5% (24.0) |
+| Symmetry copy + resampled y | 95.3% (5.7) | 97.7% (9.2) | 98.8% (15.3) | 99.4% (26.2) |
+
+(Accuracy, with the work in copy-rounds in brackets.)
+
+Paired differences in accuracy (per puzzle and seed; 95% bootstrap interval,
+10,000 resamples):
+
+* Symmetry minus resampled y, checker gate, 4-round blocks, R = 16:
+  +1.3 points [+0.8, +1.9], with less work (4.9 against 6.1).
+* The same with 16-round blocks: +1.4 points [+0.9, +1.8] (7.6 against 12.2).
+* Race with 4 copies: +2.3 points [+1.6, +2.9]. With 16 copies: +1.5 points
+  [+1.0, +1.9].
+* Combined minus symmetry alone, 4-round blocks: -0.2 points [-0.6, +0.3].
+  Adding a resampled y to a symmetry copy does not help.
+* Checker gate minus GAR's gate, both with resampled y and 16-round blocks:
+  +1.6 points [+1.2, +2.1], at 12.2 against 22.3 copy-rounds.
+
+**Why GAR's gate fails here.** Over all 16 retries of seed 0, the halting
+head accepts (q >= 0) 14,658 resampled-y blocks; 1,137 of them (7.8%) are
+wrong. For symmetry copies it accepts 14,659 blocks and 7 are wrong (0.05%).
+Almost all wrong accepted grids are complete, valid Sudoku grids (0 broken
+rows, columns or boxes) that disagree with exactly one clue and differ from
+the solution in about 32 cells. The halting head does not see the clue
+mismatch. The checker rejects every one of them. A symmetry copy is an input
+of the kind the model was trained on (the training data uses the same
+augmentations), and its y_init is the standard one; a resampled y is a state
+the model never saw in training. This is our explanation, not a tested cause.
+
+**Limits of this comparison.**
+
+* One checkpoint (our extA int8 model, D = 256), not GAR's. GAR reports a
+  reliable gate on its own checkpoint (no lost puzzle on Sudoku-Extreme),
+  so the wrong-accept rate of the halting head depends on the model.
+* Our standard pass is stronger (91.2%) than GAR's (85.9%), so there are
+  fewer failures to recover (88 against 141 per 1,000).
+* We ran R up to 16, not 64.
+* The resampling is quantized to int16. A float run may behave slightly
+  differently.
+* In hardware, a symmetry copy needs no new data path (the job record
+  already carries the digit map and the cell map). A resampled y needs
+  81 x 256 int16 values per restart from the host, or an on-chip Gaussian
+  generator. Neither is built.
 
 ## P2: multi-slot engine
 
@@ -302,19 +400,39 @@ host. The paper should state H3 as a condition, not as a measured result.
 * The Linux interrupt-to-user-space time is an assumption, not a measurement.
 * The literature check on inference-time symmetry racing is not complete.
 
-## Novelty claims we can make
+## Novelty claims we can make (restated 2026-12-02, after the GAR comparison)
 
-1. Certified racing of symmetry copies at inference time for a recursive
-   reasoning model: +6.7 points at k = 4 with 0 wrong answers (measured on GPU,
-   bit-exact with the int8 hardware).
-2. A multi-slot accelerator with per-slot exact-certificate stop, refill and
-   race control, checked in C simulation against a Python reference
-   controller.
-3. Restarts with a new symmetry copy: +3.1 points for no extra work, in one slot.
-4. The exact checker makes aggressive quantization (int4) safe, and racing
-   recovers its accuracy.
-5. An analytic condition for when on-chip stopping matters (H3).
+Prior work already has: symmetry test-time augmentation with selection by
+the halting head (2611.28971, Speed is Confidence), a halt-first race
+(Speed is Confidence), and gated restarts with a resampled answer state
+(GAR). We therefore claim only the following, each with its evidence:
 
+1. **(a) Exact-certificate gating.** The gate is the Sudoku checker, run
+   after every round. It accepted 0 wrong grids in all runs (2.76 M checks in
+   P1, and every GAR-comparison run). It has no threshold. On our model,
+   GAR's halting-head gate accepts 27.7 wrong grids per 1,000 puzzles with
+   resampled y. The checker gate also stops inside a block, which cuts work:
+   98.2% at 12.2 copy-rounds against GAR's 96.6% at 22.3 (same restart source).
+2. **(b) Symmetry copies as the restart source.** At matched work and the
+   same gate, a symmetry copy beats a resampled y: +1.3 points in one slot
+   (98.6% against 97.2%, with less work) and +2.3 points in a 4-copy race.
+   Combining the two adds nothing. This is measured on one model only.
+3. **(c) Race and restart in hardware slots with refill.** The multi-slot
+   engine runs copies in lockstep with shared weight reads, stops each slot
+   on its own certificate, kills the other copies of a solved puzzle and
+   refills the slot. C simulation matches the reference controller exactly.
+   Time, power and energy are estimates (no board).
+4. **(d) int4 safety by certificate.** With int4 weights, single-copy
+   accuracy falls to 86.3%, the checker still accepts 0 wrong grids, and an
+   8-copy race gives 98.6% (equal to int8).
+
+Dropped or weakened claims:
+
+* "Racing symmetry copies at inference is new": dropped (2611.28971,
+  Speed is Confidence).
+* "Restarts with a new copy are new": weakened to the comparison of restart
+  sources in (b); gated restarts are GAR's.
+* The H3 model (P4) stays a model, not a result.
 
 ## How to reproduce
 
@@ -327,6 +445,8 @@ python3 experiments/novelty/run_traces.py --weights runs/extA/weights.npz --data
 python3 experiments/novelty/run_traces.py --weights runs/extA/weights.npz --data data/test.csv --seed 0 --copies 16 --wbits 4 --out results/novelty/traces_int4_k16_seed0.npz
 python3 experiments/novelty/analyze_racing.py
 python3 experiments/novelty/analyze_p3.py
+python3 experiments/novelty/run_traces.py --weights runs/extA/weights.npz --data data/test.csv --seed 0 --copies 17 --source y --out results/novelty/traces_y_k17_seed0.npz   # also --source sym, sym+y; seeds 0-2
+python3 experiments/novelty/analyze_gar.py > results/novelty/gar_table.md
 NS=4 EXTRA_CFLAGS="-DTRM_NS=4 -DTRM_MV_PE=32 -DTRM_STATE_URAM" REMOTE_DIR=trm-multi-pe32-ns4-uram REPORT=trm_multi_pe32_ns4_uram scripts/remote_hls.sh trm_multi "csim synth impl"
 python3 scripts/collect_multi.py > results/novelty/p2_hw_table.md
 python3 experiments/novelty/sched_sim.py > results/novelty/p2_sched_table.md

@@ -207,5 +207,61 @@ def fig12():
     save(fig, "fig12_int4.png")
 
 
+def fig13():
+    g = J("gar.json")
+    if not g:
+        return
+    S = g["summary"]
+    RS = [0, 1, 2, 4, 8, 16]
+    col = {"y": C2, "sym": C1, "sympy": C3}
+    name = {"y": "resampled y (GAR)", "sym": "symmetry copy", "sympy": "symmetry copy + resampled y"}
+    fig = plt.figure(figsize=(18, 5.2))
+    a = fig.add_subplot(1, 3, 1); b = fig.add_subplot(1, 3, 2, sharey=a); c3 = fig.add_subplot(1, 3, 3)
+    # (a) sequential restarts in one slot
+    for src in ("y", "sym", "sympy"):
+        for gate, d, ls, mk, fld in (("halt", 16, "--", "o", "acc_with_fallback"), ("check", 16, "-", "o", "acc_gated"),
+                                     ("check", 4, "-", "s", "acc_gated")):
+            if src == "sympy" and gate == "halt":
+                continue
+            ks = [f"{src}|{gate}|d{d}|R{R}" for R in RS]
+            if not all(k in S for k in ks):
+                continue
+            xs = [S[k]["work_mean"][0] for k in ks]; ys = [100 * S[k][fld][0] for k in ks]
+            gl = "halting-head gate, 16-round blocks" if gate == "halt" else f"checker gate, {d}-round blocks"
+            a.plot(xs, ys, color=col[src], ls=ls, marker=mk, ms=5, label=f"{name[src]}; {gl}")
+    for ax in (a, b):
+        ax.set_xscale("log"); ax.set_xticks([2, 4, 8, 16, 32]); ax.set_xticklabels(["2", "4", "8", "16", "32"])
+        ax.minorticks_off()
+    a.set_xlabel("Work per puzzle (copy-rounds, mean; log scale)")
+    a.set_ylabel("Exact accuracy, 1,000 test puzzles (%)")
+    a.set_title("(a) Restarts in one slot, R = 0..16 retries", fontsize=11, loc="left")
+    a.legend(frameon=False, fontsize=8, loc="lower right")
+    # (b) parallel race over k copies (checker gate)
+    for src in ("y", "sym", "sympy"):
+        ks = [f"{src}|race|k{k}" for k in KS]
+        if not all(k in S for k in ks):
+            continue
+        xs = [S[k]["work_mean"][0] for k in ks]; ys = [100 * S[k]["acc_gated"][0] for k in ks]
+        b.plot(xs, ys, color=col[src], marker="D", ms=5, label=name[src])
+        for k, x, y in zip(KS, xs, ys):
+            if src == "sym":
+                b.annotate(f"k={k}", (x, y), xytext=(4, -12), textcoords="offset points", fontsize=8, color=INK2)
+    b.set_xlabel("Work per puzzle (copy-rounds, mean; log scale)")
+    b.set_title("(b) Parallel race of k copies, checker gate, 16 rounds", fontsize=11, loc="left")
+    b.legend(frameon=False, fontsize=9, loc="lower right")
+    # (c) wrong grids accepted by the halting-head gate (the checker gate accepts none)
+    for src in ("y", "sym", "sympy"):
+        ks = [f"{src}|halt|d16|R{R}" for R in RS]
+        if all(k in S for k in ks):
+            c3.plot(RS, [S[k]["wrong_accepts"][0] for k in ks], color=col[src], marker="o", ms=5, label=name[src])
+    c3.text(1.1, 1.6, "symmetry copy and checker gate (any source): 0", fontsize=9, color=INK)
+    c3.set_xscale("symlog", linthresh=1); c3.set_xticks(RS); c3.set_xticklabels([str(r) for r in RS]); c3.minorticks_off()
+    c3.set_xlabel("Retries R (halting-head gate, 16-round blocks)")
+    c3.set_ylabel("Wrong grids accepted per 1,000 puzzles")
+    c3.set_title("(c) Wrong accepts of the halting-head gate", fontsize=11, loc="left")
+    c3.legend(frameon=False, fontsize=9, loc="upper left")
+    save(fig, "fig13_gar_vs_symmetry.png")
+
+
 if __name__ == "__main__":
-    fig6_7(); fig8_9(); fig10(); fig11(); fig12()
+    fig6_7(); fig8_9(); fig10(); fig11(); fig12(); fig13()

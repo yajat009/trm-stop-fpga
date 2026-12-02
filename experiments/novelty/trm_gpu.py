@@ -227,15 +227,33 @@ def invert_transform(grid_t, tf):
 # Runner
 # ---------------------------------------------------------------------------
 
+def resample_y(model: GpuIntTRM, y, digits, eps):
+    """GAR-style answer resampling (Illouz, arXiv 2610.16427, Alg. 1 line 6) in
+    the integer state format: every blank cell of y gets a fresh direction
+    eps_i / |eps_i| scaled to |y_init| (norm of the quantized initial vector),
+    rounded to the int16 state grid. The prefix and the given cells keep y_init.
+    eps: [B, 81, D] float64 tensor of standard normal draws."""
+    yi = model.y_init.reshape(-1).to(torch.float64)
+    nrm = torch.sqrt((yi * yi).sum())
+    v = eps * (nrm / torch.sqrt((eps * eps).sum(-1, keepdim=True)))
+    v = sat16(torch.floor(v + 0.5).to(I64))
+    blank = (digits == 0).unsqueeze(-1)
+    y = y.clone()
+    y[:, PUZ:] = torch.where(blank, v, y[:, PUZ:])
+    return y
+
+
 @torch.no_grad()
 def run_traces(model: GpuIntTRM, puz, sol, n_rounds, t_rec=3, n_lat=6, batch=1024, log=None,
-               keep_answers=False):
+               keep_answers=False, eps_fn=None):
     """puz, sol: [N, 81] int arrays (already transformed). Runs every puzzle
     for n_rounds rounds with no stopping and returns per-y-update arrays of
     shape [N, n_rounds * t_rec]:
       correct, chk (bool), q (int64), viol, mis, wrong (uint8),
       changed (answer differs from the previous y update; False at u = 0).
     With keep_answers, also "ans": [N, n_rounds, 81] uint8, the answer after each round.
+    eps_fn(start, stop) -> (eps [b, 81, D], keep [b] bool) resamples y (GAR) on
+    the rows where keep is False.
     """
     dev = model.dev
     units_t = torch.as_tensor(UNITS, device=dev)
@@ -249,6 +267,11 @@ def run_traces(model: GpuIntTRM, puz, sol, n_rounds, t_rec=3, n_lat=6, batch=102
         dg = torch.as_tensor(np.asarray(puz[s:s + batch]), dtype=I64, device=dev)
         sl = torch.as_tensor(np.asarray(sol[s:s + batch]), dtype=I64, device=dev)
         x, y, z = model.init_state(dg)
+        if eps_fn is not None:   # rows -> [b, 81, D] normal draws, or None for rows kept at y_init
+            eps, keep = eps_fn(s, s + len(dg))
+            if eps is not None:
+                y2 = resample_y(model, y, dg, torch.as_tensor(eps, dtype=torch.float64, device=dev))
+                y = torch.where(torch.as_tensor(keep, device=dev)[:, None, None], y, y2)
         prev = None
         u = 0
         for r in range(n_rounds):
