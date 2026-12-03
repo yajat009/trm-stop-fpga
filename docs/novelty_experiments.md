@@ -36,6 +36,7 @@ the Vivado vectorless power model. No board was used.
 | P3 | Is a finer check, or a smarter give-up, better? | A check after every y update saves 9% to 16% of passes. A restart with a new copy every 4 rounds gives 94.3% (from 91.2%) at the same work. A violation-based give-up is not better than a fixed limit. |
 | P4 | When does on-chip stopping matter? | Only when a round takes less than about 20 ms (Linux host) or 1 ms (bare-metal host). Our engines need 0.46 to 1.04 s per round. |
 | GAR | Does our method beat Gated Answer Resampling (GAR, arXiv 2610.16427) at matched work? | Yes, on our int8 model. Restarts with a symmetry copy and the checker gate: 98.6% at 4.9 copy-rounds, 0 wrong answers. GAR as published (resampled y, halting-head gate): 96.6% at 22.3 copy-rounds, 27.7 wrong answers per 1,000. Resampled y with the checker gate: 97.2% at 6.1 copy-rounds. Symmetry + resampled y is no better than symmetry alone. |
+| N5 | Does the GAR comparison change with 64 retries (extA, seed 0)? | No. GAR's gate stays at 96.7% (33 wrong accepts per 1,000); the checker gate with the same draws gives 98.9% at the same work. Symmetry copies with the checker: 99.7% at 6.0 to 10.2 copy-rounds. |
 | N2 | Do the results hold on GAR's own checkpoint (float, GAR's code and pool)? | Partly. The checker gate: 0 wrong accepts and about a third less work than GAR's gate (99.5% at 21.6 against GAR's 99.3% at 33.5, R = 64). Symmetry copies alone do not beat resampled y here (equal at R = 16, -0.4 points at R = 64). Symmetry + resampled y with the checker gate is best: 99.8% at 14.6. |
 | N1 | Do the results hold on a second checkpoint (extC)? | Yes. Bit-exact again. Symmetry copies beat resampled y by +2.4 points (check gate, d4: 98.4% against 96.0%). 0 wrong certificates. GAR's gate accepts 6.0 wrong grids per 1,000 (extA: 27.7). int4 with 8 copies: 98.6%. |
 | N4 | Can weight reuse across positions bring a round near 20 ms? | Not yet measured. The engine is bit-exact in C simulation for PP = 1 to 16. A cycle model (calibrated to csynth within 0.02% at PP = 1, 4% at PP = 8) estimates 107 ms per round for pe32 PP = 8 as coded, and 32 to 35 ms with a shared MAC array (pe64, PP = 16). pe32 PP = 8 does NOT fit: placement fails (LUT 185% in csynth, 3,980 CLBs needed, 3,196 free). The shared builds are in synthesis. 20 ms needs about 1,100 MACs per cycle. |
@@ -219,6 +220,33 @@ the model never saw in training. This is our explanation, not a tested cause.
   already carries the digit map and the cell map). A resampled y needs
   81 x 256 int16 values per restart from the host, or an on-chip Gaussian
   generator. Neither is built.
+
+## N5: GAR comparison with 64 retries (extA)
+
+Added 2026-12-03. Same setup as the GAR comparison above, but 65 draws per
+puzzle (R = 64 retries, as in GAR's paper), seed 0 only (one seed; the
+R = 16 results above have 3). Sources y and sym. `results/novelty/n5/`.
+
+| Method (block d, R retries) | Accuracy | Wrong accepts per 1,000 | Work |
+|---|---|---|---|
+| GAR as published (y, halt gate, d16, R64) | 96.7% | 33 | 23.9 |
+| y, check gate, d16, R64 | 98.9% | 0 | 23.9 |
+| y, check gate, d4, R64 | 98.8% | 0 | 10.2 |
+| sym, check gate, d16, R64 | 99.7% | 0 | 10.2 |
+| sym, check gate, d4, R64 | 99.7% | 0 | 6.0 |
+| race k = 64: y / sym | 98.9% / 99.7% | 0 | 96.4 / 77.5 |
+
+Paired differences (95% bootstrap over puzzles, one seed):
+
+* Checker gate - GAR's gate, same y draws, d16, R64: +2.2 points [+1.3, +3.1]
+  at the same work. More retries do not help GAR's gate here (96.6% at R16,
+  96.7% at R64), because its wrong accepts grow (27 to 33): it commits wrong
+  grids instead of retrying.
+* sym - y, checker gate, R64: +0.8 [+0.3, +1.4] (d16) and +0.9 [+0.4, +1.5]
+  (d4), with less work.
+
+On extA the symmetry advantage holds at 64 retries (it shrinks from about
++2 points at R16 to about +0.9). On GAR's float checkpoint (N2) it does not.
 
 ## N2: GAR's own checkpoint and setting
 
