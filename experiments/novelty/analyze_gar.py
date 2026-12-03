@@ -46,7 +46,8 @@ def load(path):
     d = np.load(path)
     nv = int(d["n_val"])
     sl = slice(nv, None)
-    return {"chk": d["chk"][sl, :, 2::3], "cor": d["correct"][sl, :, 2::3], "q": d["q"][sl, :, 2::3],
+    st = int(d["stride"]) if "stride" in d else 3  # run_traces.py: 3 entries per round; gar_ckpt_eval.py: 1
+    return {"chk": d["chk"][sl, :, st - 1::st], "cor": d["correct"][sl, :, st - 1::st], "q": d["q"][sl, :, st - 1::st],
             "seed": int(d["seed"])}
 
 
@@ -109,15 +110,20 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--traces", default="results/novelty")
     ap.add_argument("--out", default="results/novelty/gar.json")
+    ap.add_argument("--k", type=int, default=17, help="draws per file (file tag k<K>); retries up to K - 1")
     a = ap.parse_args()
+    global RS
+    RS = tuple(r for r in (0, 1, 2, 4, 8, 16, 32, 64) if r < a.k)
+    RMAX = RS[-1]
+    KS = tuple(k for k in (1, 2, 4, 8, 16, 32, 64) if k <= a.k)
     res = {"per_seed": {}, "paired": {}}
     rng = np.random.default_rng(0)
     seeds = sorted({int(f.split("seed")[-1].split(".")[0])
-                    for f in glob.glob(os.path.join(a.traces, "traces_y_k17_seed*.npz"))})
+                    for f in glob.glob(os.path.join(a.traces, f"traces_y_k{a.k}_seed*.npz"))})
     raw = {}
     for s in seeds:
-        T = {src: load(os.path.join(a.traces, f"traces_{src}_k17_seed{s}.npz")) for src in SOURCES
-             if os.path.exists(os.path.join(a.traces, f"traces_{src}_k17_seed{s}.npz"))}
+        T = {src: load(os.path.join(a.traces, f"traces_{src}_k{a.k}_seed{s}.npz")) for src in SOURCES
+             if os.path.exists(os.path.join(a.traces, f"traces_{src}_k{a.k}_seed{s}.npz"))}
         # copy 0 is the same standard pass in every file
         base = next(iter(T.values()))
         for t in T.values():
@@ -131,7 +137,7 @@ def main():
                         o = seq_restarts(t, d, R, gate)
                         out[f"{src}|{gate}|d{d}|R{R}"] = summ(o)
                         raw[(s, src, gate, d, R)] = o
-            for k in (1, 2, 4, 8, 16):
+            for k in KS:
                 o = race(t, k)
                 out[f"{src}|race|k{k}"] = summ(o)
                 raw[(s, src, "race", k)] = o
@@ -155,6 +161,15 @@ def main():
         "race k16: sym - y": (("sym", "race", 16), ("y", "race", 16)),
         "race k4: sym - y": (("sym", "race", 4), ("y", "race", 4)),
     }
+    if RMAX > 16:
+        comps.update({
+            f"check d16 R{RMAX}: sym - y": (("sym", "check", 16, RMAX), ("y", "check", 16, RMAX)),
+            f"check d4 R{RMAX}: sym - y": (("sym", "check", 4, RMAX), ("y", "check", 4, RMAX)),
+            f"check d16 R{RMAX} (ours) - halt d16 R{RMAX} (GAR), y source, with fallback":
+                (("y", "check", 16, RMAX), ("y", "halt", 16, RMAX)),
+            f"halt d16 R{RMAX}: sym - y (with fallback)": (("sym", "halt", 16, RMAX), ("y", "halt", 16, RMAX)),
+        })
+    comps = {n: v for n, v in comps.items() if all(x[0] in {k[1] for k in raw} for x in v)}
     for name, (ka, kb) in comps.items():
         field = "with_fallback" if "fallback" in name else "gated_correct"
         res["paired"][name] = {"diff_ci95": paired(pool(ka, field), pool(kb, field), rng),
@@ -176,7 +191,7 @@ def main():
                     print(f"| {src} | {gate} | {d} | {R} | {v['acc_gated'][0]:.1%} | {v['acc_with_fallback'][0]:.1%} | "
                           f"{v['wrong_accepts'][0]:.1f} | {v['work_mean'][0]:.2f} |")
     for src in SOURCES:
-        for k in (1, 2, 4, 8, 16):
+        for k in KS:
             v = S.get(f"{src}|race|k{k}")
             if v:
                 print(f"| {src} | race k={k} | 16 | - | {v['acc_gated'][0]:.1%} | {v['acc_with_fallback'][0]:.1%} | 0 | "

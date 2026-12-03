@@ -2,6 +2,7 @@
 # Ship the repo to the EECS server and run Vitis HLS there.
 #   scripts/remote_hls.sh <top> ["csim synth cosim"] [host]
 # Needs the `balboa` ssh alias (see README) and, off campus, the UCI VPN.
+# Without the VPN: SSH_OPTS="-J hpc3" (HPC3 can reach EECS port 22).
 # Copies back build/hls_<top>/sol1/syn/report into reports/<top>/.
 set -e
 TOP=${1:?usage: remote_hls.sh <top> [steps] [host]}
@@ -27,11 +28,11 @@ else
   EXTRA=""
 fi
 COPYFILE_DISABLE=1 tar --no-xattrs -cf - --exclude third_party --exclude .git --exclude 'build/hls_*' --exclude 'build/tb_*' --exclude build/model_full --exclude build/data --exclude build/extA --exclude 'build/multi_real*' --exclude reports . |
-  ssh "$HOST" "mkdir -p $REMOTE_DIR && cd $REMOTE_DIR && tar xf -"
+  ssh $SSH_OPTS "$HOST" "mkdir -p $REMOTE_DIR && cd $REMOTE_DIR && tar xf -"
 
-ssh "$HOST" "cd $REMOTE_DIR && env EXTRA_CFLAGS='$EXTRA_CFLAGS' bash scripts/vitis_run.sh $TOP '$STEPS' $EXTRA" || rc=$?
+ssh $SSH_OPTS "$HOST" "cd $REMOTE_DIR && env EXTRA_CFLAGS='$EXTRA_CFLAGS' bash scripts/vitis_run.sh $TOP '$STEPS' $EXTRA" || rc=$?
 
 mkdir -p "reports/$REPORT"
-ssh "$HOST" "cd $REMOTE_DIR/build && tar cf - hls_$TOP.log hls_$TOP/sol1/syn/report hls_$TOP/sol1/impl/report" | tar xf - -C "reports/$REPORT" 2>/dev/null || true
+ssh $SSH_OPTS "$HOST" "cd $REMOTE_DIR/build && tar cf - hls_$TOP.log hls_$TOP/sol1/syn/report hls_$TOP/sol1/impl/report" | tar xf - -C "reports/$REPORT" 2>/dev/null || true
 echo "reports copied to reports/$REPORT"
 exit ${rc:-0}

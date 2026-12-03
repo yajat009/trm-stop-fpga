@@ -6,6 +6,7 @@
 #   pe64_ns1_pp16_sh  shared MAC array,                      model: 880 DSP,  35 ms/round
 # Model numbers are estimates from experiments/novelty/n4_cycle_model.py.
 cd "$(dirname "$0")/.."
+export SSH_OPTS=${SSH_OPTS:-}  # e.g. "-J hpc3" without the VPN
 mkdir -p build/hlslogs
 for cfg in "32 8 0" "64 8 1" "64 16 1"; do
   set -- $cfg; PE=$1; PP=$2; SH=$3
