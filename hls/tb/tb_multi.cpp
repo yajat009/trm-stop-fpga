@@ -34,6 +34,14 @@ int main(int argc, char** argv) {
   fj >> n_sup >> t_rec >> n_lat >> rule >> k >> thresh >> stable_n >> race >> n_jobs;
   std::vector<ap_uint<32>> jobs(n_jobs * JOB_WORDS);
   for (auto& w : jobs) { long long v; fj >> v; w = v; }
+  if (race) {  // trm_multi.h: in race mode the copies of a group must be queued contiguously
+    for (long long i = 1; i < n_jobs; ++i)
+      for (long long j = 0; j + 1 < i; ++j)
+        if (jobs[i * JOB_WORDS] == jobs[j * JOB_WORDS] && jobs[(i - 1) * JOB_WORDS] != jobs[i * JOB_WORDS]) {
+          std::printf("FAIL: group %u is not queued contiguously\n", (unsigned)jobs[i * JOB_WORDS]);
+          return 1;
+        }
+  }
   MultiCfg cfg;
   cfg.n_sup = n_sup; cfg.t_rec = t_rec; cfg.n_lat = n_lat; cfg.race = race;
   cfg.stop.rule = rule; cfg.stop.k = k; cfg.stop.halt_thresh = thresh; cfg.stop.stable_n = stable_n;

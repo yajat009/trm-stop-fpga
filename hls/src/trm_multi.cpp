@@ -252,6 +252,7 @@ inline q16_t res_shift(q16_t v, ap_uint<4> s) {
   return s == 0 ? v : q16_t(rshift_round((long long)v, (int)s));
 }
 
+#ifndef TRM_SHARED  // per-call-site datapath; TRM_SHARED uses mix() below instead
 // Token mixing: PP channels d0..d0+PP-1 of every slot share each weight
 // fetch (lane s*PP + k is channel d0 + k of slot s). D is a multiple of PP.
 void tok_mix(q16_t H[NS][L][D], int l) {
@@ -348,6 +349,7 @@ ch_pos:
     }
   }
 }
+#endif  // !TRM_SHARED
 
 #ifdef TRM_SHARED
 // ---------------------------------------------------------------------------
@@ -384,12 +386,21 @@ flat:
   for (int t = 0; t < OUT * steps; ++t) {
 #pragma HLS PIPELINE II = 1
 #pragma HLS LOOP_TRIPCOUNT min = 776 max = 3072
+    // one weight word per cycle, selected once and shared by all lanes (the
+    // first version called wsel inside the lane loop; HLS's front end then ran
+    // for over 3 hours at about 70 GB before we stopped it)
+    wq_t wv[MV_PE];
+#pragma HLS ARRAY_PARTITION variable = wv complete
+    for (int p = 0; p < MV_PE; ++p) {
+#pragma HLS UNROLL
+      wv[p] = wsel(m, l, o, i0 + p);
+    }
     for (int s = 0; s < NL; ++s) {
 #pragma HLS UNROLL
       acc_t part = 0;
       for (int p = 0; p < MV_PE; ++p) {
 #pragma HLS UNROLL
-        part += wsel(m, l, o, i0 + p) * x[s][i0 + p];
+        part += wv[p] * x[s][i0 + p];
       }
       acc_t sum = (i0 == 0 ? acc_t(0) : acc[s]) + part;
       acc[s] = sum;

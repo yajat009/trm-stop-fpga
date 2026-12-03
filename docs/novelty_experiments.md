@@ -36,9 +36,11 @@ the Vivado vectorless power model. No board was used.
 | P3 | Is a finer check, or a smarter give-up, better? | A check after every y update saves 9% to 16% of passes. A restart with a new copy every 4 rounds gives 94.3% (from 91.2%) at the same work. A violation-based give-up is not better than a fixed limit. |
 | P4 | When does on-chip stopping matter? | Only when a round takes less than about 20 ms (Linux host) or 1 ms (bare-metal host). Our engines need 0.46 to 1.04 s per round. |
 | GAR | Does our method beat Gated Answer Resampling (GAR, arXiv 2610.16427) at matched work? | Yes, on our int8 model. Restarts with a symmetry copy and the checker gate: 98.6% at 4.9 copy-rounds, 0 wrong answers. GAR as published (resampled y, halting-head gate): 96.6% at 22.3 copy-rounds, 27.7 wrong answers per 1,000. Resampled y with the checker gate: 97.2% at 6.1 copy-rounds. Symmetry + resampled y is no better than symmetry alone. |
+| N5 | Does the GAR comparison change with 64 retries (extA, seed 0)? | No. GAR's gate stays at 96.7% (33 wrong accepts per 1,000); the checker gate with the same draws gives 98.9% at the same work. Symmetry copies with the checker: 99.7% at 6.0 to 10.2 copy-rounds. |
+| N2 | Do the results hold on GAR's own checkpoint (float, GAR's code and pool)? | Partly. The checker gate: 0 wrong accepts and about a third less work than GAR's gate (99.5% at 21.6 against GAR's 99.3% at 33.5, R = 64). Symmetry copies alone do not beat resampled y here (equal at R = 16, -0.4 points at R = 64). Symmetry + resampled y with the checker gate is best: 99.8% at 14.6. |
 | N1 | Do the results hold on a second checkpoint (extC)? | Yes. Bit-exact again. Symmetry copies beat resampled y by +2.4 points (check gate, d4: 98.4% against 96.0%). 0 wrong certificates. GAR's gate accepts 6.0 wrong grids per 1,000 (extA: 27.7). int4 with 8 copies: 98.6%. |
-| N4 | Can weight reuse across positions bring a round near 20 ms? | Not yet measured. The engine is bit-exact in C simulation for PP = 1 to 16. A cycle model (calibrated to csynth within 0.02%) estimates 107 ms per round for the largest design that fits as coded, and 32 to 35 ms with a shared MAC array (pe64, PP = 16). 20 ms needs about 1,100 MACs per cycle; DSPs are the limit. Synthesis waits for the VPN. |
-| P5 | Is int4 safe with the checker? | Yes. 1 copy falls to 86.3%, but 8 copies give 98.6% (int8: 98.6%). 0 wrong certificates. int4 frees memory for twice the slots (pe64 with 4 slots fits; with int8 it does not), but energy per correct puzzle does not improve. |
+| N4 | Can weight reuse across positions bring a round near 20 ms? | Not yet measured. The engine is bit-exact in C simulation for PP = 1 to 16. A cycle model (calibrated to csynth within 0.02% at PP = 1, 4% at PP = 8) estimates 107 ms per round for pe32 PP = 8 as coded, and 32 to 35 ms with a shared MAC array (pe64, PP = 16). pe32 PP = 8 does NOT fit: placement fails (LUT 185% in csynth, 3,980 CLBs needed, 3,196 free). The shared builds are in synthesis. 20 ms needs about 1,100 MACs per cycle. |
+| P5 | Is int4 safe with the checker? | Yes. 1 copy falls to 86.3%, but 8 copies give 98.5% (int8: 98.7%; 3 seeds). 0 wrong certificates. int4 frees memory for twice the slots (pe64 with 4 slots fits; with int8 it does not), but energy per correct puzzle does not improve. |
 
 ## Method common to all steps
 
@@ -70,7 +72,13 @@ the Vivado vectorless power model. No board was used.
   320 states, 0 mismatches (`results/novelty/bitexact_gpu_vs_golden.json`).
   The golden model needs 135 s for this. The GPU needs 1.4 s.
 * **Accuracy by round, 1 copy, int8**: 28.4%, 71.2%, 80.4%, ... 91.2% at
-  round 16. The float model reaches 93.7% (from the earlier stop-rule study).
+  round 16. Float: 93.7% came from the training-time evaluation (2,000
+  puzzles, seed 123, bf16), not from this 1,000-puzzle test split; the
+  matched float number on the same split (fp32 numpy, `float_p0.py`,
+  `results/novelty/float_p0.json`) is **93.8%** at round 16 (45.0% at round 1),
+  so int8 costs 2.6 points. Float with the checker stop: 93.8% at 3.04 rounds
+  on average, 0 wrong certificates; the halting head (stop at the first
+  q > 0) accepts 9 wrong answers per 1,000.
 * **Checker stop**: 91.2% at 3.59 rounds on average. A stop on the checker
   never loses a correct answer, because a certified answer is correct.
 * **Wrong certificates**: 0 in all three seeds (2.76 M checker calls).
@@ -213,6 +221,96 @@ the model never saw in training. This is our explanation, not a tested cause.
   81 x 256 int16 values per restart from the host, or an on-chip Gaussian
   generator. Neither is built.
 
+## N5: GAR comparison with 64 retries (extA)
+
+Added 2026-12-03. Same setup as the GAR comparison above, but 65 draws per
+puzzle (R = 64 retries, as in GAR's paper), seed 0 only (one seed; the
+R = 16 results above have 3). Sources y and sym. `results/novelty/n5/`.
+
+| Method (block d, R retries) | Accuracy | Wrong accepts per 1,000 | Work |
+|---|---|---|---|
+| GAR as published (y, halt gate, d16, R64) | 96.7% | 33 | 23.9 |
+| y, check gate, d16, R64 | 98.9% | 0 | 23.9 |
+| y, check gate, d4, R64 | 98.8% | 0 | 10.2 |
+| sym, check gate, d16, R64 | 99.7% | 0 | 10.2 |
+| sym, check gate, d4, R64 | 99.7% | 0 | 6.0 |
+| race k = 64: y / sym | 98.9% / 99.7% | 0 | 96.4 / 77.5 |
+
+Paired differences (95% bootstrap over puzzles, one seed):
+
+* Checker gate - GAR's gate, same y draws, d16, R64: +2.2 points [+1.3, +3.1]
+  at the same work. More retries do not help GAR's gate here (96.6% at R16,
+  96.7% at R64), because its wrong accepts grow (27 to 33): it commits wrong
+  grids instead of retrying.
+* sym - y, checker gate, R64: +0.8 [+0.3, +1.4] (d16) and +0.9 [+0.4, +1.5]
+  (d4), with less work.
+
+On extA the symmetry advantage holds at 64 retries (it shrinks from about
++2 points at R16 to about +0.9). On GAR's float checkpoint (N2) it does not.
+
+## N2: GAR's own checkpoint and setting
+
+Added 2026-12-03. We ran GAR's public checkpoint (`TRM-MLP-Sudoku-Extreme.pt`,
+huggingface.co/MaximeILL/GAR_ckpts, sha256 b456fbfb...) with the original TRM
+code (SamsungSAILMontreal/TinyRecursiveModels at commit c011037, as GAR's
+notebook pins) in bf16 on an A30 (`experiments/novelty/gar_ckpt_eval.py`).
+This is GAR's own model (hidden size 512, float), not our int8 model.
+
+* **Pool:** GAR's: 1,000 Sudoku-Extreme test puzzles drawn with
+  `np.random.default_rng(0)` from the 422,786 test puzzles.
+* **GAR's code paths:** the blocks of 16 supervision steps and the y
+  resampling (blank cells of z_H set to random directions at the norm of
+  H_init) follow `SudokuExtreme_GAR.ipynb`. GAR's self-test passes: a restart
+  that resamples nothing replays the standard pass exactly.
+* **Draws:** 65 per puzzle (R = 64 retries, as in GAR), 3 seeds, sources y,
+  sym and sym+y. One step here is one supervision step (one "copy-round").
+* **Environment:** the HPC3 Python env has no einops or pydantic, and we
+  installed no packages. Two small stand-ins in `experiments/novelty/gar_ckpt/`
+  replace them (einops is used only by attention, which this MLP model does
+  not have).
+
+Standard pass: 85.9% after 16 steps. The halting head accepts 1 wrong grid
+per 1,000 at step 16.
+
+| Method (block d steps, R retries) | Accuracy | Wrong accepts per 1,000 | Work |
+|---|---|---|---|
+| **GAR as published** (y, halt gate, d16, R64) | 99.3% | 2.3 | 33.5 |
+| y, check gate, d16, R64 | 99.5% | 0 | 21.6 |
+| sym, check gate, d16, R64 | 99.1% | 0 | 22.7 |
+| **sym+y, check gate, d16, R64** | **99.8%** | 0 | **14.6** |
+| sym+y, check gate, d4, R64 | 99.5% | 0 | 10.7 |
+| GAR (y, halt gate, d16, R16) | 97.9% | 2.3 | 26.7 |
+| y, check gate, d16, R16 | 98.1% | 0 | 14.6 |
+| sym, check gate, d16, R16 | 98.3% | 0 | 13.6 |
+| sym+y, check gate, d16, R16 | 99.1% | 0 | 11.4 |
+| race k = 4: y / sym / sym+y | 94.4% / 95.2% / 96.0% | 0 | 13.1 / 11.7 / 12.4 |
+
+Paired differences (95% bootstrap interval over puzzle x seed;
+`results/novelty/n2/gar_table.md`, `extra_paired.txt`):
+
+* Checker gate - GAR's halt gate, same y draws, d16, R64: +0.20 points
+  [+0.07, +0.37] with 36% less work (21.6 against 33.5).
+* sym+y with the checker gate - GAR, R64: +0.47 points [+0.20, +0.77] with
+  56% less work (14.6 against 33.5).
+* sym - y, checker gate, d16, R16: +0.20 [-0.27, +0.67] (no difference).
+  At R64: -0.43 [-0.73, -0.13] (d16) and -1.30 [-1.80, -0.80] (d4):
+  **symmetry alone is worse than resampled y on this model at many retries.**
+* sym+y - y, checker gate: +1.03 [+0.57, +1.50] at d16 R16; +0.27 [+0.07, +0.50] at d16 R64.
+
+What this means:
+
+* **The checker gate replicates on GAR's model:** 0 wrong accepts, higher or
+  equal accuracy, and about a third less work than GAR's halting-head gate.
+  GAR's gate accepts few wrong grids on this float model (2.3 per 1,000), so
+  the accuracy gain is small.
+* **The restart-source result does not fully replicate.** On our two int8
+  models, symmetry copies beat resampled y (+1.3 to +2.4 points). On GAR's
+  float model they are equal at 16 retries and worse at 64 retries. The best
+  source on GAR's model is the combination (symmetry copy and resampled y).
+  A likely reason: a symmetry copy of a puzzle is still the same puzzle, so
+  after many retries the model fails on the same hard puzzles, while y
+  resampling also changes the start state. We have not tested this.
+
 ## N1: second checkpoint (extC)
 
 Added 2026-12-03. extC is a second Sudoku-Extreme model, trained like extA
@@ -305,8 +403,16 @@ x time. A100 energy is the *measured* bf16 energy per puzzle-round
 | A100 batch 1 | 91.2% | 26 | 3.64 J |
 | A100 batch 64, static | 91.2% | 205 | 1.25 J |
 | A100 batch 64, compaction | 91.2% | 268 | 0.64 J |
-| A100 batch 64, refill | 91.2% | 915 | 0.28 J |
-| A100 batch 1,000, refill | 91.2% | 1,098 | 0.25 J |
+| A100 batch 64, refill | 91.2% | 809 | 0.30 J |
+| A100 batch 1,000, refill (= compaction at this size) | 91.2% | 1,111 | 0.26 J |
+
+The A100 refill rows were corrected on 2026-12-03 (audit finding C): the
+simulation now runs refill as a closed queue, round by round, like the FPGA
+controller (each step runs the puzzles in the B slots; fewer in the tail).
+Before, it charged ceil(work / B) full-batch steps and ignored the tail
+(4 steps at B = 1,000). Batch 64 refill moves from 915 to 809 correct
+puzzles/s and from 0.28 to 0.30 J; batch 1,000 moves from 1,098 to 1,111
+puzzles/s and from 0.25 to 0.26 J. No FPGA-vs-GPU statement changes.
 
 * Refill halves the FPGA energy per correct puzzle (pe32 NS 4: 2.41 J to
   1.11 J), because static batches wait for their slowest puzzle.
@@ -321,10 +427,11 @@ x time. A100 energy is the *measured* bf16 energy per puzzle-round
 
 ## N4: multi-position weight reuse (speed engine)
 
-Added 2026-12-03. **All times and resource counts in this section are
-estimates from a cycle model. No synthesis has run yet**, because balboa was
-not reachable (the UCI VPN was off). The synthesis script is ready
-(`scripts/launch_n4.sh`).
+Added 2026-12-03. **All times in this section are estimates** (cycle model or
+csynth cycles; no routed clock, no board). Synthesis status: pe32 PP = 8 (as
+coded) synthesized and failed placement (LUT-limited, see below); the two
+shared-array builds are running on balboa (reached through HPC3 with
+`SSH_OPTS="-J hpc3"`, because the UCI VPN was off).
 
 **Problem.** In the P2 engine, each weight word feeds NS slots. One round
 still takes 91 M cycles (pe64) because the network is applied to one
@@ -378,17 +485,29 @@ K26 has 1,248 DSPs. One round is 4.35 G MACs per slot.
 
 How close does it get to 20 ms per round?
 
-* **As coded**, the fastest configuration that fits the DSPs is pe32 with
-  PP = 8: about 107 ms per round, 4.3x faster than the best P2 engine.
-* **With the shared MAC array**, pe64 with PP = 16 fits (about 880 DSPs) and
-  gives about 32 to 35 ms per round at 200 MHz: 13x faster than P2, but still
-  above 20 ms.
+* **As coded**, the fastest configuration within the DSP budget is pe32 with
+  PP = 8: about 107 ms per round (model). **It does not fit the device**
+  (synthesis and place-and-route on balboa, 2026-12-03,
+  `reports/trm_multi_pe32_ns1_pp8`): csynth gives 1,044,801 cycles per network
+  pass (model: 1.00 M, 4% low), so about 22.2 M cycles = 111 ms per round at
+  200 MHz (estimate; no routed clock), and 856 DSPs (68%); but csynth also
+  estimates 185% of the LUTs and 102% of the BRAM, and placement fails (it
+  needs 3,980 CLBs, 3,196 are free). The limit at PP = 8 as coded is logic
+  (LUTs for the per-lane arrays and their multiplexers, built twice: once for
+  token mixing, once for channel mixing), not DSPs.
+* **With the shared MAC array**, pe64 with PP = 16 stays within the DSP budget
+  (about 880 DSPs, model) and would give about 32 to 35 ms per round at
+  200 MHz. Its synthesis is running (the first attempt stopped at HLS error
+  214-247, "pointer selection"; fixed in 4b28a1f). Whether it fits in LUTs is
+  not known yet; given the pe32 PP = 8 result, LUTs are the main risk.
 * **20 ms needs about 1,100 MACs per cycle at full use.** The floor with all
   1,248 DSPs packed (2 MACs each), 100% use and 200 MHz is 8.7 ms. In
   practice the MAC use falls as PP grows (66% at PP = 16).
 
 What limits it (in order):
 
+0. **LUTs (measured).** pe32 PP = 8 as coded needs about 125% of the
+   device's logic blocks. Wide lanes cost logic, not only DSPs.
 1. **DSPs.** One MAC array per call site wastes 3/4 of the MAC DSPs; the
    shared option removes this. After that, the element-wise units
    (requant, SwiGLU product, RMSNorm) cost about 23 to 46 DSPs per lane and
@@ -406,22 +525,23 @@ What limits it (in order):
    LUTs or BRAMs. A skewed layout (bank = (position + channel) mod PP) needs
    only PP banks; it is not implemented.
 
-Synthesis plan (when the VPN is on): `scripts/launch_n4.sh` runs pe32 NS 1
-PP 8 (as coded), pe64 NS 1 PP 8 shared, and pe64 NS 1 PP 16 shared, with
-C-sim, synthesis and place-and-route. `scripts/collect_multi.py` reads the
+Synthesis runs: `scripts/launch_n4.sh` runs pe32 NS 1 PP 8 (as coded),
+pe64 NS 1 PP 8 shared, and pe64 NS 1 PP 16 shared, with C-sim, synthesis and
+place-and-route. `scripts/collect_multi.py` reads the
 reports.
 
 ## P3: stop granularity, violation give-up and restarts
 
 **(a) Check after every y update.** A round has 3 y updates. The checker can
 run after each one instead of once per round (Fig. 10a). Network passes per
-puzzle, mean over seeds:
+puzzle, mean over 3 seeds (`results/novelty/p3.json`; corrected 2026-12-03:
+the table showed seed 0 only):
 
 | Copies | Once per round | After every y update | Saving |
 |---|---|---|---|
 | 1 | 75.4 | 68.9 | 9% |
-| race, 4 | 184.6 | 160.7 | 13% |
-| race, 16 | 508.4 | 426.3 | 16% |
+| race, 4 | 179.1 | 155.8 | 13% |
+| race, 16 | 503.9 | 422.1 | 16% |
 
 Accuracy does not change. The saving grows with k because the race stops at
 the earliest certificate of any copy.
@@ -478,7 +598,10 @@ show it gives no gain over a fixed limit. We keep it as an optional output.
 * Built engines (0.46 to 1.04 s per round): the host stop costs less than
   0.15% in every case.
 * Proposal target (2.3 ms per round): Linux at 200 us costs 8.6% (once per
-  round) or 26% (every y update). Bare-metal costs at most 0.6%.
+  round) or 26% (every y update). Bare-metal costs 0.08% to 0.56% once per
+  round, but 0.23% to 1.69% at every y update (best / worst interrupt
+  latency). (Corrected 2026-12-03: this line said "at most 0.6%", which holds
+  only for once-per-round stops.)
 * A host stop costs 1% extra time when decisions come every 0.18 ms
   (bare-metal best) to every 20 ms (Linux at 200 us).
 
@@ -491,20 +614,23 @@ host. The paper should state H3 as a condition, not as a measured result.
 * Per-channel symmetric int4 weights for the SwiGLU layers (`quant_weight(W, qmax=7)`), post-training,
   no fine-tuning. The GPU path is bit-exact with the int4 golden model
   (32 of 32 states, `bitexact_gpu_vs_golden_int4.json`).
-* Accuracy, seed 0 copies, 1,000 test puzzles (Fig. 12):
+* Accuracy, mean over 3 seeds of copies, 1,000 test puzzles (Fig. 12;
+  `results/novelty/p5_int4_3seeds.txt`; updated 2026-12-03, before: seed 0 only):
 
 | Copies k | int8 race | int4 race | int4 mean rounds |
 |---|---|---|---|
 | 1 | 91.2% | 86.3% | 4.44 |
-| 2 | 96.2% | 93.3% | 3.19 |
-| 4 | 97.6% | 96.6% | 2.48 |
-| 8 | 98.6% | 98.6% | 2.00 |
-| 16 | 99.5% | 99.1% | 1.75 |
+| 2 | 95.6% | 92.9% | 3.30 |
+| 4 | 97.9% | 96.4% | 2.55 |
+| 8 | 98.7% | 98.5% | 2.00 |
+| 16 | 99.5% | 99.2% | 1.70 |
 
-* Wrong certificates with int4: 0. The halting head (q > 0) accepts 14 wrong
-  answers out of 1,000 with int4 (17 with int8).
+* Wrong certificates with int4: 0 in 2.76 M checks (3 seeds). The halting head, used as "stop at the
+  first round where q > 0", accepts 14 wrong answers out of 1,000 with int4
+  (17 with int8). If q is read only at round 16, it accepts 4 wrong answers
+  with int4 and 0 with int8 (seed 0 copy 0; the copy-0 pass is the same for every seed).
 * So the checker makes a cheaper, less accurate model safe, and racing
-  recovers the accuracy: int4 with 8 copies equals int8 with 8 copies.
+  recovers the accuracy: int4 with 8 copies (98.5%) is within 0.2 points of int8 with 8 copies (98.7%).
 * Hardware (pe32, NS 4, URAM states): URAM falls from 64 to 40 blocks, DSPs
   from 500 to 180. With int4 weights, pe32 with 8 slots and pe64
   with 4 slots fit on the device after place and route. With int8 weights
@@ -514,7 +640,7 @@ host. The paper should state H3 as a condition, not as a measured result.
 * **Energy per correct puzzle does not improve** (scheduler simulation with
   the int4 certificate rounds): pe64 NS 4 int4 with refill needs 1.14 J at
   86.3% accuracy, against 0.97 J at 91.2% for pe64 NS 2 int8. One puzzle at a
-  time with 4 racing copies: 96.6% at 2.26 J (int4, pe64 NS 4) against 95.6%
+  time with 4 racing copies: 96.4% at 2.33 J (int4, pe64 NS 4, 3 seeds) against 95.6%
   at 1.40 J with 2 copies (int8, pe64 NS 2). The lower accuracy of int4 uses
   up the gain from more slots. int4 is useful when the goal is more copies
   per chip (more accuracy per puzzle in one pass), not lower energy.
@@ -549,10 +675,15 @@ the halting head (2611.28971, Speed is Confidence), a halt-first race
    GAR's halting-head gate accepts 27.7 wrong grids per 1,000 puzzles with
    resampled y. The checker gate also stops inside a block, which cuts work:
    98.2% at 12.2 copy-rounds against GAR's 96.6% at 22.3 (same restart source).
-2. **(b) Symmetry copies as the restart source.** At matched work and the
-   same gate, a symmetry copy beats a resampled y: +1.3 points in one slot
-   (98.6% against 97.2%, with less work) and +2.3 points in a 4-copy race.
-   Combining the two adds nothing. This is measured on one model only.
+2. **(b) Symmetry copies as a restart source (weakened 2026-12-03 after N1
+   and N2).** On our two int8 models (extA, extC), a symmetry copy beats a
+   resampled y at matched work and the same gate (+1.3 to +2.4 points), and
+   combining the two adds nothing. On GAR's float checkpoint, symmetry alone
+   is equal to resampled y at 16 retries and worse at 64 (-0.4 points); the
+   combination is best there (99.8% at 14.6 copy-rounds against GAR's 99.3%
+   at 33.5). The claim is therefore: symmetry copies are a useful restart
+   source, best combined with y resampling; which one is better alone
+   depends on the model.
 3. **(c) Race and restart in hardware slots with refill.** The multi-slot
    engine runs copies in lockstep with shared weight reads, stops each slot
    on its own certificate, kills the other copies of a solved puzzle and

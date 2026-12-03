@@ -23,6 +23,12 @@ def reference_controller(round_fn, jobs, ns, n_sup, stop_cfg, race):
     after round r (1-based). jobs: list of dicts with group, perm, src.
     Returns (records, steps, slot_rounds); a record is
     (job, reason, rounds, q, answer mapped back to the original frame)."""
+    if race:  # the hardware skips queued copies using the last ns certified groups: needs contiguous groups
+        gs = [j["group"] for j in jobs]
+        seen = set()
+        for i, g in enumerate(gs):
+            assert g not in seen or gs[i - 1] == g, "race mode needs the copies of a group queued contiguously"
+            seen.add(g)
     active = [False] * ns
     job = [0] * ns; rnd = [0] * ns; cnt = [0] * ns; prev = [None] * ns
     done = deque(maxlen=ns)

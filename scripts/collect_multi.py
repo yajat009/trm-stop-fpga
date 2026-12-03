@@ -49,10 +49,18 @@ def main():
             continue
         net = lat(syn[0], "p_anonymous_namespace_net")
         heads = None  # heads are inlined into the "finish" loop (all slots, one after another)
+        rows_total = None
         for line in open(syn[0]):
             if re.match(r"^\|\s*o finish\s*\|", line):
                 c = [x.strip() for x in line.split("|")]
                 heads = int(c[8])
+            elif rows_total is None and re.match(r"^\|\s*o rows\s*\|", line):
+                c = [x.strip() for x in line.split("|")]
+                rows_total = int(c[8])
+        # NS = 1: HLS flattens the one-trip "finish" loop, so read the heads() row loop
+        # instead (fixed 2026-12-03; it was None, so heads were missing from the round time)
+        if heads is None and ns == 1:
+            heads = rows_total
         load = lat(syn[0], "p_anonymous_namespace_load_job")
         rec = {"pe": pe, "ns": ns, "pp": pp, "shared": shared, "state_uram": uram, "int4_weights": w4, "net_cycles": net, "heads_cycles": heads,
                "cycles_per_load": load, "finish_cycles": heads, "csynth_util": csynth_util(syn[0])}

@@ -61,7 +61,12 @@ int trm_multi_param_words();
 
 }  // namespace trm
 
-// jobs: n_jobs records of JOB_WORDS words. res: one record of RES_WORDS
+// jobs: n_jobs records of JOB_WORDS words. In race mode, the copies of one
+// group must be queued next to each other (contiguous group ids): the
+// controller remembers only the last NS certified groups when it skips
+// queued copies. With contiguous groups this is exact, because only the most
+// recently loaded group can still have copies in the queue. The host (and
+// ref_controller.py, tb_multi.cpp) checks this order. res: one record of RES_WORDS
 // words per job, in the order the jobs leave their slots.
 void trm_multi(int mode, const ap_int<32>* wmem, const ap_uint<32>* jobs, int n_jobs,
                ap_uint<32>* res, const trm::MultiCfg& cfg, trm::MultiStats& st);
