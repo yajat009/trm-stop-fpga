@@ -402,7 +402,7 @@ flat:
 // One mixing block: tok = token mixing (lanes are channels), else channel
 // mixing (lanes are positions).
 void mix(q16_t H[NS][L][D], int l, bool tok) {
-  const SQ& q = tok ? tokQ[l] : chQ[l];
+  const SQ q = tok ? tokQ[l] : chQ[l];  // by value: no pointer selection
   const int NIN = tok ? ML_PAD : D;      // matvec input length
   const int NOUT = tok ? L : D;          // block output length
   const int HID = tok ? TOK_HID : CH_HID;
@@ -437,9 +437,9 @@ grp:
           a[s * PP + k][i] = (tok && i >= L) ? q8_t(0) : requant<8>(acc_t(H[s][p < L ? p : L - 1][c]), q.m_in, q.s_in);
         }
     }
-  gu:
-    for (int ph = 0; ph < 2; ++ph)
-      matvec_sh(tok ? (ph ? M_TU : M_TG) : (ph ? M_CU : M_CG), l, NIN, HID, a, ph ? up : gate);
+    // two calls (no pointer selection, which HLS cannot partition); ALLOCATION keeps one instance
+    matvec_sh(tok ? M_TG : M_CG, l, NIN, HID, a, gate);
+    matvec_sh(tok ? M_TU : M_CU, l, NIN, HID, a, up);
   act:
     for (int i = 0; i < HID; ++i) {
 #pragma HLS PIPELINE II = 1
