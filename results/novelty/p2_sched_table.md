@@ -31,26 +31,26 @@
 | FPGA pe64_ns2 | single-stream k2 | 95.6% | 0.767 | 0.92 | 7.34 | 1.40 | 100% |
 | FPGA pe32_ns4_uram_w4 | static k1 | 86.3% | 0.344 | 10.94 | 16.67 | 3.82 | 46% |
 | FPGA pe32_ns4_uram_w4 | refill k1 | 86.3% | 0.741 | 2.08 | 16.67 | 1.77 | 99% |
-| FPGA pe32_ns4_uram_w4 | race k2 | 93.3% | 0.561 | 2.08 | 16.67 | 2.34 | 100% |
-| FPGA pe32_ns4_uram_w4 | race k4 | 96.6% | 0.374 | 2.08 | 16.67 | 3.51 | 100% |
-| FPGA pe32_ns4_uram_w4 | race k8 | 98.6% | 0.335 | 2.08 | 33.34 | 3.91 | 100% |
+| FPGA pe32_ns4_uram_w4 | race k2 | 92.9% | 0.541 | 2.08 | 16.67 | 2.43 | 100% |
+| FPGA pe32_ns4_uram_w4 | race k4 | 96.4% | 0.364 | 2.08 | 16.67 | 3.61 | 100% |
+| FPGA pe32_ns4_uram_w4 | race k8 | 98.5% | 0.329 | 2.08 | 33.34 | 4.01 | 100% |
 | FPGA pe32_ns4_uram_w4 | single-stream k1 | 86.3% | 0.186 | 2.08 | 16.67 | 7.04 | 25% |
-| FPGA pe32_ns4_uram_w4 | single-stream k4 | 96.6% | 0.374 | 2.08 | 16.67 | 3.51 | 100% |
+| FPGA pe32_ns4_uram_w4 | single-stream k4 | 96.4% | 0.364 | 2.08 | 16.67 | 3.61 | 100% |
 | FPGA pe32_ns8_uram_w4 | static k1 | 86.3% | 0.442 | 18.77 | 18.77 | 8.18 | 33% |
 | FPGA pe32_ns8_uram_w4 | refill k1 | 86.3% | 1.304 | 2.35 | 18.77 | 2.77 | 98% |
-| FPGA pe32_ns8_uram_w4 | race k2 | 93.3% | 0.989 | 2.35 | 18.77 | 3.65 | 99% |
-| FPGA pe32_ns8_uram_w4 | race k4 | 96.6% | 0.664 | 2.35 | 18.77 | 5.44 | 100% |
-| FPGA pe32_ns8_uram_w4 | race k8 | 98.6% | 0.421 | 2.35 | 18.77 | 8.59 | 100% |
-| FPGA pe32_ns8_uram_w4 | race k16 | 99.1% | 0.388 | 2.35 | 27.07 | 9.32 | 100% |
+| FPGA pe32_ns8_uram_w4 | race k2 | 92.9% | 0.953 | 2.35 | 18.77 | 3.79 | 99% |
+| FPGA pe32_ns8_uram_w4 | race k4 | 96.4% | 0.646 | 2.35 | 18.77 | 5.60 | 100% |
+| FPGA pe32_ns8_uram_w4 | race k8 | 98.5% | 0.420 | 2.35 | 18.77 | 8.61 | 100% |
+| FPGA pe32_ns8_uram_w4 | race k16 | 99.2% | 0.391 | 2.35 | 26.23 | 9.26 | 100% |
 | FPGA pe32_ns8_uram_w4 | single-stream k1 | 86.3% | 0.166 | 2.35 | 18.77 | 21.82 | 12% |
-| FPGA pe32_ns8_uram_w4 | single-stream k8 | 98.6% | 0.421 | 2.35 | 18.77 | 8.59 | 100% |
+| FPGA pe32_ns8_uram_w4 | single-stream k8 | 98.5% | 0.420 | 2.35 | 18.77 | 8.61 | 100% |
 | FPGA pe64_ns4_uram_w4 | static k1 | 86.3% | 0.612 | 6.15 | 9.37 | 2.46 | 46% |
 | FPGA pe64_ns4_uram_w4 | refill k1 | 86.3% | 1.319 | 1.17 | 9.37 | 1.14 | 99% |
-| FPGA pe64_ns4_uram_w4 | race k2 | 93.3% | 0.998 | 1.17 | 9.37 | 1.51 | 100% |
-| FPGA pe64_ns4_uram_w4 | race k4 | 96.6% | 0.665 | 1.17 | 9.37 | 2.26 | 100% |
-| FPGA pe64_ns4_uram_w4 | race k8 | 98.6% | 0.597 | 1.17 | 18.74 | 2.52 | 100% |
+| FPGA pe64_ns4_uram_w4 | race k2 | 92.9% | 0.962 | 1.17 | 9.37 | 1.57 | 100% |
+| FPGA pe64_ns4_uram_w4 | race k4 | 96.4% | 0.647 | 1.17 | 9.37 | 2.33 | 100% |
+| FPGA pe64_ns4_uram_w4 | race k8 | 98.5% | 0.585 | 1.17 | 18.74 | 2.58 | 100% |
 | FPGA pe64_ns4_uram_w4 | single-stream k1 | 86.3% | 0.332 | 1.17 | 9.37 | 4.53 | 25% |
-| FPGA pe64_ns4_uram_w4 | single-stream k4 | 96.6% | 0.665 | 1.17 | 9.37 | 2.26 | 100% |
+| FPGA pe64_ns4_uram_w4 | single-stream k4 | 96.4% | 0.647 | 1.17 | 9.37 | 2.33 | 100% |
 | A100bf16 B1 | static | 91.2% | 26.4 | - | - | 3.636 | - |
 | A100bf16 B1 | static_compact | 91.2% | 26.4 | - | - | 3.636 | - |
 | A100bf16 B1 | refill | 91.2% | 26.4 | - | - | 3.636 | - |

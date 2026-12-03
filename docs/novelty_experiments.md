@@ -39,7 +39,7 @@ the Vivado vectorless power model. No board was used.
 | N2 | Do the results hold on GAR's own checkpoint (float, GAR's code and pool)? | Partly. The checker gate: 0 wrong accepts and about a third less work than GAR's gate (99.5% at 21.6 against GAR's 99.3% at 33.5, R = 64). Symmetry copies alone do not beat resampled y here (equal at R = 16, -0.4 points at R = 64). Symmetry + resampled y with the checker gate is best: 99.8% at 14.6. |
 | N1 | Do the results hold on a second checkpoint (extC)? | Yes. Bit-exact again. Symmetry copies beat resampled y by +2.4 points (check gate, d4: 98.4% against 96.0%). 0 wrong certificates. GAR's gate accepts 6.0 wrong grids per 1,000 (extA: 27.7). int4 with 8 copies: 98.6%. |
 | N4 | Can weight reuse across positions bring a round near 20 ms? | Not yet measured. The engine is bit-exact in C simulation for PP = 1 to 16. A cycle model (calibrated to csynth within 0.02% at PP = 1, 4% at PP = 8) estimates 107 ms per round for pe32 PP = 8 as coded, and 32 to 35 ms with a shared MAC array (pe64, PP = 16). pe32 PP = 8 does NOT fit: placement fails (LUT 185% in csynth, 3,980 CLBs needed, 3,196 free). The shared builds are in synthesis. 20 ms needs about 1,100 MACs per cycle. |
-| P5 | Is int4 safe with the checker? | Yes. 1 copy falls to 86.3%, but 8 copies give 98.6% (int8: 98.6%). 0 wrong certificates. int4 frees memory for twice the slots (pe64 with 4 slots fits; with int8 it does not), but energy per correct puzzle does not improve. |
+| P5 | Is int4 safe with the checker? | Yes. 1 copy falls to 86.3%, but 8 copies give 98.5% (int8: 98.7%; 3 seeds). 0 wrong certificates. int4 frees memory for twice the slots (pe64 with 4 slots fits; with int8 it does not), but energy per correct puzzle does not improve. |
 
 ## Method common to all steps
 
@@ -586,22 +586,23 @@ host. The paper should state H3 as a condition, not as a measured result.
 * Per-channel symmetric int4 weights for the SwiGLU layers (`quant_weight(W, qmax=7)`), post-training,
   no fine-tuning. The GPU path is bit-exact with the int4 golden model
   (32 of 32 states, `bitexact_gpu_vs_golden_int4.json`).
-* Accuracy, seed 0 copies, 1,000 test puzzles (Fig. 12):
+* Accuracy, mean over 3 seeds of copies, 1,000 test puzzles (Fig. 12;
+  `results/novelty/p5_int4_3seeds.txt`; updated 2026-12-03, before: seed 0 only):
 
 | Copies k | int8 race | int4 race | int4 mean rounds |
 |---|---|---|---|
 | 1 | 91.2% | 86.3% | 4.44 |
-| 2 | 96.2% | 93.3% | 3.19 |
-| 4 | 97.6% | 96.6% | 2.48 |
-| 8 | 98.6% | 98.6% | 2.00 |
-| 16 | 99.5% | 99.1% | 1.75 |
+| 2 | 95.6% | 92.9% | 3.30 |
+| 4 | 97.9% | 96.4% | 2.55 |
+| 8 | 98.7% | 98.5% | 2.00 |
+| 16 | 99.5% | 99.2% | 1.70 |
 
-* Wrong certificates with int4: 0. The halting head, used as "stop at the
+* Wrong certificates with int4: 0 in 2.76 M checks (3 seeds). The halting head, used as "stop at the
   first round where q > 0", accepts 14 wrong answers out of 1,000 with int4
   (17 with int8). If q is read only at round 16, it accepts 4 wrong answers
   with int4 and 0 with int8 (seed 0 copy 0; the copy-0 pass is the same for every seed).
 * So the checker makes a cheaper, less accurate model safe, and racing
-  recovers the accuracy: int4 with 8 copies equals int8 with 8 copies.
+  recovers the accuracy: int4 with 8 copies (98.5%) is within 0.2 points of int8 with 8 copies (98.7%).
 * Hardware (pe32, NS 4, URAM states): URAM falls from 64 to 40 blocks, DSPs
   from 500 to 180. With int4 weights, pe32 with 8 slots and pe64
   with 4 slots fit on the device after place and route. With int8 weights
@@ -611,7 +612,7 @@ host. The paper should state H3 as a condition, not as a measured result.
 * **Energy per correct puzzle does not improve** (scheduler simulation with
   the int4 certificate rounds): pe64 NS 4 int4 with refill needs 1.14 J at
   86.3% accuracy, against 0.97 J at 91.2% for pe64 NS 2 int8. One puzzle at a
-  time with 4 racing copies: 96.6% at 2.26 J (int4, pe64 NS 4) against 95.6%
+  time with 4 racing copies: 96.4% at 2.33 J (int4, pe64 NS 4, 3 seeds) against 95.6%
   at 1.40 J with 2 copies (int8, pe64 NS 2). The lower accuracy of int4 uses
   up the gain from more slots. int4 is useful when the goal is more copies
   per chip (more accuracy per puzzle in one pass), not lower energy.
