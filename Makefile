@@ -9,11 +9,13 @@ BUILD    := build
 VEC      := $(BUILD)/vectors
 
 # Multi-slot engine (novelty P2): NS slots, fast random-weight case.
+# PP > 1: PP positions/channels per slot share each weight fetch (novelty N4).
 NS ?= 2
+PP ?= 1
 test-multi:
 	python3 -W ignore experiments/novelty/make_multi_tb.py --case fast --ns $(NS) --out $(BUILD)/multi_fast$(NS)
-	$(CXX) $(CXXFLAGS) $(INC) -DTRM_NS=$(NS) hls/tb/tb_multi.cpp hls/src/trm_multi.cpp -o $(BUILD)/tb_multi$(NS)
-	$(BUILD)/tb_multi$(NS) $(BUILD)/multi_fast$(NS)
+	$(CXX) $(CXXFLAGS) $(INC) -DTRM_NS=$(NS) -DTRM_PP=$(PP) hls/tb/tb_multi.cpp hls/src/trm_multi.cpp -o $(BUILD)/tb_multi$(NS)_pp$(PP)
+	$(BUILD)/tb_multi$(NS)_pp$(PP) $(BUILD)/multi_fast$(NS)
 
 .PHONY: test-multi test test-model vectors model headers clean
 test: $(BUILD)/tb_units vectors

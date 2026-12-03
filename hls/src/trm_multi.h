@@ -23,6 +23,15 @@ constexpr int NS = TRM_NS;
 #else
 constexpr int NS = 2;
 #endif
+// Positions (channel mixing) or channels (token mixing) per slot that share
+// one weight fetch (novelty N4). PP = 1 is the plain multi-slot engine.
+#ifdef TRM_PP
+constexpr int PP = TRM_PP;
+#else
+constexpr int PP = 1;
+#endif
+constexpr int NL = NS * PP;  // matvec lanes
+static_assert(256 % PP == 0, "PP must divide D");
 
 namespace trm {
 

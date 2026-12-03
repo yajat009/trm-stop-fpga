@@ -36,6 +36,7 @@ the Vivado vectorless power model. No board was used.
 | P3 | Is a finer check, or a smarter give-up, better? | A check after every y update saves 9% to 16% of passes. A restart with a new copy every 4 rounds gives 94.3% (from 91.2%) at the same work. A violation-based give-up is not better than a fixed limit. |
 | P4 | When does on-chip stopping matter? | Only when a round takes less than about 20 ms (Linux host) or 1 ms (bare-metal host). Our engines need 0.46 to 1.04 s per round. |
 | GAR | Does our method beat Gated Answer Resampling (GAR, arXiv 2610.16427) at matched work? | Yes, on our int8 model. Restarts with a symmetry copy and the checker gate: 98.6% at 4.9 copy-rounds, 0 wrong answers. GAR as published (resampled y, halting-head gate): 96.6% at 22.3 copy-rounds, 27.7 wrong answers per 1,000. Resampled y with the checker gate: 97.2% at 6.1 copy-rounds. Symmetry + resampled y is no better than symmetry alone. |
+| N4 | Can weight reuse across positions bring a round near 20 ms? | Not yet measured. The engine is bit-exact in C simulation for PP = 1 to 16. A cycle model (calibrated to csynth within 0.02%) estimates 107 ms per round for the largest design that fits as coded, and 32 to 35 ms with a shared MAC array (pe64, PP = 16). 20 ms needs about 1,100 MACs per cycle; DSPs are the limit. Synthesis waits for the VPN. |
 | P5 | Is int4 safe with the checker? | Yes. 1 copy falls to 86.3%, but 8 copies give 98.6% (int8: 98.6%). 0 wrong certificates. int4 frees memory for twice the slots (pe64 with 4 slots fits; with int8 it does not), but energy per correct puzzle does not improve. |
 
 ## Method common to all steps
@@ -274,6 +275,98 @@ x time. A100 energy is the *measured* bf16 energy per puzzle-round
   factor. The FPGA beats only small-batch GPU use (batch 1: 3.64 J). The A100
   is 100x to 1,000x faster per round. The contribution is the controller
   (per-slot certificate stop, refill and race in hardware), not an energy win.
+
+## N4: multi-position weight reuse (speed engine)
+
+Added 2026-12-03. **All times and resource counts in this section are
+estimates from a cycle model. No synthesis has run yet**, because balboa was
+not reachable (the UCI VPN was off). The synthesis script is ready
+(`scripts/launch_n4.sh`).
+
+**Problem.** In the P2 engine, each weight word feeds NS slots. One round
+still takes 91 M cycles (pe64) because the network is applied to one
+position (channel mixing) or one channel (token mixing) at a time, and each
+of those re-reads every weight. P4 showed that on-chip stopping matters only
+when a round takes less than about 20 ms.
+
+**Design** (`hls/src/trm_multi.cpp`, option `-DTRM_PP=PP`). A *lane* is one
+input vector of a matrix-vector product. With PP > 1, each slot gives PP
+lanes: PP positions in channel mixing, PP channels in token mixing. Each
+weight word then feeds NS x PP x PE multiply-accumulates (MACs) in one
+cycle. Example: PP = 8 and PE = 64 give 512 MACs per weight fetch for one
+slot. Channel mixing has 97 positions, so the last group is partial (97 =
+6 x 16 + 1 for PP = 16); its spare lanes compute on a repeated position and
+are not written back. The slot state is split into PP x PP banks so that
+both access patterns read one value per bank per cycle.
+
+A second option, `-DTRM_SHARED`, puts token mixing and channel mixing on
+**one** MAC array and one set of element-wise units. The csynth reports of
+P2 show that HLS builds one MAC array per matrix-vector call site (four
+sites), although only one works at a time. So the shared option should need
+about a quarter of the MAC DSPs.
+
+**Bit-exactness (C simulation, local clang).** Every configuration below
+matched the golden records exactly (`results/novelty/logs/n4_csim.txt`):
+
+* random-weight case: (NS, PP) = (1, 1), (2, 1), (4, 1), (2, 4), (4, 4),
+  (2, 8), (1, 16), pe32 (1, 8), and the shared option at (2, 1), (2, 4),
+  (2, 16) and pe64 (1, 16);
+* int4 weights: NS = 4 with PP = 8, with and without `TRM_SHARED`;
+* trained extA model, race mode (certify, kill, skip, mapped-back answer):
+  NS = 2 with PP = 1, 8, and with `TRM_SHARED` at PP = 1, 4, 16.
+
+**Cycle model** (`experiments/novelty/n4_cycle_model.py`). It adds the loop
+trip counts of one network pass and the fixed loop overheads read from the
+P2 csynth reports. For PP = 1 it reproduces csynth within 0.02% (pe32 NS 1,
+pe64 NS 1, pe64 NS 2). DSP counts use the P2 reports: two int8 MACs that
+share a weight pack into one DSP, plus about 46 DSPs per lane for requant
+and RMSNorm (23 per lane in the shared option; this value is a guess). The
+K26 has 1,248 DSPs. One round is 4.35 G MACs per slot.
+
+| PE | NS | PP | Cycles per round | ms per round at 200 MHz (est.) | at 150 MHz (est.) | MAC use | DSP, as coded (est.) | DSP, shared (est.) |
+|---|---|---|---|---|---|---|---|---|
+| 64 | 1 | 1 (P2) | 91.4 M | 457 | 610 | 74% | 174 | 55 |
+| 32 | 1 | 8 | 21.4 M | 107 | 143 | 79% | 880 | 312 |
+| 64 | 1 | 4 | 23.8 M | 119 | 159 | 71% | 696 | 220 |
+| 64 | 1 | 8 | 12.6 M | 63 | 84 | 68% | 1,392 (too many) | 440 |
+| 64 | 1 | 16 | 6.9 M | 35 | 46 | 61% | 2,784 (too many) | 880 |
+| 64 | 1 | 16, add loop x16 | 6.5 M | 32 | 43 | 66% | 2,784 (too many) | 880 |
+| 64 | 1 | 32, add loop x32 | 3.6 M | 18 | 24 | 59% | 5,568 (too many) | 1,760 (too many) |
+
+How close does it get to 20 ms per round?
+
+* **As coded**, the fastest configuration that fits the DSPs is pe32 with
+  PP = 8: about 107 ms per round, 4.3x faster than the best P2 engine.
+* **With the shared MAC array**, pe64 with PP = 16 fits (about 880 DSPs) and
+  gives about 32 to 35 ms per round at 200 MHz: 13x faster than P2, but still
+  above 20 ms.
+* **20 ms needs about 1,100 MACs per cycle at full use.** The floor with all
+  1,248 DSPs packed (2 MACs each), 100% use and 200 MHz is 8.7 ms. In
+  practice the MAC use falls as PP grows (66% at PP = 16).
+
+What limits it (in order):
+
+1. **DSPs.** One MAC array per call site wastes 3/4 of the MAC DSPs; the
+   shared option removes this. After that, the element-wise units
+   (requant, SwiGLU product, RMSNorm) cost about 23 to 46 DSPs per lane and
+   become the main DSP cost at PP = 16.
+2. **Element-wise loops run in series with the MACs.** Gather, activation,
+   requant, residual, RMSNorm and scatter take 20% to 28% of each group's
+   cycles. They do not shrink with PP. Overlapping them with the next
+   group's MACs (dataflow) is the next step.
+3. **Lane waste in channel mixing.** 97 positions in groups of 16 leave 15
+   of 112 lanes idle (13%). Groups of 25 or 33 would waste less, but token
+   mixing needs PP to divide 256, so the two blocks would need different PP.
+4. **Clock.** P2 engines with many lanes routed at 138 to 163 MHz. A wide
+   design may not close 200 MHz. At 150 MHz, pe64 PP = 16 is about 43 ms.
+5. **State banking.** PP x PP banks per state (256 for PP = 16) may use many
+   LUTs or BRAMs. A skewed layout (bank = (position + channel) mod PP) needs
+   only PP banks; it is not implemented.
+
+Synthesis plan (when the VPN is on): `scripts/launch_n4.sh` runs pe32 NS 1
+PP 8 (as coded), pe64 NS 1 PP 8 shared, and pe64 NS 1 PP 16 shared, with
+C-sim, synthesis and place-and-route. `scripts/collect_multi.py` reads the
+reports.
 
 ## P3: stop granularity, violation give-up and restarts
 

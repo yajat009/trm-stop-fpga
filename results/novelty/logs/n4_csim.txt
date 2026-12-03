@@ -1,0 +1,13 @@
+# N4 C-sim regression (clang, local, 2026-12-03). Each line: compile flags, test data, result.
+# The two FAIL lines ran NS=2 against multi_fast_w4, which was generated for NS=4 (record order
+# depends on NS). The same flags with NS=4 PASS (last three lines). They are not engine errors.
+-DTRM_NS=1 -DTRM_PP=1 multi_fast1: PASS: NS=1, 5 records, 10 steps, 10 slot-rounds
+-DTRM_NS=4 -DTRM_PP=1 multi_fast4: PASS: NS=4, 5 records, 4 steps, 10 slot-rounds
+-DTRM_NS=2 -DTRM_PP=8 multi_real: PASS: NS=2, 4 records, 3 steps, 6 slot-rounds
+-DTRM_NS=2 -DTRM_PP=8 -DTRM_W4 multi_fast_w4: FAIL: NS=2, 5 records, 6 steps, 10 slot-rounds
+-DTRM_NS=2 -DTRM_PP=8 -DTRM_W4 -DTRM_SHARED multi_fast_w4: FAIL: NS=2, 5 records, 6 steps, 10 slot-rounds
+-DTRM_NS=1 -DTRM_PP=16 -DTRM_SHARED -DTRM_MV_PE=64 multi_fast1: PASS: NS=1, 5 records, 10 steps, 10 slot-rounds
+-DTRM_NS=1 -DTRM_PP=8 -DTRM_MV_PE=32 multi_fast1: PASS: NS=1, 5 records, 10 steps, 10 slot-rounds
+-DTRM_NS=4 -DTRM_PP=1 -DTRM_W4 multi_fast_w4: PASS: NS=4, 5 records, 4 steps, 10 slot-rounds
+-DTRM_NS=4 -DTRM_PP=8 -DTRM_W4 multi_fast_w4: PASS: NS=4, 5 records, 4 steps, 10 slot-rounds
+-DTRM_NS=4 -DTRM_PP=8 -DTRM_W4 -DTRM_SHARED multi_fast_w4: PASS: NS=4, 5 records, 4 steps, 10 slot-rounds

@@ -70,3 +70,22 @@ What this changes for our claims:
   controller in hardware slots with refill; (d) int4 weights made safe by
   the certificate. Claims (b) to (d) hold only as far as the measurements in
   `docs/novelty_experiments.md` support them.
+
+## Weight reuse across positions (added 2026-12-03, for N4)
+
+N4 lets one weight word feed several positions (or channels) of the same
+puzzle, and several slots. This is not new as a technique:
+
+* Using one weight for many inputs is ordinary batching: a matrix-matrix
+  product in place of a matrix-vector product. Weight-stationary systolic
+  arrays (for example the TPU, Jouppi et al. 2017, arXiv 1704.04760) are
+  built on it.
+* Packing two int8 multiplies that share one operand into one DSP48E2 is
+  described by Xilinx (white paper WP486, "Deep Learning with INT8
+  Optimization on Xilinx Devices", 2017). Vitis HLS already does this in our
+  P2 engines (66 DSPs for 128 MACs per matrix-vector unit).
+
+What N4 adds is only the measurement for TRM on one small FPGA: how far
+these standard methods bring the round time toward the point (about 20 ms,
+P4) where on-chip stopping matters, and what limits them. We make no novelty
+claim for the engine technique itself.

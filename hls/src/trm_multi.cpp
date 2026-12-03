@@ -22,7 +22,7 @@ typedef q8_t wq_t;
 static wq_t tokWg[N_LAYERS][TOK_HID][ML_PAD], tokWu[N_LAYERS][TOK_HID][ML_PAD];
 static wq_t tokWd[N_LAYERS][L][TOK_HID];
 static wq_t chWg[N_LAYERS][CH_HID][D], chWu[N_LAYERS][CH_HID][D], chWd[N_LAYERS][D][CH_HID];
-static q8_t tokLut[N_LAYERS][NS][256], chLut[N_LAYERS][NS][256];  // one copy per slot (one read port each)
+static q8_t tokLut[N_LAYERS][NL][256], chLut[N_LAYERS][NL][256];  // one copy per lane (one read port each)
 static mult_t tokMg[N_LAYERS][TOK_HID], tokMu[N_LAYERS][TOK_HID], tokMd[N_LAYERS][L];
 static mult_t chMg[N_LAYERS][CH_HID], chMu[N_LAYERS][CH_HID], chMd[N_LAYERS][D];
 struct SQ {
@@ -88,11 +88,11 @@ void ld_rep(Reader& r, q16_t a[NS][A][B]) {
     }
 }
 
-void ld_lut(Reader& r, q8_t a[NS][256]) {
+void ld_lut(Reader& r, q8_t a[NL][256]) {
   for (int i = 0; i < 256; ++i) {
 #pragma HLS PIPELINE II = 1
     q8_t v = r.next();
-    for (int s = 0; s < NS; ++s) a[s][i] = v;
+    for (int s = 0; s < NL; ++s) a[s][i] = v;
   }
 }
 
@@ -132,22 +132,25 @@ void load_params(const ap_int<32>* wmem) {
 }
 
 // ---------------------------------------------------------------------------
-// Multi-slot kernels
+// Multi-lane kernels. A lane is one input vector of a matvec. Lanes come
+// from NS slots and, with TRM_PP > 1, from PP positions (channel mixing) or
+// PP channels (token mixing) of the same slot (novelty N4: multi-position
+// weight reuse). Each weight word read from URAM feeds NLN * PE MACs.
 // ---------------------------------------------------------------------------
 
-// y[s] = W x[s] for all slots; one weight word per cycle feeds NS * PE MACs.
-template <int IN, int OUT, int PE>
-void matvec_multi(const wq_t W[OUT][IN], const q8_t x[NS][IN], acc_t y[NS][OUT]) {
+// y[n] = W x[n] for all lanes n.
+template <int IN, int OUT, int PE, int NLN>
+void matvec_multi(const wq_t W[OUT][IN], const q8_t x[NLN][IN], acc_t y[NLN][OUT]) {
   constexpr int STEPS = IN / PE;
-  acc_t acc[NS];
+  acc_t acc[NLN];
 #pragma HLS ARRAY_PARTITION variable = acc complete
 flat:
   for (int t = 0; t < OUT * STEPS; ++t) {
 #pragma HLS PIPELINE II = 1
     const int o = t / STEPS;
     const int i0 = (t % STEPS) * PE;
-  slots:
-    for (int s = 0; s < NS; ++s) {
+  lanes:
+    for (int s = 0; s < NLN; ++s) {
 #pragma HLS UNROLL
       acc_t part = 0;
     mac:
@@ -162,23 +165,23 @@ flat:
   }
 }
 
-template <int IN, int OUT, int HID>
-void swiglu_multi(const q8_t x[NS][IN], const wq_t Wg[HID][IN], const wq_t Wu[HID][IN],
-                  const wq_t Wd[OUT][HID], const q8_t lut[NS][256], const mult_t mg[HID],
-                  const mult_t mu[HID], const mult_t md[OUT], const SQ& q, q16_t out[NS][OUT]) {
-  acc_t gate[NS][HID], up[NS][HID], down[NS][OUT];
-  q8_t h[NS][HID];
+template <int IN, int OUT, int HID, int NLN>
+void swiglu_multi(const q8_t x[NLN][IN], const wq_t Wg[HID][IN], const wq_t Wu[HID][IN],
+                  const wq_t Wd[OUT][HID], const q8_t lut[NLN][256], const mult_t mg[HID],
+                  const mult_t mu[HID], const mult_t md[OUT], const SQ& q, q16_t out[NLN][OUT]) {
+  acc_t gate[NLN][HID], up[NLN][HID], down[NLN][OUT];
+  q8_t h[NLN][HID];
 #pragma HLS ARRAY_PARTITION variable = gate dim = 1 complete
 #pragma HLS ARRAY_PARTITION variable = up dim = 1 complete
 #pragma HLS ARRAY_PARTITION variable = down dim = 1 complete
 #pragma HLS ARRAY_PARTITION variable = h dim = 1 complete
 #pragma HLS ARRAY_PARTITION variable = h dim = 2 type = cyclic factor = MV_PE
-  matvec_multi<IN, HID, MV_PE>(Wg, x, gate);
-  matvec_multi<IN, HID, MV_PE>(Wu, x, up);
+  matvec_multi<IN, HID, MV_PE, NLN>(Wg, x, gate);
+  matvec_multi<IN, HID, MV_PE, NLN>(Wu, x, up);
 act:
   for (int i = 0; i < HID; ++i) {
 #pragma HLS PIPELINE II = 1
-    for (int s = 0; s < NS; ++s) {
+    for (int s = 0; s < NLN; ++s) {
 #pragma HLS UNROLL
       q8_t g = requant<8>(gate[s][i], mg[i], q.sg);
       q8_t u = requant<8>(up[s][i], mu[i], q.su);
@@ -186,42 +189,42 @@ act:
       h[s][i] = requant<8>(v, q.mh, q.sh);
     }
   }
-  matvec_multi<HID, OUT, MV_PE>(Wd, h, down);
+  matvec_multi<HID, OUT, MV_PE, NLN>(Wd, h, down);
 outq:
   for (int i = 0; i < OUT; ++i) {
 #pragma HLS PIPELINE II = 1
-    for (int s = 0; s < NS; ++s) {
+    for (int s = 0; s < NLN; ++s) {
 #pragma HLS UNROLL
       out[s][i] = requant<16>(down[s][i], md[i], q.sd);
     }
   }
 }
 
-// RMSNorm of NS vectors at once; same arithmetic as rmsnorm.h / trm_int.rmsnorm.
-template <int N>
-void rmsnorm_multi(const q16_t x[NS][N], gain_t g, shift_t gshift, q16_t out[NS][N]) {
-  long long ss[NS], rg[NS];
-  int sh[NS];
-  bool zero[NS];
+// RMSNorm of NLN vectors at once; same arithmetic as rmsnorm.h / trm_int.rmsnorm.
+template <int N, int NLN>
+void rmsnorm_multi(const q16_t x[NLN][N], gain_t g, shift_t gshift, q16_t out[NLN][N]) {
+  long long ss[NLN], rg[NLN];
+  int sh[NLN];
+  bool zero[NLN];
 #pragma HLS ARRAY_PARTITION variable = ss complete
 #pragma HLS ARRAY_PARTITION variable = rg complete
 #pragma HLS ARRAY_PARTITION variable = sh complete
 #pragma HLS ARRAY_PARTITION variable = zero complete
-  for (int s = 0; s < NS; ++s) {
+  for (int s = 0; s < NLN; ++s) {
 #pragma HLS UNROLL
     ss[s] = 0;
   }
 sq:
   for (int j = 0; j < N; ++j) {
 #pragma HLS PIPELINE II = 1
-    for (int s = 0; s < NS; ++s) {
+    for (int s = 0; s < NLN; ++s) {
 #pragma HLS UNROLL
       long long v = x[s][j];
       ss[s] += v * v;
     }
   }
 fac:
-  for (int s = 0; s < NS; ++s) {
+  for (int s = 0; s < NLN; ++s) {
 #pragma HLS UNROLL
     int e = 0;
     for (int b = 0; b < 48; ++b) {
@@ -237,7 +240,7 @@ fac:
 scale:
   for (int j = 0; j < N; ++j) {
 #pragma HLS PIPELINE II = 1
-    for (int s = 0; s < NS; ++s) {
+    for (int s = 0; s < NLN; ++s) {
 #pragma HLS UNROLL
       out[s][j] = zero[s] ? q16_t(0) : sat<16>(rshift_round((long long)x[s][j] * rg[s], sh[s]));
     }
@@ -249,12 +252,14 @@ inline q16_t res_shift(q16_t v, ap_uint<4> s) {
   return s == 0 ? v : q16_t(rshift_round((long long)v, (int)s));
 }
 
+// Token mixing: PP channels d0..d0+PP-1 of every slot share each weight
+// fetch (lane s*PP + k is channel d0 + k of slot s). D is a multiple of PP.
 void tok_mix(q16_t H[NS][L][D], int l) {
   const SQ& q = tokQ[l];
 tok_ch:
-  for (int d = 0; d < D; ++d) {
-    q8_t a[NS][ML_PAD];
-    q16_t t[NS][L], r[NS][L], o[NS][L];
+  for (int d0 = 0; d0 < D; d0 += PP) {
+    q8_t a[NL][ML_PAD];
+    q16_t t[NL][L], r[NL][L], o[NL][L];
 #pragma HLS ARRAY_PARTITION variable = a dim = 1 complete
 #pragma HLS ARRAY_PARTITION variable = a dim = 2 type = cyclic factor = MV_PE
 #pragma HLS ARRAY_PARTITION variable = t dim = 1 complete
@@ -263,39 +268,47 @@ tok_ch:
   gather:
     for (int p = 0; p < ML_PAD; ++p) {
 #pragma HLS PIPELINE II = 1
-      for (int s = 0; s < NS; ++s) {
+      for (int s = 0; s < NS; ++s)
+        for (int k = 0; k < PP; ++k) {
 #pragma HLS UNROLL
-        a[s][p] = p < L ? requant<8>(acc_t(H[s][p][d]), q.m_in, q.s_in) : q8_t(0);
-      }
+          a[s * PP + k][p] = p < L ? requant<8>(acc_t(H[s][p][d0 + k]), q.m_in, q.s_in) : q8_t(0);
+        }
     }
-    swiglu_multi<ML_PAD, L, TOK_HID>(a, tokWg[l], tokWu[l], tokWd[l], tokLut[l], tokMg[l],
-                                     tokMu[l], tokMd[l], q, t);
+    swiglu_multi<ML_PAD, L, TOK_HID, NL>(a, tokWg[l], tokWu[l], tokWd[l], tokLut[l], tokMg[l],
+                                         tokMu[l], tokMd[l], q, t);
   resid:
     for (int p = 0; p < L; ++p) {
 #pragma HLS PIPELINE II = 1
-      for (int s = 0; s < NS; ++s) {
+      for (int s = 0; s < NS; ++s)
+        for (int k = 0; k < PP; ++k) {
 #pragma HLS UNROLL
-        r[s][p] = sat<16>((long long)res_shift(H[s][p][d], q.rsh) + (long long)t[s][p]);
-      }
+          r[s * PP + k][p] = sat<16>((long long)res_shift(H[s][p][d0 + k], q.rsh) + (long long)t[s * PP + k][p]);
+        }
     }
-    rmsnorm_multi<L>(r, gTok, gShift, o);
+    rmsnorm_multi<L, NL>(r, gTok, gShift, o);
   scatter:
     for (int p = 0; p < L; ++p) {
 #pragma HLS PIPELINE II = 1
-      for (int s = 0; s < NS; ++s) {
+      for (int s = 0; s < NS; ++s)
+        for (int k = 0; k < PP; ++k) {
 #pragma HLS UNROLL
-        H[s][p][d] = o[s][p];
-      }
+          H[s][p][d0 + k] = o[s * PP + k][p];
+        }
     }
   }
 }
 
+// Channel mixing: PP positions p0..p0+PP-1 of every slot share each weight
+// fetch (lane s*PP + k is position p0 + k of slot s). The last group is
+// partial when PP does not divide L: its spare lanes compute on a clamped
+// position and their results are not written back.
 void ch_mix(q16_t H[NS][L][D], int l) {
   const SQ& q = chQ[l];
 ch_pos:
-  for (int p = 0; p < L; ++p) {
-    q8_t a[NS][D];
-    q16_t c[NS][D], r[NS][D], o[NS][D];
+  for (int p0 = 0; p0 < L; p0 += PP) {
+#pragma HLS LOOP_TRIPCOUNT min = (L + PP - 1) / PP max = (L + PP - 1) / PP
+    q8_t a[NL][D];
+    q16_t c[NL][D], r[NL][D], o[NL][D];
 #pragma HLS ARRAY_PARTITION variable = a dim = 1 complete
 #pragma HLS ARRAY_PARTITION variable = a dim = 2 type = cyclic factor = MV_PE
 #pragma HLS ARRAY_PARTITION variable = c dim = 1 complete
@@ -304,32 +317,210 @@ ch_pos:
   gather:
     for (int j = 0; j < D; ++j) {
 #pragma HLS PIPELINE II = 1
-      for (int s = 0; s < NS; ++s) {
+      for (int s = 0; s < NS; ++s)
+        for (int k = 0; k < PP; ++k) {
 #pragma HLS UNROLL
-        a[s][j] = requant<8>(acc_t(H[s][p][j]), q.m_in, q.s_in);
-      }
+          const int p = p0 + k < L ? p0 + k : L - 1;
+          a[s * PP + k][j] = requant<8>(acc_t(H[s][p][j]), q.m_in, q.s_in);
+        }
     }
-    swiglu_multi<D, D, CH_HID>(a, chWg[l], chWu[l], chWd[l], chLut[l], chMg[l], chMu[l], chMd[l],
-                               q, c);
+    swiglu_multi<D, D, CH_HID, NL>(a, chWg[l], chWu[l], chWd[l], chLut[l], chMg[l], chMu[l], chMd[l],
+                                   q, c);
   resid:
     for (int j = 0; j < D; ++j) {
 #pragma HLS PIPELINE II = 1
-      for (int s = 0; s < NS; ++s) {
+      for (int s = 0; s < NS; ++s)
+        for (int k = 0; k < PP; ++k) {
 #pragma HLS UNROLL
-        r[s][j] = sat<16>((long long)res_shift(H[s][p][j], q.rsh) + (long long)c[s][j]);
-      }
+          const int p = p0 + k < L ? p0 + k : L - 1;
+          r[s * PP + k][j] = sat<16>((long long)res_shift(H[s][p][j], q.rsh) + (long long)c[s * PP + k][j]);
+        }
     }
-    rmsnorm_multi<D>(r, gCh, gShift, o);
+    rmsnorm_multi<D, NL>(r, gCh, gShift, o);
   scatter:
     for (int j = 0; j < D; ++j) {
 #pragma HLS PIPELINE II = 1
-      for (int s = 0; s < NS; ++s) {
+      for (int s = 0; s < NS; ++s)
+        for (int k = 0; k < PP; ++k) {
 #pragma HLS UNROLL
-        H[s][p][j] = o[s][j];
-      }
+          if (p0 + k < L) H[s][p0 + k][j] = o[s * PP + k][j];
+        }
     }
   }
 }
+
+#ifdef TRM_SHARED
+// ---------------------------------------------------------------------------
+// Shared variant (novelty N4, -DTRM_SHARED): token mixing and channel mixing
+// run on ONE MAC array and one set of element-wise units. The as-coded
+// engine above makes one MAC array per matvec call site (four), which costs
+// four times the DSPs although only one array works at a time.
+// Same arithmetic as tok_mix / ch_mix, so the result is bit-identical.
+// ---------------------------------------------------------------------------
+constexpr int XMAX = CH_HID;  // widest matvec input (768)
+constexpr int YMAX = CH_HID;  // widest matvec output (768)
+enum Mat { M_TG = 0, M_TU, M_TD, M_CG, M_CU, M_CD };
+
+inline wq_t wsel(int m, int l, int o, int i) {
+#pragma HLS INLINE
+  switch (m) {
+    case M_TG: return tokWg[l][o][i];
+    case M_TU: return tokWu[l][o][i];
+    case M_TD: return tokWd[l][o][i];
+    case M_CG: return chWg[l][o][i];
+    case M_CU: return chWu[l][o][i];
+    default: return chWd[l][o][i];
+  }
+}
+
+// y[n][o] = sum_i W_m[l][o][i] x[n][i], runtime IN and OUT (multiples of MV_PE for IN).
+void matvec_sh(int m, int l, int IN, int OUT, const q8_t x[NL][XMAX], acc_t y[NL][YMAX]) {
+#pragma HLS INLINE off
+  const int steps = IN / MV_PE;
+  acc_t acc[NL];
+#pragma HLS ARRAY_PARTITION variable = acc complete
+  int o = 0, i0 = 0;
+flat:
+  for (int t = 0; t < OUT * steps; ++t) {
+#pragma HLS PIPELINE II = 1
+#pragma HLS LOOP_TRIPCOUNT min = 776 max = 3072
+    for (int s = 0; s < NL; ++s) {
+#pragma HLS UNROLL
+      acc_t part = 0;
+      for (int p = 0; p < MV_PE; ++p) {
+#pragma HLS UNROLL
+        part += wsel(m, l, o, i0 + p) * x[s][i0 + p];
+      }
+      acc_t sum = (i0 == 0 ? acc_t(0) : acc[s]) + part;
+      acc[s] = sum;
+      if (i0 == IN - MV_PE) y[s][o] = sum;
+    }
+    if (i0 == IN - MV_PE) { i0 = 0; ++o; } else { i0 += MV_PE; }
+  }
+}
+
+// One mixing block: tok = token mixing (lanes are channels), else channel
+// mixing (lanes are positions).
+void mix(q16_t H[NS][L][D], int l, bool tok) {
+  const SQ& q = tok ? tokQ[l] : chQ[l];
+  const int NIN = tok ? ML_PAD : D;      // matvec input length
+  const int NOUT = tok ? L : D;          // block output length
+  const int HID = tok ? TOK_HID : CH_HID;
+  const int NG = tok ? D / PP : (L + PP - 1) / PP;
+  const gain_t g = tok ? gTok : gCh;
+  q8_t a[NL][XMAX], h[NL][XMAX];
+  acc_t gate[NL][YMAX], up[NL][YMAX], down[NL][YMAX];
+  q16_t r[NL][D], o[NL][D];
+#pragma HLS ARRAY_PARTITION variable = a dim = 1 complete
+#pragma HLS ARRAY_PARTITION variable = a dim = 2 type = cyclic factor = MV_PE
+#pragma HLS ARRAY_PARTITION variable = h dim = 1 complete
+#pragma HLS ARRAY_PARTITION variable = h dim = 2 type = cyclic factor = MV_PE
+#pragma HLS ARRAY_PARTITION variable = gate dim = 1 complete
+#pragma HLS ARRAY_PARTITION variable = up dim = 1 complete
+#pragma HLS ARRAY_PARTITION variable = down dim = 1 complete
+#pragma HLS ARRAY_PARTITION variable = r dim = 1 complete
+#pragma HLS ARRAY_PARTITION variable = o dim = 1 complete
+#pragma HLS ALLOCATION function instances = matvec_sh limit = 1
+grp:
+  for (int gi = 0; gi < NG; ++gi) {
+#pragma HLS LOOP_TRIPCOUNT min = 7 max = 64
+    const int b0 = gi * PP;  // first channel (tok) or position (ch) of the group
+  gather:
+    for (int i = 0; i < NIN; ++i) {
+#pragma HLS PIPELINE II = 1
+#pragma HLS LOOP_TRIPCOUNT min = 128 max = 256
+      for (int s = 0; s < NS; ++s)
+        for (int k = 0; k < PP; ++k) {
+#pragma HLS UNROLL
+          int p, c;
+          if (tok) { p = i; c = b0 + k; } else { p = b0 + k < L ? b0 + k : L - 1; c = i; }
+          a[s * PP + k][i] = (tok && i >= L) ? q8_t(0) : requant<8>(acc_t(H[s][p < L ? p : L - 1][c]), q.m_in, q.s_in);
+        }
+    }
+  gu:
+    for (int ph = 0; ph < 2; ++ph)
+      matvec_sh(tok ? (ph ? M_TU : M_TG) : (ph ? M_CU : M_CG), l, NIN, HID, a, ph ? up : gate);
+  act:
+    for (int i = 0; i < HID; ++i) {
+#pragma HLS PIPELINE II = 1
+#pragma HLS LOOP_TRIPCOUNT min = 512 max = 768
+      const mult_t mg = tok ? tokMg[l][i] : chMg[l][i];
+      const mult_t mu = tok ? tokMu[l][i] : chMu[l][i];
+      for (int s = 0; s < NL; ++s) {
+#pragma HLS UNROLL
+        q8_t gq = requant<8>(gate[s][i], mg, q.sg);
+        q8_t uq = requant<8>(up[s][i], mu, q.su);
+        q8_t lv = tok ? tokLut[l][s][(int)gq + 128] : chLut[l][s][(int)gq + 128];
+        acc_t v = lv * uq;
+        h[s][i] = requant<8>(v, q.mh, q.sh);
+      }
+    }
+    matvec_sh(tok ? M_TD : M_CD, l, HID, NOUT, h, down);
+  resid:
+    for (int i = 0; i < NOUT; ++i) {
+#pragma HLS PIPELINE II = 1
+#pragma HLS LOOP_TRIPCOUNT min = 97 max = 256
+      const mult_t md = tok ? tokMd[l][i] : chMd[l][i];
+      for (int s = 0; s < NS; ++s)
+        for (int k = 0; k < PP; ++k) {
+#pragma HLS UNROLL
+          int p, c;
+          if (tok) { p = i; c = b0 + k; } else { p = b0 + k < L ? b0 + k : L - 1; c = i; }
+          q16_t t = requant<16>(down[s * PP + k][i], md, q.sd);
+          r[s * PP + k][i] = sat<16>((long long)res_shift(H[s][p][c], q.rsh) + (long long)t);
+        }
+    }
+    // RMSNorm over the NOUT entries of each lane (same arithmetic as rmsnorm_multi).
+    long long ss[NL], rg[NL];
+    int sh[NL];
+    bool zero[NL];
+#pragma HLS ARRAY_PARTITION variable = ss complete
+#pragma HLS ARRAY_PARTITION variable = rg complete
+#pragma HLS ARRAY_PARTITION variable = sh complete
+#pragma HLS ARRAY_PARTITION variable = zero complete
+    for (int s = 0; s < NL; ++s) {
+#pragma HLS UNROLL
+      ss[s] = 0;
+    }
+  sq:
+    for (int j = 0; j < NOUT; ++j) {
+#pragma HLS PIPELINE II = 1
+#pragma HLS LOOP_TRIPCOUNT min = 97 max = 256
+      for (int s = 0; s < NL; ++s) {
+#pragma HLS UNROLL
+        long long v = r[s][j];
+        ss[s] += v * v;
+      }
+    }
+    for (int s = 0; s < NL; ++s) {
+#pragma HLS UNROLL
+      int e = 0;
+      for (int b = 0; b < 48; ++b) {
+#pragma HLS UNROLL
+        if ((ss[s] >> b) & 1) e = b;
+      }
+      const int kk = e & ~1;
+      const long long mm = (kk >= 8) ? (ss[s] >> (kk - 8)) : (ss[s] << (8 - kk));
+      zero[s] = ss[s] == 0;
+      rg[s] = zero[s] ? 0LL : (long long)RSQRT_LUT[(int)mm - 256] * (long long)g;
+      sh[s] = 15 + (int)gShift + (kk >> 1);
+    }
+  scatter:
+    for (int j = 0; j < NOUT; ++j) {
+#pragma HLS PIPELINE II = 1
+#pragma HLS LOOP_TRIPCOUNT min = 97 max = 256
+      for (int s = 0; s < NS; ++s)
+        for (int k = 0; k < PP; ++k) {
+#pragma HLS UNROLL
+          const int n = s * PP + k;
+          q16_t v = zero[n] ? q16_t(0) : sat<16>(rshift_round((long long)r[n][j] * rg[n], sh[n]));
+          if (tok) H[s][j][b0 + k] = v;
+          else if (b0 + k < L) H[s][b0 + k][j] = v;
+        }
+    }
+  }
+}
+#endif  // TRM_SHARED
 
 // zmode: H = Z, O = Y, injection = sat(y + x). Otherwise H = Y, O = Z, injection = z.
 // Same values as trm_top's INJ array, so the result is bit-identical.
@@ -347,8 +538,12 @@ add:
     }
 layers:
   for (int l = 0; l < N_LAYERS; ++l) {
+#ifdef TRM_SHARED
+    for (int m = 0; m < 2; ++m) mix(H, l, m == 0);  // one call site: one shared datapath
+#else
     tok_mix(H, l);
     ch_mix(H, l);
+#endif
   }
 }
 
@@ -488,6 +683,15 @@ void trm_multi(int mode, const ap_int<32>* wmem, const ap_uint<32>* jobs, int n_
 #pragma HLS ARRAY_RESHAPE variable = Z dim = 3 type = cyclic factor = 4
 #pragma HLS BIND_STORAGE variable = Y type = ram_2p impl = uram
 #pragma HLS BIND_STORAGE variable = Z type = ram_2p impl = uram
+#endif
+#if defined(TRM_PP) && TRM_PP > 1
+  // N4: token mixing reads PP channels of one position per cycle, channel
+  // mixing PP positions of one channel. Cyclic banks in both dimensions give
+  // both patterns one access per bank (PP x PP small banks per slot state).
+#pragma HLS ARRAY_PARTITION variable = Y dim = 2 type = cyclic factor = PP
+#pragma HLS ARRAY_PARTITION variable = Y dim = 3 type = cyclic factor = PP
+#pragma HLS ARRAY_PARTITION variable = Z dim = 2 type = cyclic factor = PP
+#pragma HLS ARRAY_PARTITION variable = Z dim = 3 type = cyclic factor = PP
 #endif
 #pragma HLS ARRAY_PARTITION variable = embW dim = 1 complete
 #pragma HLS ARRAY_PARTITION variable = puzW dim = 1 complete

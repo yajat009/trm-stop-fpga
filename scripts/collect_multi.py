@@ -41,8 +41,9 @@ def main():
     out, rows = {}, []
     for d in sorted(glob.glob(os.path.join(ROOT, "reports", "trm_multi_pe*"))):
         name = os.path.basename(d).replace("trm_multi_", "")
-        m = re.match(r"pe(\d+)_ns(\d+)(_uram)?(_w4)?", name)
-        pe, ns, uram, w4 = int(m.group(1)), int(m.group(2)), bool(m.group(3)), bool(m.group(4))
+        m = re.match(r"pe(\d+)_ns(\d+)(?:_pp(\d+))?(_sh)?(_uram)?(_w4)?", name)
+        pe, ns, uram, w4 = int(m.group(1)), int(m.group(2)), bool(m.group(5)), bool(m.group(6))
+        pp, shared = int(m.group(3) or 1), bool(m.group(4))
         syn = glob.glob(os.path.join(d, "hls_trm_multi/sol1/syn/report/csynth.rpt"))
         if not syn:
             continue
@@ -53,7 +54,7 @@ def main():
                 c = [x.strip() for x in line.split("|")]
                 heads = int(c[8])
         load = lat(syn[0], "p_anonymous_namespace_load_job")
-        rec = {"pe": pe, "ns": ns, "state_uram": uram, "int4_weights": w4, "net_cycles": net, "heads_cycles": heads,
+        rec = {"pe": pe, "ns": ns, "pp": pp, "shared": shared, "state_uram": uram, "int4_weights": w4, "net_cycles": net, "heads_cycles": heads,
                "cycles_per_load": load, "finish_cycles": heads, "csynth_util": csynth_util(syn[0])}
         rec["cycles_per_round"] = 21 * net + (heads or 0) + ns * 100
         impl = glob.glob(os.path.join(d, "hls_trm_multi/sol1/impl/report/verilog/export_impl.rpt"))
