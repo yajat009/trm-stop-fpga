@@ -24,7 +24,7 @@ static wq_t tokWd[N_LAYERS][L][TOK_HID];
 static wq_t chWg[N_LAYERS][CH_HID][D], chWu[N_LAYERS][CH_HID][D], chWd[N_LAYERS][D][CH_HID];
 static q8_t tokLut[N_LAYERS][NL][256], chLut[N_LAYERS][NL][256];  // one copy per lane (one read port each)
 #ifdef TRM_WS
-static q8_t wsLut[2][N_LAYERS][MV_PE][256];  // TRM_WS: one SiLU LUT copy per array row
+static q8_t wsLut[2][N_LAYERS][MV_PE][256];  // TRM_WS: one SiLU LUT copy per epilogue lane (first WS_E used)
 #endif
 static mult_t tokMg[N_LAYERS][TOK_HID], tokMu[N_LAYERS][TOK_HID], tokMd[N_LAYERS][L];
 static mult_t chMg[N_LAYERS][CH_HID], chMu[N_LAYERS][CH_HID], chMd[N_LAYERS][D];
@@ -563,6 +563,12 @@ grp:
 // bit-identical to the golden model (checked in C-sim).
 // ---------------------------------------------------------------------------
 constexpr int T = MV_PE;
+#ifdef TRM_WS_E
+constexpr int WS_E = TRM_WS_E;  // epilogue lanes (LUT saver): T / WS_E cycles per stream
+#else
+constexpr int WS_E = MV_PE;
+#endif
+static_assert(MV_PE % WS_E == 0, "WS_E must divide T");
 constexpr int WS_N = D;                         // most streams (token mixing: 256 channels)
 constexpr int WS_XW = (D > ML_PAD ? D : ML_PAD) / T;      // words of one input row (gather)
 constexpr int WS_HW = CH_HID / T;               // words of one hidden row (768 / T)
@@ -741,27 +747,32 @@ jobs:
     ws_tile(tok, m, l, ot, N, down ? HW : XW, down ? OUT : HID);
     if (m == W_U) {
     act:
-      for (int n = 0; n < N; ++n) {
+      for (int n = 0; n < N; ++n)
+        for (int rg = 0; rg < T / WS_E; ++rg) {  // WS_E lanes per cycle (time-multiplexed epilogue)
 #pragma HLS PIPELINE II = 1
 #pragma HLS LOOP_TRIPCOUNT min = 97 max = 256
-        for (int r = 0; r < T; ++r) {
+        for (int e = 0; e < WS_E; ++e) {
 #pragma HLS UNROLL
+          const int r = rg * WS_E + e;
           const int o = ot * T + r;
           q8_t gq = requant<8>(wsAccG[r][n], tok ? tokMg[l][o] : chMg[l][o], q.sg);
           q8_t uq = requant<8>(wsAccU[r][n], tok ? tokMu[l][o] : chMu[l][o], q.su);
-          acc_t v = wsLut[tok ? 0 : 1][l][r][(int)gq + 128] * uq;
+          acc_t v = wsLut[tok ? 0 : 1][l][e][(int)gq + 128] * uq;
           wsH[n * HW + ot][r] = requant<8>(v, q.mh, q.sh);
         }
       }
     }
     if (down) {
+      long long add = 0;
     res:
-      for (int n = 0; n < N; ++n) {
+      for (int n = 0; n < N; ++n)
+        for (int rg = 0; rg < T / WS_E; ++rg) {
 #pragma HLS PIPELINE II = 1
 #pragma HLS LOOP_TRIPCOUNT min = 97 max = 256
-        long long add = 0;
-        for (int r = 0; r < T; ++r) {
+        if (rg == 0) add = 0;
+        for (int e = 0; e < WS_E; ++e) {
 #pragma HLS UNROLL
+          const int r = rg * WS_E + e;
           const int o = ot * T + r;
           if (o < OUT) {
             q16_t t = requant<16>(wsAccG[r][n], tok ? tokMd[l][o < L ? o : L - 1] : chMd[l][o], q.sd);
@@ -772,7 +783,7 @@ jobs:
             add += (long long)rv * (long long)rv;
           }
         }
-        wsSS[n] += add;
+        if (rg == T / WS_E - 1) wsSS[n] += add;
       }
     }
   }

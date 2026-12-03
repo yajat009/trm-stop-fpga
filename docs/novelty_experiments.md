@@ -36,6 +36,7 @@ the Vivado vectorless power model. No board was used.
 | P3 | Is a finer check, or a smarter give-up, better? | A check after every y update saves 9% to 16% of passes. A restart with a new copy every 4 rounds gives 94.3% (from 91.2%) at the same work. A violation-based give-up is not better than a fixed limit. |
 | P4 | When does on-chip stopping matter? | Only when a round takes less than about 20 ms (Linux host) or 1 ms (bare-metal host). Our engines need 0.46 to 1.04 s per round. |
 | GAR | Does our method beat Gated Answer Resampling (GAR, arXiv 2610.16427) at matched work? | Yes, on our int8 model. Restarts with a symmetry copy and the checker gate: 98.6% at 4.9 copy-rounds, 0 wrong answers. GAR as published (resampled y, halting-head gate): 96.6% at 22.3 copy-rounds, 27.7 wrong answers per 1,000. Resampled y with the checker gate: 97.2% at 6.1 copy-rounds. Symmetry + resampled y is no better than symmetry alone. |
+| N3 | Does the method carry over to a second task with an exact checker (16 x 16 N-Queens)? | Partly. Racing 8 symmetry copies lifts 96.1% to 100.0% with 0 wrong accepts. But the halting head is already reliable here (about 0 to 1 wrong accept per 1,000), so the checker gate adds safety and saves work against GAR's gate (2.97 vs 16.96 copy-rounds), not accuracy. 234 of 1,200 test solutions also occur in training up to symmetry. |
 | N5 | Does the GAR comparison change with 64 retries (extA, seed 0)? | No. GAR's gate stays at 96.7% (33 wrong accepts per 1,000); the checker gate with the same draws gives 98.9% at the same work. Symmetry copies with the checker: 99.7% at 6.0 to 10.2 copy-rounds. |
 | N2 | Do the results hold on GAR's own checkpoint (float, GAR's code and pool)? | Partly. The checker gate: 0 wrong accepts and about a third less work than GAR's gate (99.5% at 21.6 against GAR's 99.3% at 33.5, R = 64). Symmetry copies alone do not beat resampled y here (equal at R = 16, -0.4 points at R = 64). Symmetry + resampled y with the checker gate is best: 99.8% at 14.6. |
 | N1 | Do the results hold on a second checkpoint (extC)? | Yes. Bit-exact again. Symmetry copies beat resampled y by +2.4 points (check gate, d4: 98.4% against 96.0%). 0 wrong certificates. GAR's gate accepts 6.0 wrong grids per 1,000 (extA: 27.7). int4 with 8 copies: 98.6%. |
@@ -220,6 +221,42 @@ the model never saw in training. This is our explanation, not a tested cause.
   already carries the digit map and the cell map). A resampled y needs
   81 x 256 int16 values per restart from the host, or an on-chip Gaussian
   generator. Neither is built.
+
+## N3: a second task with an exact checker (16 x 16 N-Queens completion)
+
+Added 2026-12-03. Task: a 16 x 16 board with some queens given (9.2 on
+average); place the rest so that every row, column and diagonal has at most
+one queen and every row and column has exactly one. Every puzzle has a unique
+completion. Exact checker: `experiments/nqueens/nq.py check`. Symmetries: the
+8 rotations and reflections of the square (D4). A TRM of the same shape as the
+Sudoku model (D = 256, 2 layers, 3 x 6 recursion, 16 rounds), trained 4 hours
+on one A30 with 300,000 generated puzzles and random D4 augmentation
+(`experiments/nqueens/train_nq.py`), float (bf16) inference. Traces: 8 copies
+(copy 0 plain, 7 random D4 copies), 3 seeds, 1,000 test puzzles
+(`results/nqueens/`).
+
+* **Overlap:** 0 test puzzles appear in training, but 234 of 1,200 test
+  solutions appear as training solutions up to symmetry (with different
+  givens). The model may partly recall solutions.
+* **One copy:** 96.1% after 16 rounds (61% after round 1).
+
+| Method | Accuracy | Wrong accepts per 1,000 | Work (copy-rounds) |
+|---|---|---|---|
+| halting head, stop at first q >= 0, no restart | 96.1% | 0 | 2.48 |
+| checker, stop at first certificate, no restart | 96.1% | 0 | 2.47 |
+| GAR-style halt gate, 16-round blocks, 7 restarts | 100.0% | 0 | 16.96 |
+| checker gate, 16-round blocks, 7 restarts | 100.0% | 0 | 2.97 |
+| checker gate, 2-round blocks, 7 restarts | 98.9% | 0 | 2.13 |
+| halt gate, 2-round blocks, 7 restarts | 98.8% | 1.0 | 2.81 |
+| race k = 2 / 4 / 8 (checker) | 98.7% / 99.8% / 100.0% | 0 | 3.35 / 5.02 / 8.74 |
+
+* Symmetry restarts and races recover the 3.9% the single pass misses
+  (race k = 8 - k = 1: +3.9 points, 95% interval [+3.2, +4.6]).
+* **The halting head is reliable on this task**: it accepts a wrong board only
+  with very short blocks (about 1 per 1,000). So on N-Queens the checker gate
+  gives no accuracy gain over an early-stopping halting head; its gains are
+  the zero-error guarantee and less work than GAR's end-of-block gate (2.97
+  against 16.96 copy-rounds at the same 100%).
 
 ## N5: GAR comparison with 64 retries (extA)
 
