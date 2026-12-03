@@ -587,39 +587,71 @@ inline wq_t ws_w(bool tok, int m, int l, int o, int i) {
 // selection, so there is one instance of the T x T array).
 void ws_tile(bool tok, int m, int l, int ot, int N, int nw, int OUT) {
 #pragma HLS INLINE off
-  wq_t wt[T][T];
-#pragma HLS ARRAY_PARTITION variable = wt complete dim = 0
   const bool fromH = m == W_D;
+#ifdef TRM_WS_PF
+  // L2 (TeLLMe "function-level pipelining"): double-buffered weight tile. While
+  // the N streams pass tile it, rows 0..T-1 of tile it+1 are loaded in the
+  // first T stream cycles, so only the first tile of a call pays the T-cycle load.
+  wq_t wt[2][T][T];
+#pragma HLS ARRAY_PARTITION variable = wt complete dim = 0
+first:
+  for (int r = 0; r < T; ++r) {
+#pragma HLS PIPELINE II = 1
+    const int o = ot * T + r;
+    for (int c = 0; c < T; ++c) {
+#pragma HLS UNROLL
+      wt[0][r][c] = o < OUT ? ws_w(tok, m, l, o, c) : wq_t(0);
+    }
+  }
+#else
+  wq_t wt[1][T][T];
+#pragma HLS ARRAY_PARTITION variable = wt complete dim = 0
+#endif
 it:
   for (int it = 0; it < nw; ++it) {
 #pragma HLS LOOP_TRIPCOUNT min = 4 max = 48
+#ifdef TRM_WS_PF
+    const int cur = it & 1;
+#else
+    const int cur = 0;
   load:
     for (int r = 0; r < T; ++r) {
 #pragma HLS PIPELINE II = 1
       const int o = ot * T + r;
       for (int c = 0; c < T; ++c) {
 #pragma HLS UNROLL
-        wt[r][c] = o < OUT ? ws_w(tok, m, l, o, it * T + c) : wq_t(0);
+        wt[0][r][c] = o < OUT ? ws_w(tok, m, l, o, it * T + c) : wq_t(0);
       }
     }
+#endif
   stream:
     for (int n = 0; n < N; ++n) {
 #pragma HLS PIPELINE II = 1
 #pragma HLS LOOP_TRIPCOUNT min = 97 max = 256
 #pragma HLS DEPENDENCE variable = wsAccG inter false
 #pragma HLS DEPENDENCE variable = wsAccU inter false
+#pragma HLS DEPENDENCE variable = wt inter false
       q8_t xv[T];
 #pragma HLS ARRAY_PARTITION variable = xv complete
       for (int c = 0; c < T; ++c) {
 #pragma HLS UNROLL
         xv[c] = fromH ? wsH[n * nw + it][c] : wsX[n * nw + it][c];
       }
+#ifdef TRM_WS_PF
+      if (n < T && it + 1 < nw) {  // prefetch row n of the next tile (N >= T for every block)
+        const int o = ot * T + n;
+        for (int c = 0; c < T; ++c) {
+#pragma HLS UNROLL
+          wt[cur ^ 1][n][c] = o < OUT ? ws_w(tok, m, l, o, (it + 1) * T + c) : wq_t(0);
+        }
+      }
+#endif
       for (int r = 0; r < T; ++r) {
 #pragma HLS UNROLL
         acc_t part = 0;
         for (int c = 0; c < T; ++c) {
 #pragma HLS UNROLL
-          part += wt[r][c] * xv[c];
+          part += wt[cur][r][c] * xv[c];
         }
         if (m == W_U) wsAccU[r][n] = (it == 0 ? acc_t(0) : wsAccU[r][n]) + part;
         else wsAccG[r][n] = (it == 0 ? acc_t(0) : wsAccG[r][n]) + part;
