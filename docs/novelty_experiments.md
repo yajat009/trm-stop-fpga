@@ -36,6 +36,7 @@ the Vivado vectorless power model. No board was used.
 | P3 | Is a finer check, or a smarter give-up, better? | A check after every y update saves 9% to 16% of passes. A restart with a new copy every 4 rounds gives 94.3% (from 91.2%) at the same work. A violation-based give-up is not better than a fixed limit. |
 | P4 | When does on-chip stopping matter? | Only when a round takes less than about 20 ms (Linux host) or 1 ms (bare-metal host). Our engines need 0.46 to 1.04 s per round. |
 | GAR | Does our method beat Gated Answer Resampling (GAR, arXiv 2610.16427) at matched work? | Yes, on our int8 model. Restarts with a symmetry copy and the checker gate: 98.6% at 4.9 copy-rounds, 0 wrong answers. GAR as published (resampled y, halting-head gate): 96.6% at 22.3 copy-rounds, 27.7 wrong answers per 1,000. Resampled y with the checker gate: 97.2% at 6.1 copy-rounds. Symmetry + resampled y is no better than symmetry alone. |
+| N2 | Do the results hold on GAR's own checkpoint (float, GAR's code and pool)? | Partly. The checker gate: 0 wrong accepts and about a third less work than GAR's gate (99.5% at 21.6 against GAR's 99.3% at 33.5, R = 64). Symmetry copies alone do not beat resampled y here (equal at R = 16, -0.4 points at R = 64). Symmetry + resampled y with the checker gate is best: 99.8% at 14.6. |
 | N1 | Do the results hold on a second checkpoint (extC)? | Yes. Bit-exact again. Symmetry copies beat resampled y by +2.4 points (check gate, d4: 98.4% against 96.0%). 0 wrong certificates. GAR's gate accepts 6.0 wrong grids per 1,000 (extA: 27.7). int4 with 8 copies: 98.6%. |
 | N4 | Can weight reuse across positions bring a round near 20 ms? | Not yet measured. The engine is bit-exact in C simulation for PP = 1 to 16. A cycle model (calibrated to csynth within 0.02%) estimates 107 ms per round for the largest design that fits as coded, and 32 to 35 ms with a shared MAC array (pe64, PP = 16). 20 ms needs about 1,100 MACs per cycle; DSPs are the limit. Synthesis waits for the VPN. |
 | P5 | Is int4 safe with the checker? | Yes. 1 copy falls to 86.3%, but 8 copies give 98.6% (int8: 98.6%). 0 wrong certificates. int4 frees memory for twice the slots (pe64 with 4 slots fits; with int8 it does not), but energy per correct puzzle does not improve. |
@@ -212,6 +213,69 @@ the model never saw in training. This is our explanation, not a tested cause.
   already carries the digit map and the cell map). A resampled y needs
   81 x 256 int16 values per restart from the host, or an on-chip Gaussian
   generator. Neither is built.
+
+## N2: GAR's own checkpoint and setting
+
+Added 2026-12-03. We ran GAR's public checkpoint (`TRM-MLP-Sudoku-Extreme.pt`,
+huggingface.co/MaximeILL/GAR_ckpts, sha256 b456fbfb...) with the original TRM
+code (SamsungSAILMontreal/TinyRecursiveModels at commit c011037, as GAR's
+notebook pins) in bf16 on an A30 (`experiments/novelty/gar_ckpt_eval.py`).
+This is GAR's own model (hidden size 512, float), not our int8 model.
+
+* **Pool:** GAR's: 1,000 Sudoku-Extreme test puzzles drawn with
+  `np.random.default_rng(0)` from the 422,786 test puzzles.
+* **GAR's code paths:** the blocks of 16 supervision steps and the y
+  resampling (blank cells of z_H set to random directions at the norm of
+  H_init) follow `SudokuExtreme_GAR.ipynb`. GAR's self-test passes: a restart
+  that resamples nothing replays the standard pass exactly.
+* **Draws:** 65 per puzzle (R = 64 retries, as in GAR), 3 seeds, sources y,
+  sym and sym+y. One step here is one supervision step (one "copy-round").
+* **Environment:** the HPC3 Python env has no einops or pydantic, and we
+  installed no packages. Two small stand-ins in `experiments/novelty/gar_ckpt/`
+  replace them (einops is used only by attention, which this MLP model does
+  not have).
+
+Standard pass: 85.9% after 16 steps. The halting head accepts 1 wrong grid
+per 1,000 at step 16.
+
+| Method (block d steps, R retries) | Accuracy | Wrong accepts per 1,000 | Work |
+|---|---|---|---|
+| **GAR as published** (y, halt gate, d16, R64) | 99.3% | 2.3 | 33.5 |
+| y, check gate, d16, R64 | 99.5% | 0 | 21.6 |
+| sym, check gate, d16, R64 | 99.1% | 0 | 22.7 |
+| **sym+y, check gate, d16, R64** | **99.8%** | 0 | **14.6** |
+| sym+y, check gate, d4, R64 | 99.5% | 0 | 10.7 |
+| GAR (y, halt gate, d16, R16) | 97.9% | 2.3 | 26.7 |
+| y, check gate, d16, R16 | 98.1% | 0 | 14.6 |
+| sym, check gate, d16, R16 | 98.3% | 0 | 13.6 |
+| sym+y, check gate, d16, R16 | 99.1% | 0 | 11.4 |
+| race k = 4: y / sym / sym+y | 94.4% / 95.2% / 96.0% | 0 | 13.1 / 11.7 / 12.4 |
+
+Paired differences (95% bootstrap interval over puzzle x seed;
+`results/novelty/n2/gar_table.md`, `extra_paired.txt`):
+
+* Checker gate - GAR's halt gate, same y draws, d16, R64: +0.20 points
+  [+0.07, +0.37] with 36% less work (21.6 against 33.5).
+* sym+y with the checker gate - GAR, R64: +0.47 points [+0.20, +0.77] with
+  56% less work (14.6 against 33.5).
+* sym - y, checker gate, d16, R16: +0.20 [-0.27, +0.67] (no difference).
+  At R64: -0.43 [-0.73, -0.13] (d16) and -1.30 [-1.80, -0.80] (d4):
+  **symmetry alone is worse than resampled y on this model at many retries.**
+* sym+y - y, checker gate: +1.03 [+0.57, +1.50] at d16 R16; +0.27 [+0.07, +0.50] at d16 R64.
+
+What this means:
+
+* **The checker gate replicates on GAR's model:** 0 wrong accepts, higher or
+  equal accuracy, and about a third less work than GAR's halting-head gate.
+  GAR's gate accepts few wrong grids on this float model (2.3 per 1,000), so
+  the accuracy gain is small.
+* **The restart-source result does not fully replicate.** On our two int8
+  models, symmetry copies beat resampled y (+1.3 to +2.4 points). On GAR's
+  float model they are equal at 16 retries and worse at 64 retries. The best
+  source on GAR's model is the combination (symmetry copy and resampled y).
+  A likely reason: a symmetry copy of a puzzle is still the same puzzle, so
+  after many retries the model fails on the same hard puzzles, while y
+  resampling also changes the start state. We have not tested this.
 
 ## N1: second checkpoint (extC)
 
@@ -549,10 +613,15 @@ the halting head (2611.28971, Speed is Confidence), a halt-first race
    GAR's halting-head gate accepts 27.7 wrong grids per 1,000 puzzles with
    resampled y. The checker gate also stops inside a block, which cuts work:
    98.2% at 12.2 copy-rounds against GAR's 96.6% at 22.3 (same restart source).
-2. **(b) Symmetry copies as the restart source.** At matched work and the
-   same gate, a symmetry copy beats a resampled y: +1.3 points in one slot
-   (98.6% against 97.2%, with less work) and +2.3 points in a 4-copy race.
-   Combining the two adds nothing. This is measured on one model only.
+2. **(b) Symmetry copies as a restart source (weakened 2026-12-03 after N1
+   and N2).** On our two int8 models (extA, extC), a symmetry copy beats a
+   resampled y at matched work and the same gate (+1.3 to +2.4 points), and
+   combining the two adds nothing. On GAR's float checkpoint, symmetry alone
+   is equal to resampled y at 16 retries and worse at 64 (-0.4 points); the
+   combination is best there (99.8% at 14.6 copy-rounds against GAR's 99.3%
+   at 33.5). The claim is therefore: symmetry copies are a useful restart
+   source, best combined with y resampling; which one is better alone
+   depends on the model.
 3. **(c) Race and restart in hardware slots with refill.** The multi-slot
    engine runs copies in lockstep with shared weight reads, stops each slot
    on its own certificate, kills the other copies of a solved puzzle and
