@@ -37,3 +37,55 @@ What is new here, stated carefully:
    loops, so the stop unit only controls the loop counter.
 3. **What is not claimed.** We did not reproduce any of these works, so
    the table compares designs, not measured numbers.
+
+## Test-time compute for recursive reasoners (added 2026-12-02)
+
+These four works spend extra inference compute on a trained TRM or HRM to
+recover puzzles that one standard pass fails. They are the closest prior
+work to the novelty experiments (`docs/novelty_experiments.md`). We read
+each paper; the numbers below are theirs, on their own checkpoints.
+
+| Work | What a retry or extra copy changes | How a candidate is accepted | Parallel or one at a time | Hardware | Their Sudoku-Extreme result |
+|---|---|---|---|---|---|
+| Speed is Confidence, Dillon 2026 (arXiv 2601.19085) | Different trained models, and digit-permutation and rotation test-time augmentation (TTA) | Halt-first: the first chain whose halting head fires wins | Parallel (12 chains) | GPU | Halt-first over 12 chains: 97.2%; TTA-8: 97.3%; one model: 85.5%. Reports that 89% of failures are solved by some digit permutation. Also trains K = 4 parallel z_L states (WTA) for 96.9% at 1x inference cost. |
+| PTRM, Sghaier, Parviz, Jolicoeur-Martineau 2026 (arXiv 2605.19943) | Gaussian noise added to z before every supervision step | Highest halting logit q among K rollouts (best-Q@K) | Parallel (K = 100), every puzzle | GPU | 87.3% to 98.75% (K = 100, 64 steps, 400 standard passes). |
+| 2611.28971, Zang, Peng, Wei 2026 | Noise on the HRM state; for comparison, 8 random Sudoku symmetries (Appendix J) | Highest final q among 9 candidates | Parallel, every puzzle | GPU | HRM checkpoint: symmetry TTA +34.6 points (41.6% to 76.2%); noise +4.8; extended depth +5.6. Noise adds only +0.5 on top of symmetry. |
+| GAR, Illouz 2026 (arXiv 2610.16427) | Restart from the initial state with the blank cells of y resampled (random direction, norm of y_init) | Halting head q >= 0 at the end of a 16-step block; fallback to the highest q | One at a time, only for puzzles the head rejects (restarts are independent, so they can also run in parallel) | GPU | 85.9% to 98.3% (R = 16, 1.68 standard passes) and 99.4% (R = 64, 2.03 passes). Resampling y beats resampling or perturbing z, and beats PTRM at matched retries. One gate false positive on one PPBench split. |
+| **This project** | A Sudoku symmetry copy, a resampled y, or both | The exact checker (certificate), after every round; no threshold | Both: one slot with restarts, or k slots in a race with refill, in an FPGA engine | FPGA (KR260 target, int8 and int4, estimates only) | See `docs/novelty_experiments.md` (GAR comparison section). |
+
+What this changes for our claims:
+
+* **Symmetry copies at inference are not new.** Speed is Confidence uses
+  digit-permutation TTA and a halt-first race; 2611.28971 uses 8 random
+  Sudoku symmetries with q selection. Our earlier note that 2611.28971
+  used symmetries at *training* time was wrong: its +34.6 points come from
+  test-time symmetry augmentation.
+* **A race that stops at the first accepted chain is not new.** Halt-first
+  (Speed is Confidence) is this race with the halting head as the gate.
+  Restarts gated by the halting head are GAR.
+* **What remains ours:** (a) the gate is an exact certificate, so a stop
+  can never accept a wrong grid and there is no threshold to tune or
+  calibrate; (b) the measured comparison of restart sources (symmetry copy,
+  resampled y, both) under the same gate and work; (c) the race and restart
+  controller in hardware slots with refill; (d) int4 weights made safe by
+  the certificate. Claims (b) to (d) hold only as far as the measurements in
+  `docs/novelty_experiments.md` support them.
+
+## Weight reuse across positions (added 2026-12-03, for N4)
+
+N4 lets one weight word feed several positions (or channels) of the same
+puzzle, and several slots. This is not new as a technique:
+
+* Using one weight for many inputs is ordinary batching: a matrix-matrix
+  product in place of a matrix-vector product. Weight-stationary systolic
+  arrays (for example the TPU, Jouppi et al. 2017, arXiv 1704.04760) are
+  built on it.
+* Packing two int8 multiplies that share one operand into one DSP48E2 is
+  described by Xilinx (white paper WP486, "Deep Learning with INT8
+  Optimization on Xilinx Devices", 2017). Vitis HLS already does this in our
+  P2 engines (66 DSPs for 128 MACs per matrix-vector unit).
+
+What N4 adds is only the measurement for TRM on one small FPGA: how far
+these standard methods bring the round time toward the point (about 20 ms,
+P4) where on-chip stopping matters, and what limits them. We make no novelty
+claim for the engine technique itself.

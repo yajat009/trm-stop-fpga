@@ -1,0 +1,794 @@
+// Multi-slot TRM accelerator. See trm_multi.h. Bit-exact per slot with
+// golden/trm_model.py (IntTRM); the controller matches
+// experiments/novelty/sched_sim.py (reference_controller).
+#include "trm_multi.h"
+
+#include "requant.h"
+#include "rsqrt_lut.h"
+#include "sudoku_check.h"
+
+using namespace trm;
+
+typedef ap_int<24> gain_t;
+
+// ---------------------------------------------------------------------------
+// Parameters (same stream order as trm_top, so the same params.txt loads).
+// ---------------------------------------------------------------------------
+#ifdef TRM_W4
+typedef ap_int<4> wq_t;  // int4 weights (values -7..7), novelty P5: half the weight memory
+#else
+typedef q8_t wq_t;
+#endif
+static wq_t tokWg[N_LAYERS][TOK_HID][ML_PAD], tokWu[N_LAYERS][TOK_HID][ML_PAD];
+static wq_t tokWd[N_LAYERS][L][TOK_HID];
+static wq_t chWg[N_LAYERS][CH_HID][D], chWu[N_LAYERS][CH_HID][D], chWd[N_LAYERS][D][CH_HID];
+static q8_t tokLut[N_LAYERS][NL][256], chLut[N_LAYERS][NL][256];  // one copy per lane (one read port each)
+static mult_t tokMg[N_LAYERS][TOK_HID], tokMu[N_LAYERS][TOK_HID], tokMd[N_LAYERS][L];
+static mult_t chMg[N_LAYERS][CH_HID], chMu[N_LAYERS][CH_HID], chMd[N_LAYERS][D];
+struct SQ {
+  mult_t mh;
+  shift_t sg, su, sh, sd;
+  mult_t m_in;
+  shift_t s_in;
+  ap_uint<4> rsh;
+};
+static SQ tokQ[N_LAYERS], chQ[N_LAYERS];
+static q16_t embW[NS][VOCAB][D], puzW[NS][PUZ_EMB][D];  // one copy per slot: x is rebuilt on the fly
+static q16_t yInit[D], zInit[D];
+static q8_t lmW[VOCAB][D], qW[D];
+static acc_t qBias;
+static mult_t mHead;
+static shift_t sHead;
+static gain_t gTok, gCh;
+static shift_t gShift;
+
+// Slot state. x and y + x are not stored: x comes from the clues and the
+// embedding tables, which saves two 97 x 256 int16 arrays per slot.
+static q16_t Y[NS][L][D], Z[NS][L][D];
+static digit_t clues[NS][CELLS], prevAns[NS][CELLS], invPerm[NS][10];
+static ap_uint<7> srcMap[NS][CELLS];  // cell map of the job symmetry (0..80)
+static ap_uint<5> roundNo[NS], stableCnt[NS];
+static bool active[NS];
+static ap_uint<16> group[NS];
+static ap_uint<17> jobIdx[NS];
+
+namespace {
+
+struct Reader {
+  const ap_int<32>* w;
+  int p;
+  ap_int<32> next() { return w[p++]; }
+};
+
+template <typename T, int A>
+void ld(Reader& r, T a[A]) {
+  for (int i = 0; i < A; ++i) {
+#pragma HLS PIPELINE II = 1
+    a[i] = r.next();
+  }
+}
+
+template <typename T, int A, int B>
+void ld(Reader& r, T a[A][B]) {
+  for (int i = 0; i < A; ++i)
+    for (int j = 0; j < B; ++j) {
+#pragma HLS PIPELINE II = 1
+      a[i][j] = r.next();
+    }
+}
+
+// One stream value written to all NS copies.
+template <int A, int B>
+void ld_rep(Reader& r, q16_t a[NS][A][B]) {
+  for (int i = 0; i < A; ++i)
+    for (int j = 0; j < B; ++j) {
+#pragma HLS PIPELINE II = 1
+      q16_t v = r.next();
+      for (int s = 0; s < NS; ++s) a[s][i][j] = v;
+    }
+}
+
+void ld_lut(Reader& r, q8_t a[NL][256]) {
+  for (int i = 0; i < 256; ++i) {
+#pragma HLS PIPELINE II = 1
+    q8_t v = r.next();
+    for (int s = 0; s < NL; ++s) a[s][i] = v;
+  }
+}
+
+void ld_q(Reader& r, SQ& q) {
+  q.mh = r.next(); q.sg = r.next(); q.su = r.next(); q.sh = r.next(); q.sd = r.next();
+  q.m_in = r.next(); q.s_in = r.next(); q.rsh = r.next();
+}
+
+void load_params(const ap_int<32>* wmem) {
+  Reader r{wmem, 0};
+  ld_rep<VOCAB, D>(r, embW);
+  ld_rep<PUZ_EMB, D>(r, puzW);
+  ld<q16_t, D>(r, yInit);
+  ld<q16_t, D>(r, zInit);
+  ld<q8_t, VOCAB, D>(r, lmW);
+  ld<q8_t, D>(r, qW);
+  qBias = r.next(); mHead = r.next(); sHead = r.next();
+  gTok = r.next(); gCh = r.next(); gShift = r.next();
+  for (int l = 0; l < N_LAYERS; ++l) {
+    ld<wq_t, TOK_HID, ML_PAD>(r, tokWg[l]);
+    ld<wq_t, TOK_HID, ML_PAD>(r, tokWu[l]);
+    ld<wq_t, L, TOK_HID>(r, tokWd[l]);
+    ld_lut(r, tokLut[l]);
+    ld<mult_t, TOK_HID>(r, tokMg[l]);
+    ld<mult_t, TOK_HID>(r, tokMu[l]);
+    ld<mult_t, L>(r, tokMd[l]);
+    ld_q(r, tokQ[l]);
+    ld<wq_t, CH_HID, D>(r, chWg[l]);
+    ld<wq_t, CH_HID, D>(r, chWu[l]);
+    ld<wq_t, D, CH_HID>(r, chWd[l]);
+    ld_lut(r, chLut[l]);
+    ld<mult_t, CH_HID>(r, chMg[l]);
+    ld<mult_t, CH_HID>(r, chMu[l]);
+    ld<mult_t, D>(r, chMd[l]);
+    ld_q(r, chQ[l]);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Multi-lane kernels. A lane is one input vector of a matvec. Lanes come
+// from NS slots and, with TRM_PP > 1, from PP positions (channel mixing) or
+// PP channels (token mixing) of the same slot (novelty N4: multi-position
+// weight reuse). Each weight word read from URAM feeds NLN * PE MACs.
+// ---------------------------------------------------------------------------
+
+// y[n] = W x[n] for all lanes n.
+template <int IN, int OUT, int PE, int NLN>
+void matvec_multi(const wq_t W[OUT][IN], const q8_t x[NLN][IN], acc_t y[NLN][OUT]) {
+  constexpr int STEPS = IN / PE;
+  acc_t acc[NLN];
+#pragma HLS ARRAY_PARTITION variable = acc complete
+flat:
+  for (int t = 0; t < OUT * STEPS; ++t) {
+#pragma HLS PIPELINE II = 1
+    const int o = t / STEPS;
+    const int i0 = (t % STEPS) * PE;
+  lanes:
+    for (int s = 0; s < NLN; ++s) {
+#pragma HLS UNROLL
+      acc_t part = 0;
+    mac:
+      for (int p = 0; p < PE; ++p) {
+#pragma HLS UNROLL
+        part += W[o][i0 + p] * x[s][i0 + p];
+      }
+      acc_t sum = (i0 == 0 ? acc_t(0) : acc[s]) + part;
+      acc[s] = sum;
+      if (i0 == IN - PE) y[s][o] = sum;
+    }
+  }
+}
+
+template <int IN, int OUT, int HID, int NLN>
+void swiglu_multi(const q8_t x[NLN][IN], const wq_t Wg[HID][IN], const wq_t Wu[HID][IN],
+                  const wq_t Wd[OUT][HID], const q8_t lut[NLN][256], const mult_t mg[HID],
+                  const mult_t mu[HID], const mult_t md[OUT], const SQ& q, q16_t out[NLN][OUT]) {
+  acc_t gate[NLN][HID], up[NLN][HID], down[NLN][OUT];
+  q8_t h[NLN][HID];
+#pragma HLS ARRAY_PARTITION variable = gate dim = 1 complete
+#pragma HLS ARRAY_PARTITION variable = up dim = 1 complete
+#pragma HLS ARRAY_PARTITION variable = down dim = 1 complete
+#pragma HLS ARRAY_PARTITION variable = h dim = 1 complete
+#pragma HLS ARRAY_PARTITION variable = h dim = 2 type = cyclic factor = MV_PE
+  matvec_multi<IN, HID, MV_PE, NLN>(Wg, x, gate);
+  matvec_multi<IN, HID, MV_PE, NLN>(Wu, x, up);
+act:
+  for (int i = 0; i < HID; ++i) {
+#pragma HLS PIPELINE II = 1
+    for (int s = 0; s < NLN; ++s) {
+#pragma HLS UNROLL
+      q8_t g = requant<8>(gate[s][i], mg[i], q.sg);
+      q8_t u = requant<8>(up[s][i], mu[i], q.su);
+      acc_t v = lut[s][(int)g + 128] * u;
+      h[s][i] = requant<8>(v, q.mh, q.sh);
+    }
+  }
+  matvec_multi<HID, OUT, MV_PE, NLN>(Wd, h, down);
+outq:
+  for (int i = 0; i < OUT; ++i) {
+#pragma HLS PIPELINE II = 1
+    for (int s = 0; s < NLN; ++s) {
+#pragma HLS UNROLL
+      out[s][i] = requant<16>(down[s][i], md[i], q.sd);
+    }
+  }
+}
+
+// RMSNorm of NLN vectors at once; same arithmetic as rmsnorm.h / trm_int.rmsnorm.
+template <int N, int NLN>
+void rmsnorm_multi(const q16_t x[NLN][N], gain_t g, shift_t gshift, q16_t out[NLN][N]) {
+  long long ss[NLN], rg[NLN];
+  int sh[NLN];
+  bool zero[NLN];
+#pragma HLS ARRAY_PARTITION variable = ss complete
+#pragma HLS ARRAY_PARTITION variable = rg complete
+#pragma HLS ARRAY_PARTITION variable = sh complete
+#pragma HLS ARRAY_PARTITION variable = zero complete
+  for (int s = 0; s < NLN; ++s) {
+#pragma HLS UNROLL
+    ss[s] = 0;
+  }
+sq:
+  for (int j = 0; j < N; ++j) {
+#pragma HLS PIPELINE II = 1
+    for (int s = 0; s < NLN; ++s) {
+#pragma HLS UNROLL
+      long long v = x[s][j];
+      ss[s] += v * v;
+    }
+  }
+fac:
+  for (int s = 0; s < NLN; ++s) {
+#pragma HLS UNROLL
+    int e = 0;
+    for (int b = 0; b < 48; ++b) {
+#pragma HLS UNROLL
+      if ((ss[s] >> b) & 1) e = b;
+    }
+    const int k = e & ~1;
+    const long long m = (k >= 8) ? (ss[s] >> (k - 8)) : (ss[s] << (8 - k));
+    zero[s] = ss[s] == 0;
+    rg[s] = zero[s] ? 0LL : (long long)RSQRT_LUT[(int)m - 256] * (long long)g;
+    sh[s] = 15 + (int)gshift + (k >> 1);
+  }
+scale:
+  for (int j = 0; j < N; ++j) {
+#pragma HLS PIPELINE II = 1
+    for (int s = 0; s < NLN; ++s) {
+#pragma HLS UNROLL
+      out[s][j] = zero[s] ? q16_t(0) : sat<16>(rshift_round((long long)x[s][j] * rg[s], sh[s]));
+    }
+  }
+}
+
+inline q16_t res_shift(q16_t v, ap_uint<4> s) {
+#pragma HLS INLINE
+  return s == 0 ? v : q16_t(rshift_round((long long)v, (int)s));
+}
+
+// Token mixing: PP channels d0..d0+PP-1 of every slot share each weight
+// fetch (lane s*PP + k is channel d0 + k of slot s). D is a multiple of PP.
+void tok_mix(q16_t H[NS][L][D], int l) {
+  const SQ& q = tokQ[l];
+tok_ch:
+  for (int d0 = 0; d0 < D; d0 += PP) {
+    q8_t a[NL][ML_PAD];
+    q16_t t[NL][L], r[NL][L], o[NL][L];
+#pragma HLS ARRAY_PARTITION variable = a dim = 1 complete
+#pragma HLS ARRAY_PARTITION variable = a dim = 2 type = cyclic factor = MV_PE
+#pragma HLS ARRAY_PARTITION variable = t dim = 1 complete
+#pragma HLS ARRAY_PARTITION variable = r dim = 1 complete
+#pragma HLS ARRAY_PARTITION variable = o dim = 1 complete
+  gather:
+    for (int p = 0; p < ML_PAD; ++p) {
+#pragma HLS PIPELINE II = 1
+      for (int s = 0; s < NS; ++s)
+        for (int k = 0; k < PP; ++k) {
+#pragma HLS UNROLL
+          a[s * PP + k][p] = p < L ? requant<8>(acc_t(H[s][p][d0 + k]), q.m_in, q.s_in) : q8_t(0);
+        }
+    }
+    swiglu_multi<ML_PAD, L, TOK_HID, NL>(a, tokWg[l], tokWu[l], tokWd[l], tokLut[l], tokMg[l],
+                                         tokMu[l], tokMd[l], q, t);
+  resid:
+    for (int p = 0; p < L; ++p) {
+#pragma HLS PIPELINE II = 1
+      for (int s = 0; s < NS; ++s)
+        for (int k = 0; k < PP; ++k) {
+#pragma HLS UNROLL
+          r[s * PP + k][p] = sat<16>((long long)res_shift(H[s][p][d0 + k], q.rsh) + (long long)t[s * PP + k][p]);
+        }
+    }
+    rmsnorm_multi<L, NL>(r, gTok, gShift, o);
+  scatter:
+    for (int p = 0; p < L; ++p) {
+#pragma HLS PIPELINE II = 1
+      for (int s = 0; s < NS; ++s)
+        for (int k = 0; k < PP; ++k) {
+#pragma HLS UNROLL
+          H[s][p][d0 + k] = o[s * PP + k][p];
+        }
+    }
+  }
+}
+
+// Channel mixing: PP positions p0..p0+PP-1 of every slot share each weight
+// fetch (lane s*PP + k is position p0 + k of slot s). The last group is
+// partial when PP does not divide L: its spare lanes compute on a clamped
+// position and their results are not written back.
+void ch_mix(q16_t H[NS][L][D], int l) {
+  const SQ& q = chQ[l];
+ch_pos:
+  for (int p0 = 0; p0 < L; p0 += PP) {
+#pragma HLS LOOP_TRIPCOUNT min = (L + PP - 1) / PP max = (L + PP - 1) / PP
+    q8_t a[NL][D];
+    q16_t c[NL][D], r[NL][D], o[NL][D];
+#pragma HLS ARRAY_PARTITION variable = a dim = 1 complete
+#pragma HLS ARRAY_PARTITION variable = a dim = 2 type = cyclic factor = MV_PE
+#pragma HLS ARRAY_PARTITION variable = c dim = 1 complete
+#pragma HLS ARRAY_PARTITION variable = r dim = 1 complete
+#pragma HLS ARRAY_PARTITION variable = o dim = 1 complete
+  gather:
+    for (int j = 0; j < D; ++j) {
+#pragma HLS PIPELINE II = 1
+      for (int s = 0; s < NS; ++s)
+        for (int k = 0; k < PP; ++k) {
+#pragma HLS UNROLL
+          const int p = p0 + k < L ? p0 + k : L - 1;
+          a[s * PP + k][j] = requant<8>(acc_t(H[s][p][j]), q.m_in, q.s_in);
+        }
+    }
+    swiglu_multi<D, D, CH_HID, NL>(a, chWg[l], chWu[l], chWd[l], chLut[l], chMg[l], chMu[l], chMd[l],
+                                   q, c);
+  resid:
+    for (int j = 0; j < D; ++j) {
+#pragma HLS PIPELINE II = 1
+      for (int s = 0; s < NS; ++s)
+        for (int k = 0; k < PP; ++k) {
+#pragma HLS UNROLL
+          const int p = p0 + k < L ? p0 + k : L - 1;
+          r[s * PP + k][j] = sat<16>((long long)res_shift(H[s][p][j], q.rsh) + (long long)c[s * PP + k][j]);
+        }
+    }
+    rmsnorm_multi<D, NL>(r, gCh, gShift, o);
+  scatter:
+    for (int j = 0; j < D; ++j) {
+#pragma HLS PIPELINE II = 1
+      for (int s = 0; s < NS; ++s)
+        for (int k = 0; k < PP; ++k) {
+#pragma HLS UNROLL
+          if (p0 + k < L) H[s][p0 + k][j] = o[s * PP + k][j];
+        }
+    }
+  }
+}
+
+#ifdef TRM_SHARED
+// ---------------------------------------------------------------------------
+// Shared variant (novelty N4, -DTRM_SHARED): token mixing and channel mixing
+// run on ONE MAC array and one set of element-wise units. The as-coded
+// engine above makes one MAC array per matvec call site (four), which costs
+// four times the DSPs although only one array works at a time.
+// Same arithmetic as tok_mix / ch_mix, so the result is bit-identical.
+// ---------------------------------------------------------------------------
+constexpr int XMAX = CH_HID;  // widest matvec input (768)
+constexpr int YMAX = CH_HID;  // widest matvec output (768)
+enum Mat { M_TG = 0, M_TU, M_TD, M_CG, M_CU, M_CD };
+
+inline wq_t wsel(int m, int l, int o, int i) {
+#pragma HLS INLINE
+  switch (m) {
+    case M_TG: return tokWg[l][o][i];
+    case M_TU: return tokWu[l][o][i];
+    case M_TD: return tokWd[l][o][i];
+    case M_CG: return chWg[l][o][i];
+    case M_CU: return chWu[l][o][i];
+    default: return chWd[l][o][i];
+  }
+}
+
+// y[n][o] = sum_i W_m[l][o][i] x[n][i], runtime IN and OUT (multiples of MV_PE for IN).
+void matvec_sh(int m, int l, int IN, int OUT, const q8_t x[NL][XMAX], acc_t y[NL][YMAX]) {
+#pragma HLS INLINE off
+  const int steps = IN / MV_PE;
+  acc_t acc[NL];
+#pragma HLS ARRAY_PARTITION variable = acc complete
+  int o = 0, i0 = 0;
+flat:
+  for (int t = 0; t < OUT * steps; ++t) {
+#pragma HLS PIPELINE II = 1
+#pragma HLS LOOP_TRIPCOUNT min = 776 max = 3072
+    for (int s = 0; s < NL; ++s) {
+#pragma HLS UNROLL
+      acc_t part = 0;
+      for (int p = 0; p < MV_PE; ++p) {
+#pragma HLS UNROLL
+        part += wsel(m, l, o, i0 + p) * x[s][i0 + p];
+      }
+      acc_t sum = (i0 == 0 ? acc_t(0) : acc[s]) + part;
+      acc[s] = sum;
+      if (i0 == IN - MV_PE) y[s][o] = sum;
+    }
+    if (i0 == IN - MV_PE) { i0 = 0; ++o; } else { i0 += MV_PE; }
+  }
+}
+
+// One mixing block: tok = token mixing (lanes are channels), else channel
+// mixing (lanes are positions).
+void mix(q16_t H[NS][L][D], int l, bool tok) {
+  const SQ q = tok ? tokQ[l] : chQ[l];  // by value: no pointer selection
+  const int NIN = tok ? ML_PAD : D;      // matvec input length
+  const int NOUT = tok ? L : D;          // block output length
+  const int HID = tok ? TOK_HID : CH_HID;
+  const int NG = tok ? D / PP : (L + PP - 1) / PP;
+  const gain_t g = tok ? gTok : gCh;
+  q8_t a[NL][XMAX], h[NL][XMAX];
+  acc_t gate[NL][YMAX], up[NL][YMAX], down[NL][YMAX];
+  q16_t r[NL][D], o[NL][D];
+#pragma HLS ARRAY_PARTITION variable = a dim = 1 complete
+#pragma HLS ARRAY_PARTITION variable = a dim = 2 type = cyclic factor = MV_PE
+#pragma HLS ARRAY_PARTITION variable = h dim = 1 complete
+#pragma HLS ARRAY_PARTITION variable = h dim = 2 type = cyclic factor = MV_PE
+#pragma HLS ARRAY_PARTITION variable = gate dim = 1 complete
+#pragma HLS ARRAY_PARTITION variable = up dim = 1 complete
+#pragma HLS ARRAY_PARTITION variable = down dim = 1 complete
+#pragma HLS ARRAY_PARTITION variable = r dim = 1 complete
+#pragma HLS ARRAY_PARTITION variable = o dim = 1 complete
+#pragma HLS ALLOCATION function instances = matvec_sh limit = 1
+grp:
+  for (int gi = 0; gi < NG; ++gi) {
+#pragma HLS LOOP_TRIPCOUNT min = 7 max = 64
+    const int b0 = gi * PP;  // first channel (tok) or position (ch) of the group
+  gather:
+    for (int i = 0; i < NIN; ++i) {
+#pragma HLS PIPELINE II = 1
+#pragma HLS LOOP_TRIPCOUNT min = 128 max = 256
+      for (int s = 0; s < NS; ++s)
+        for (int k = 0; k < PP; ++k) {
+#pragma HLS UNROLL
+          int p, c;
+          if (tok) { p = i; c = b0 + k; } else { p = b0 + k < L ? b0 + k : L - 1; c = i; }
+          a[s * PP + k][i] = (tok && i >= L) ? q8_t(0) : requant<8>(acc_t(H[s][p < L ? p : L - 1][c]), q.m_in, q.s_in);
+        }
+    }
+    // two calls (no pointer selection, which HLS cannot partition); ALLOCATION keeps one instance
+    matvec_sh(tok ? M_TG : M_CG, l, NIN, HID, a, gate);
+    matvec_sh(tok ? M_TU : M_CU, l, NIN, HID, a, up);
+  act:
+    for (int i = 0; i < HID; ++i) {
+#pragma HLS PIPELINE II = 1
+#pragma HLS LOOP_TRIPCOUNT min = 512 max = 768
+      const mult_t mg = tok ? tokMg[l][i] : chMg[l][i];
+      const mult_t mu = tok ? tokMu[l][i] : chMu[l][i];
+      for (int s = 0; s < NL; ++s) {
+#pragma HLS UNROLL
+        q8_t gq = requant<8>(gate[s][i], mg, q.sg);
+        q8_t uq = requant<8>(up[s][i], mu, q.su);
+        q8_t lv = tok ? tokLut[l][s][(int)gq + 128] : chLut[l][s][(int)gq + 128];
+        acc_t v = lv * uq;
+        h[s][i] = requant<8>(v, q.mh, q.sh);
+      }
+    }
+    matvec_sh(tok ? M_TD : M_CD, l, HID, NOUT, h, down);
+  resid:
+    for (int i = 0; i < NOUT; ++i) {
+#pragma HLS PIPELINE II = 1
+#pragma HLS LOOP_TRIPCOUNT min = 97 max = 256
+      const mult_t md = tok ? tokMd[l][i] : chMd[l][i];
+      for (int s = 0; s < NS; ++s)
+        for (int k = 0; k < PP; ++k) {
+#pragma HLS UNROLL
+          int p, c;
+          if (tok) { p = i; c = b0 + k; } else { p = b0 + k < L ? b0 + k : L - 1; c = i; }
+          q16_t t = requant<16>(down[s * PP + k][i], md, q.sd);
+          r[s * PP + k][i] = sat<16>((long long)res_shift(H[s][p][c], q.rsh) + (long long)t);
+        }
+    }
+    // RMSNorm over the NOUT entries of each lane (same arithmetic as rmsnorm_multi).
+    long long ss[NL], rg[NL];
+    int sh[NL];
+    bool zero[NL];
+#pragma HLS ARRAY_PARTITION variable = ss complete
+#pragma HLS ARRAY_PARTITION variable = rg complete
+#pragma HLS ARRAY_PARTITION variable = sh complete
+#pragma HLS ARRAY_PARTITION variable = zero complete
+    for (int s = 0; s < NL; ++s) {
+#pragma HLS UNROLL
+      ss[s] = 0;
+    }
+  sq:
+    for (int j = 0; j < NOUT; ++j) {
+#pragma HLS PIPELINE II = 1
+#pragma HLS LOOP_TRIPCOUNT min = 97 max = 256
+      for (int s = 0; s < NL; ++s) {
+#pragma HLS UNROLL
+        long long v = r[s][j];
+        ss[s] += v * v;
+      }
+    }
+    for (int s = 0; s < NL; ++s) {
+#pragma HLS UNROLL
+      int e = 0;
+      for (int b = 0; b < 48; ++b) {
+#pragma HLS UNROLL
+        if ((ss[s] >> b) & 1) e = b;
+      }
+      const int kk = e & ~1;
+      const long long mm = (kk >= 8) ? (ss[s] >> (kk - 8)) : (ss[s] << (8 - kk));
+      zero[s] = ss[s] == 0;
+      rg[s] = zero[s] ? 0LL : (long long)RSQRT_LUT[(int)mm - 256] * (long long)g;
+      sh[s] = 15 + (int)gShift + (kk >> 1);
+    }
+  scatter:
+    for (int j = 0; j < NOUT; ++j) {
+#pragma HLS PIPELINE II = 1
+#pragma HLS LOOP_TRIPCOUNT min = 97 max = 256
+      for (int s = 0; s < NS; ++s)
+        for (int k = 0; k < PP; ++k) {
+#pragma HLS UNROLL
+          const int n = s * PP + k;
+          q16_t v = zero[n] ? q16_t(0) : sat<16>(rshift_round((long long)r[n][j] * rg[n], sh[n]));
+          if (tok) H[s][j][b0 + k] = v;
+          else if (b0 + k < L) H[s][b0 + k][j] = v;
+        }
+    }
+  }
+}
+#endif  // TRM_SHARED
+
+// zmode: H = Z, O = Y, injection = sat(y + x). Otherwise H = Y, O = Z, injection = z.
+// Same values as trm_top's INJ array, so the result is bit-identical.
+void net(q16_t H[NS][L][D], q16_t O[NS][L][D], bool zmode) {
+add:
+  for (int p = 0; p < L; ++p)
+    for (int j = 0; j < D; ++j) {
+#pragma HLS PIPELINE II = 1
+      for (int s = 0; s < NS; ++s) {
+#pragma HLS UNROLL
+        q16_t xv = p < PUZ_EMB ? puzW[s][p][j] : embW[s][(int)clues[s][p - PUZ_EMB] + 1][j];
+        q16_t inj = zmode ? q16_t(sat<16>((long long)O[s][p][j] + (long long)xv)) : O[s][p][j];
+        H[s][p][j] = sat<16>((long long)H[s][p][j] + (long long)inj);
+      }
+    }
+layers:
+  for (int l = 0; l < N_LAYERS; ++l) {
+#ifdef TRM_SHARED
+    for (int m = 0; m < 2; ++m) mix(H, l, m == 0);  // one call site: one shared datapath
+#else
+    tok_mix(H, l);
+    ch_mix(H, l);
+#endif
+  }
+}
+
+void run_round(const MultiCfg& cfg) {
+rec:
+  for (int t = 0; t < (int)cfg.t_rec; ++t) {
+#pragma HLS LOOP_TRIPCOUNT min = 1 max = 3 avg = 3
+  lat:
+    for (int i = 0; i < (int)cfg.n_lat; ++i) {
+#pragma HLS LOOP_TRIPCOUNT min = 1 max = 6 avg = 6
+      net(Z, Y, true);
+    }
+    net(Y, Z, false);
+  }
+}
+
+// Heads for one slot: answer digits and halting logit (same as trm_top heads()).
+acc_t heads(int s, digit_t ans[CELLS]) {
+  q8_t a[D];
+  acc_t lg[VOCAB];
+#pragma HLS ARRAY_PARTITION variable = a type = cyclic factor = MV_PE
+  acc_t qh = 0;
+rows:
+  for (int p = 0; p < L; ++p) {
+    if (p != 0 && p < PUZ_EMB) continue;
+  quant:
+    for (int j = 0; j < D; ++j) {
+#pragma HLS PIPELINE II = 1
+      a[j] = requant<8>(acc_t(Y[s][p][j]), mHead, sHead);
+    }
+    if (p == 0) {
+      qh = qBias;
+    hq:
+      for (int j = 0; j < D; ++j) {
+#pragma HLS PIPELINE II = 1
+        qh += a[j] * qW[j];
+      }
+    } else {
+    lmrow:
+      for (int v = 0; v < VOCAB; ++v) {
+        acc_t acc = 0;
+        for (int j = 0; j < D; ++j) {
+#pragma HLS PIPELINE II = 1
+          acc += a[j] * lmW[v][j];
+        }
+        lg[v] = acc;
+      }
+      int best = 0;
+    amax:
+      for (int v = 1; v < VOCAB; ++v)
+        if (lg[v] > lg[best]) best = v;
+      ans[p - PUZ_EMB] = best > 0 ? best - 1 : 0;
+    }
+  }
+  return qh;
+}
+
+// Load job j into slot s.
+void load_job(int s, const ap_uint<32>* jobs, int j) {
+  const int base = j * JOB_WORDS;
+  group[s] = jobs[base];
+  digit_t perm[10];
+pz:
+  for (int i = 0; i < CELLS; ++i) {
+#pragma HLS PIPELINE II = 1
+    clues[s][i] = jobs[base + 1 + i];
+    srcMap[s][i] = jobs[base + 1 + CELLS + 10 + i];
+    prevAns[s][i] = 0;
+  }
+pm:
+  for (int d = 0; d < 10; ++d) perm[d] = jobs[base + 1 + CELLS + d];
+ip:
+  for (int d = 0; d < 10; ++d) invPerm[s][(int)perm[d]] = d;
+init:
+  for (int p = 0; p < L; ++p)
+    for (int k = 0; k < D; ++k) {
+#pragma HLS PIPELINE II = 1
+      Y[s][p][k] = yInit[k];
+      Z[s][p][k] = zInit[k];
+    }
+  roundNo[s] = 0;
+  stableCnt[s] = 0;
+  jobIdx[s] = j;
+  active[s] = true;
+}
+
+// Write the result record of slot s (answer mapped back to the original frame).
+void write_result(int s, ap_uint<32>* res, int k, int reason, acc_t qh, const digit_t ans[CELLS]) {
+  const int base = k * RES_WORDS;
+  res[base + 0] = jobIdx[s];
+  res[base + 1] = reason;
+  res[base + 2] = roundNo[s];
+  res[base + 3] = ap_uint<32>(ap_int<32>(qh));
+back:
+  for (int i = 0; i < CELLS; ++i) {
+#pragma HLS PIPELINE II = 1
+    res[base + 4 + (int)srcMap[s][i]] = invPerm[s][(int)ans[i]];
+  }
+}
+
+}  // namespace
+
+int trm::trm_multi_param_words() {
+  return VOCAB * D + PUZ_EMB * D + 2 * D + VOCAB * D + D + 6 +
+         N_LAYERS * (2 * TOK_HID * ML_PAD + L * TOK_HID + 256 + 2 * TOK_HID + L + 8 +
+                     2 * CH_HID * D + D * CH_HID + 256 + 2 * CH_HID + D + 8);
+}
+
+void trm_multi(int mode, const ap_int<32>* wmem, const ap_uint<32>* jobs, int n_jobs,
+               ap_uint<32>* res, const MultiCfg& cfg, MultiStats& st) {
+#pragma HLS INTERFACE m_axi port = wmem offset = slave bundle = gmem depth = 1600000
+#pragma HLS INTERFACE m_axi port = jobs offset = slave bundle = gmem1 depth = 11072
+#pragma HLS INTERFACE m_axi port = res offset = slave bundle = gmem1 depth = 5440
+#pragma HLS INTERFACE s_axilite port = mode
+#pragma HLS INTERFACE s_axilite port = n_jobs
+#pragma HLS INTERFACE s_axilite port = cfg
+#pragma HLS INTERFACE s_axilite port = st
+#pragma HLS INTERFACE s_axilite port = return
+#pragma HLS ARRAY_RESHAPE variable = tokWg type = cyclic factor = MV_PE dim = 3
+#pragma HLS BIND_STORAGE variable = tokWg type = ram_1p impl = uram
+#pragma HLS ARRAY_RESHAPE variable = tokWu type = cyclic factor = MV_PE dim = 3
+#pragma HLS BIND_STORAGE variable = tokWu type = ram_1p impl = uram
+#pragma HLS ARRAY_RESHAPE variable = tokWd type = cyclic factor = MV_PE dim = 3
+#pragma HLS BIND_STORAGE variable = tokWd type = ram_1p impl = uram
+#pragma HLS ARRAY_RESHAPE variable = chWg type = cyclic factor = MV_PE dim = 3
+#pragma HLS BIND_STORAGE variable = chWg type = ram_1p impl = uram
+#pragma HLS ARRAY_RESHAPE variable = chWu type = cyclic factor = MV_PE dim = 3
+#pragma HLS BIND_STORAGE variable = chWu type = ram_1p impl = uram
+#pragma HLS ARRAY_RESHAPE variable = chWd type = cyclic factor = MV_PE dim = 3
+#pragma HLS BIND_STORAGE variable = chWd type = ram_1p impl = uram
+#pragma HLS ARRAY_PARTITION variable = Y dim = 1 complete
+#pragma HLS ARRAY_PARTITION variable = Z dim = 1 complete
+#ifdef TRM_STATE_URAM
+  // Slot states in UltraRAM: 4 int16 per 64-bit word, so one 97 x 256 state
+  // takes 2 URAM blocks instead of 25 BRAM18 (needed for NS >= 4 on the K26).
+#pragma HLS ARRAY_RESHAPE variable = Y dim = 3 type = cyclic factor = 4
+#pragma HLS ARRAY_RESHAPE variable = Z dim = 3 type = cyclic factor = 4
+#pragma HLS BIND_STORAGE variable = Y type = ram_2p impl = uram
+#pragma HLS BIND_STORAGE variable = Z type = ram_2p impl = uram
+#endif
+#if defined(TRM_PP) && TRM_PP > 1
+  // N4: token mixing reads PP channels of one position per cycle, channel
+  // mixing PP positions of one channel. Cyclic banks in both dimensions give
+  // both patterns one access per bank (PP x PP small banks per slot state).
+#pragma HLS ARRAY_PARTITION variable = Y dim = 2 type = cyclic factor = PP
+#pragma HLS ARRAY_PARTITION variable = Y dim = 3 type = cyclic factor = PP
+#pragma HLS ARRAY_PARTITION variable = Z dim = 2 type = cyclic factor = PP
+#pragma HLS ARRAY_PARTITION variable = Z dim = 3 type = cyclic factor = PP
+#endif
+#pragma HLS ARRAY_PARTITION variable = embW dim = 1 complete
+#pragma HLS ARRAY_PARTITION variable = puzW dim = 1 complete
+#pragma HLS ARRAY_PARTITION variable = tokLut dim = 2 complete
+#pragma HLS ARRAY_PARTITION variable = chLut dim = 2 complete
+#pragma HLS ARRAY_PARTITION variable = clues dim = 1 complete
+#pragma HLS ARRAY_PARTITION variable = active complete
+#pragma HLS ARRAY_PARTITION variable = group complete
+#pragma HLS ARRAY_PARTITION variable = roundNo complete
+#pragma HLS ARRAY_PARTITION variable = stableCnt complete
+  if (mode == MM_LOAD) {
+    load_params(wmem);
+    return;
+  }
+  // Groups that already certified; their queued jobs are skipped (race mode).
+  ap_uint<16> doneGroup[NS];
+  bool doneValid[NS];
+#pragma HLS ARRAY_PARTITION variable = doneGroup complete
+#pragma HLS ARRAY_PARTITION variable = doneValid complete
+  int doneHead = 0;
+  for (int s = 0; s < NS; ++s) {
+    active[s] = false;
+    doneValid[s] = false;
+  }
+  int next = 0, nres = 0;
+  ap_uint<32> steps = 0, slotRounds = 0;
+
+fill0:
+  for (int s = 0; s < NS; ++s) {
+    if (next < n_jobs) load_job(s, jobs, next++);
+  }
+main:
+  for (int it = 0; it < MAX_JOBS * N_SUP; ++it) {
+#pragma HLS LOOP_TRIPCOUNT min = 1 max = 16 avg = 16
+    bool any = false;
+    for (int s = 0; s < NS; ++s) any |= active[s];
+    if (!any) break;
+    run_round(cfg);  // lockstep: all slots share each weight fetch
+    ++steps;
+    int reason[NS];
+    acc_t qh[NS];
+    digit_t ans[NS][CELLS];
+  finish:
+    for (int s = 0; s < NS; ++s) {
+      reason[s] = 0;
+      if (!active[s]) continue;
+      ++slotRounds;
+      qh[s] = heads(s, ans[s]);
+      roundNo[s] = roundNo[s] + 1;
+      bool same = roundNo[s] > 1;
+      for (int i = 0; i < CELLS; ++i) {
+        if (ans[s][i] != prevAns[s][i]) same = false;
+        prevAns[s][i] = ans[s][i];
+      }
+      bool chk = sudoku_check(ans[s], clues[s]);
+      ap_uint<5> cnt = stableCnt[s];
+      bool stop = stop_decide(cfg.stop, roundNo[s], qh[s], same, chk, cnt, cfg.n_sup);
+      stableCnt[s] = cnt;
+      if (chk && (cfg.stop.rule == RULE_CHECK || cfg.race))
+        reason[s] = R_CERT;
+      else if (stop)
+        reason[s] = R_STOP;
+    }
+  kill:
+    if (cfg.race) {
+      for (int s = 0; s < NS; ++s) {
+        if (reason[s] != R_CERT) continue;
+        for (int t = 0; t < NS; ++t)
+          if (t != s && active[t] && reason[t] == 0 && group[t] == group[s]) reason[t] = R_KILLED;
+        doneGroup[doneHead] = group[s];
+        doneValid[doneHead] = true;
+        doneHead = doneHead == NS - 1 ? 0 : doneHead + 1;
+      }
+    }
+  emit:
+    for (int s = 0; s < NS; ++s) {
+      if (reason[s] == 0) continue;
+      write_result(s, res, nres++, reason[s], qh[s], ans[s]);
+      active[s] = false;
+    }
+  refill:
+    for (int s = 0; s < NS; ++s) {
+      if (active[s]) continue;
+      // Skip queued jobs whose group already certified.
+      bool skip = true;
+      while (skip && next < n_jobs) {
+        ap_uint<16> g = jobs[next * JOB_WORDS];
+        skip = false;
+        if (cfg.race)
+          for (int k = 0; k < NS; ++k)
+            if (doneValid[k] && doneGroup[k] == g) skip = true;
+        if (skip) ++next;
+      }
+      if (next < n_jobs) load_job(s, jobs, next++);
+    }
+  }
+  st.steps = steps;
+  st.slot_rounds = slotRounds;
+  st.results = nres;
+}

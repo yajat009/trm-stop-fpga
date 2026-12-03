@@ -1,0 +1,142 @@
+================================================================
+== Design Size Report
+================================================================
+
+* Total Instructions per Compilation Phase
++---------------+----------------------------+--------------+----------------------------------------------------------------------------------------+
+| Phase         | Step                       | Instructions | Description                                                                            |
++---------------+----------------------------+--------------+----------------------------------------------------------------------------------------+
+| Compile/Link  |                            |  15,614      | After all functions are compiled and linked into a single design                       |
+|               |                            |              |                                                                                        |
+| Unroll/Inline |                            |              | After user unroll and inline pragmas are applied                                       |
+|               | (1) unroll                 |  32,355      | user unroll pragmas are applied                                                        |
+|               | (2) simplification         |  20,095      | simplification of applied user unroll pragmas                                          |
+|               | (3) inline                 |  19,739      | user inline pragmas are applied                                                        |
+|               | (4) simplification         |  19,454      | simplification of applied user inline pragmas                                          |
+|               |                            |              |                                                                                        |
+| Array/Struct  |                            |              | After user array partition and struct aggregate/disaggregate pragmas are applied       |
+|               | (1) array partition        | 243,458 *    | user array partition pragmas are applied                                               |
+|               | (2) simplification         |  30,912      | simplification of applied user array partition & struct aggregate/disaggregate pragmas |
+|               | (3) aggregate/disaggregate |  30,912      | user struct aggregate/disaggregate pragmas are applied                                 |
+|               | (4) array reshape          |  33,637      | apply array reshape pragmas                                                            |
+|               | (5) access patterns        |  30,459      | array access pattern optmizations                                                      |
+|               |                            |              |                                                                                        |
+| Performance   |                            |              | After transformations are applied to meet performance pragma targets                   |
+|               | (1) loop simplification    |  30,449      | loop and instruction simplification                                                    |
+|               | (2) parallelization        |  30,220      | loops are unrolled or pipelined to meet performance targets                            |
+|               | (3) array partition        |  46,485      | arrays are partitioned to meet performance targets                                     |
+|               | (4) simplification         |  46,346      | simplification of design after performance transformations                             |
+|               |                            |              |                                                                                        |
+| HW Transforms |                            |              | After hardware transfomations                                                          |
+|               | (1) lowering               |  46,497      | initial conversion to HW specific instructions                                         |
+|               | (2) optimizations          |  45,069      | high level synthesis optimizations                                                     |
++---------------+----------------------------+--------------+----------------------------------------------------------------------------------------+
+    * - Exceeded design size warning message threshold
+
+* Instructions per Function for each Compilation Phase
++-----------------------------------+-------------------+-------------------+------------------+------------------+------------------+------------------+
+| Function                          | Location          | Compile/Link      | Unroll/Inline    | Array/Struct     | Performance      | HW Transforms    |
++-----------------------------------+-------------------+-------------------+------------------+------------------+------------------+------------------+
+| + trm_multi                       | trm_multi.cpp:455 | 15,614            | 19,454           | 30,459           | 46,346           | 45,069           |
+|    load_job                       | trm_multi.cpp:405 |    818 (2 calls)  |    174 (2 calls) |    320 (2 calls) |    324 (2 calls) |    378 (2 calls) |
+|  + run_round                      | trm_multi.cpp:350 |  9,647            |                  |                  |                  |                  |
+|   + net                           | trm_multi.cpp:331 |  9,608 (2 calls)  |                  |                  |                  |                  |
+|      sat<16>                      | requant.h:7       |    116 (4 calls)  |                  |                  |                  |                  |
+|    + tok_mix                      | trm_multi.cpp:247 |  4,618 (2 calls)  |                  |                  |                  |                  |
+|     + requant<8>                  | requant.h:21      |    124 (2 calls)  |                  |                  |                  |                  |
+|        rshift_round               | requant.h:15      |     14 (2 calls)  |                  |                  |                  |                  |
+|        sat<8>                     | requant.h:7       |     58 (2 calls)  |                  |                  |                  |                  |
+|     + swiglu_multi<128, 97, 512>  | trm_multi.cpp:161 |  3,190 (2 calls)  |                  |                  |                  |                  |
+|        matvec_multi<128, 512, 32> | trm_multi.cpp:135 |  1,380 (4 calls)  |                  |                  |                  |                  |
+|      + requant<8>                 | requant.h:21      |    372 (6 calls)  |                  |                  |                  |                  |
+|         rshift_round              | requant.h:15      |     42 (6 calls)  |                  |                  |                  |                  |
+|         sat<8>                    | requant.h:7       |    174 (6 calls)  |                  |                  |                  |                  |
+|        matvec_multi<512, 97, 32>  | trm_multi.cpp:135 |    690 (2 calls)  |                  |                  |                  |                  |
+|      + requant<16>                | requant.h:21      |    124 (2 calls)  |                  |                  |                  |                  |
+|         rshift_round              | requant.h:15      |     14 (2 calls)  |                  |                  |                  |                  |
+|         sat<16>                   | requant.h:7       |     58 (2 calls)  |                  |                  |                  |                  |
+|     + res_shift                   | trm_multi.cpp:242 |    150 (2 calls)  |                  |                  |                  |                  |
+|        rshift_round               | requant.h:15      |     14 (2 calls)  |                  |                  |                  |                  |
+|       sat<16>                     | requant.h:7       |     58 (2 calls)  |                  |                  |                  |                  |
+|     + rmsnorm_multi<97>           | trm_multi.cpp:197 |    546 (2 calls)  |                  |                  |                  |                  |
+|        rshift_round               | requant.h:15      |     14 (2 calls)  |                  |                  |                  |                  |
+|        sat<16>                    | requant.h:7       |     58 (2 calls)  |                  |                  |                  |                  |
+|    + ch_mix                       | trm_multi.cpp:288 |  4,574 (2 calls)  |                  |                  |                  |                  |
+|     + requant<8>                  | requant.h:21      |    124 (2 calls)  |                  |                  |                  |                  |
+|        rshift_round               | requant.h:15      |     14 (2 calls)  |                  |                  |                  |                  |
+|        sat<8>                     | requant.h:7       |     58 (2 calls)  |                  |                  |                  |                  |
+|     + swiglu_multi<256, 256, 768> | trm_multi.cpp:161 |  3,190 (2 calls)  |                  |                  |                  |                  |
+|        matvec_multi<256, 768, 32> | trm_multi.cpp:135 |  1,380 (4 calls)  |                  |                  |                  |                  |
+|      + requant<8>                 | requant.h:21      |    372 (6 calls)  |                  |                  |                  |                  |
+|         rshift_round              | requant.h:15      |     42 (6 calls)  |                  |                  |                  |                  |
+|         sat<8>                    | requant.h:7       |    174 (6 calls)  |                  |                  |                  |                  |
+|        matvec_multi<768, 256, 32> | trm_multi.cpp:135 |    690 (2 calls)  |                  |                  |                  |                  |
+|      + requant<16>                | requant.h:21      |    124 (2 calls)  |                  |                  |                  |                  |
+|         rshift_round              | requant.h:15      |     14 (2 calls)  |                  |                  |                  |                  |
+|         sat<16>                   | requant.h:7       |     58 (2 calls)  |                  |                  |                  |                  |
+|     + res_shift                   | trm_multi.cpp:242 |    150 (2 calls)  |                  |                  |                  |                  |
+|        rshift_round               | requant.h:15      |     14 (2 calls)  |                  |                  |                  |                  |
+|       sat<16>                     | requant.h:7       |     58 (2 calls)  |                  |                  |                  |                  |
+|     + rmsnorm_multi<256>          | trm_multi.cpp:197 |    546 (2 calls)  |                  |                  |                  |                  |
+|        rshift_round               | requant.h:15      |     14 (2 calls)  |                  |                  |                  |                  |
+|        sat<16>                    | requant.h:7       |     58 (2 calls)  |                  |                  |                  |                  |
+|  + heads                          | trm_multi.cpp:364 |    512            |                  |                  |                  |                  |
+|   + requant<8>                    | requant.h:21      |     62            |                  |                  |                  |                  |
+|      rshift_round                 | requant.h:15      |      7            |                  |                  |                  |                  |
+|      sat<8>                       | requant.h:7       |     29            |                  |                  |                  |                  |
+|    sudoku_check                   | sudoku_check.h:6  |    771            |    191           |  1,468 (4 calls) |  1,244 (4 calls) |  1,272 (4 calls) |
+|    stop_decide                    | stop_unit.h:18    |    274            |                  |                  |                  |                  |
+|    write_result                   | trm_multi.cpp:434 |    241            |                  |                  |                  |                  |
+|  + load_params                    | trm_multi.cpp:99  |  2,524            |    512           |    570           |    627           |    717           |
+|   + ld_rep<11, 256>               | trm_multi.cpp:77  |     98            |                  |                  |                  |                  |
+|      next                         | trm_multi.cpp:55  |     11            |                  |                  |                  |                  |
+|   + ld_rep<16, 256>               | trm_multi.cpp:77  |     98            |                  |                  |                  |                  |
+|      next                         | trm_multi.cpp:55  |     11            |                  |                  |                  |                  |
+|   + ld<ap_int<16>, 256>           | trm_multi.cpp:59  |    152 (2 calls)  |                  |                  |                  |                  |
+|      next                         | trm_multi.cpp:55  |     22 (2 calls)  |                  |                  |                  |                  |
+|   + ld<ap_int<8>, 11, 256>        | trm_multi.cpp:67  |     87            |                  |                  |                  |                  |
+|      next                         | trm_multi.cpp:55  |     11            |                  |                  |                  |                  |
+|   + ld<ap_int<8>, 256>            | trm_multi.cpp:59  |     76            |                  |                  |                  |                  |
+|      next                         | trm_multi.cpp:55  |     11            |                  |                  |                  |                  |
+|     next                          | trm_multi.cpp:55  |     66 (6 calls)  |                  |                  |                  |                  |
+|   + ld<ap_int<8>, 512, 128>       | trm_multi.cpp:67  |    174 (2 calls)  |                  |                  |                  |                  |
+|      next                         | trm_multi.cpp:55  |     22 (2 calls)  |                  |                  |                  |                  |
+|   + ld<ap_int<8>, 97, 512>        | trm_multi.cpp:67  |     87            |                  |                  |                  |                  |
+|      next                         | trm_multi.cpp:55  |     11            |                  |                  |                  |                  |
+|   + ld_lut                        | trm_multi.cpp:86  |    174 (2 calls)  |                  |                  |                  |                  |
+|      next                         | trm_multi.cpp:55  |     22 (2 calls)  |                  |                  |                  |                  |
+|   + ld<ap_int<32>, 512>           | trm_multi.cpp:59  |     62 (2 calls)  |                  |                  |                  |                  |
+|      next                         | trm_multi.cpp:55  |     22 (2 calls)  |                  |                  |                  |                  |
+|   + ld<ap_int<32>, 97>            | trm_multi.cpp:59  |     31            |                  |                  |                  |                  |
+|      next                         | trm_multi.cpp:55  |     11            |                  |                  |                  |                  |
+|   + ld_q                          | trm_multi.cpp:94  |    766 (2 calls)  |     98 (2 calls) |     60 (2 calls) |    120 (4 calls) |    128 (4 calls) |
+|      next                         | trm_multi.cpp:55  |    176 (16 calls) |                  |                  |                  |                  |
+|   + ld<ap_int<8>, 768, 256>       | trm_multi.cpp:67  |    174 (2 calls)  |                  |                  |                  |                  |
+|      next                         | trm_multi.cpp:55  |     22 (2 calls)  |                  |                  |                  |                  |
+|   + ld<ap_int<8>, 256, 768>       | trm_multi.cpp:67  |     87            |                  |                  |                  |                  |
+|      next                         | trm_multi.cpp:55  |     11            |                  |                  |                  |                  |
+|   + ld<ap_int<32>, 768>           | trm_multi.cpp:59  |     62 (2 calls)  |                  |                  |                  |                  |
+|      next                         | trm_multi.cpp:55  |     22 (2 calls)  |                  |                  |                  |                  |
+|   + ld<ap_int<32>, 256>           | trm_multi.cpp:59  |     31            |                  |                  |                  |                  |
+|      next                         | trm_multi.cpp:55  |     11            |                  |                  |                  |                  |
+|  + net                            | trm_multi.cpp:331 |                   | 18,086 (2 calls) | 26,928 (2 calls) | 42,928 (2 calls) | 41,520 (2 calls) |
+|   + tok_mix                       | trm_multi.cpp:247 |                   |  8,894 (2 calls) | 13,426 (2 calls) | 21,426 (2 calls) | 20,712 (2 calls) |
+|    + swiglu_multi<128, 97, 512>   | trm_multi.cpp:161 |                   |  6,354 (2 calls) |  7,990 (2 calls) | 15,964 (4 calls) | 16,044 (4 calls) |
+|       matvec_multi<128, 512, 32>  | trm_multi.cpp:135 |                   |  3,860 (4 calls) |  3,868 (4 calls) |  7,736 (8 calls) |  7,768 (8 calls) |
+|       matvec_multi<512, 97, 32>   | trm_multi.cpp:135 |                   |  1,930 (2 calls) |  1,934 (2 calls) |  3,868 (4 calls) |  3,884 (4 calls) |
+|      rmsnorm_multi<97>            | trm_multi.cpp:197 |                   |  2,028 (2 calls) |  1,956 (2 calls) |  1,948 (2 calls) |  1,964 (2 calls) |
+|   + ch_mix                        | trm_multi.cpp:288 |                   |  8,856 (2 calls) | 13,150 (2 calls) | 21,150 (2 calls) | 20,436 (2 calls) |
+|    + swiglu_multi<256, 256, 768>  | trm_multi.cpp:161 |                   |  6,354 (2 calls) |  7,990 (2 calls) | 15,964 (4 calls) | 16,044 (4 calls) |
+|       matvec_multi<256, 768, 32>  | trm_multi.cpp:135 |                   |  3,860 (4 calls) |  3,868 (4 calls) |  7,736 (8 calls) |  7,768 (8 calls) |
+|       matvec_multi<768, 256, 32>  | trm_multi.cpp:135 |                   |  1,930 (2 calls) |  1,934 (2 calls) |  3,868 (4 calls) |  3,884 (4 calls) |
+|      rmsnorm_multi<256>           | trm_multi.cpp:197 |                   |  2,028 (2 calls) |  1,956 (2 calls) |  1,948 (2 calls) |  1,964 (2 calls) |
++-----------------------------------+-------------------+-------------------+------------------+------------------+------------------+------------------+
+
+* Design Size Message Settings
++---------------------------------------------+--------+------------------------------------------------------------------+
+| Message Setting                             | Value  | Description                                                      |
++---------------------------------------------+--------+------------------------------------------------------------------+
+| config_compile -design_size_maximum_warning | 100000 | Show a warning when total design instructions exceeds this value |
++---------------------------------------------+--------+------------------------------------------------------------------+
+
+

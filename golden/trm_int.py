@@ -218,3 +218,18 @@ def stop_decide(cfg: dict, rnd: int, q_halt: int, same_as_prev: bool,
     else:
         stop = False
     return (stop or rnd >= n_sup), cnt
+
+
+def sudoku_violations(grid) -> int:
+    """Number of the 27 rows, columns and boxes that do not hold all nine digits
+    1..9 (blanks count as missing). Novelty study P3: the give-up signal."""
+    masks = [0] * 27
+    for i in range(81):
+        d = int(grid[i])
+        r, c = divmod(i, 9)
+        if 1 <= d <= 9:
+            bit = 1 << (d - 1)
+            masks[r] |= bit
+            masks[9 + c] |= bit
+            masks[18 + (r // 3) * 3 + c // 3] |= bit
+    return sum(m != 0x1FF for m in masks)
