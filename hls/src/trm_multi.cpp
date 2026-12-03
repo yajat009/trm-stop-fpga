@@ -23,6 +23,9 @@ static wq_t tokWg[N_LAYERS][TOK_HID][ML_PAD], tokWu[N_LAYERS][TOK_HID][ML_PAD];
 static wq_t tokWd[N_LAYERS][L][TOK_HID];
 static wq_t chWg[N_LAYERS][CH_HID][D], chWu[N_LAYERS][CH_HID][D], chWd[N_LAYERS][D][CH_HID];
 static q8_t tokLut[N_LAYERS][NL][256], chLut[N_LAYERS][NL][256];  // one copy per lane (one read port each)
+#ifdef TRM_WS
+static q8_t wsLut[2][N_LAYERS][MV_PE][256];  // TRM_WS: one SiLU LUT copy per array row
+#endif
 static mult_t tokMg[N_LAYERS][TOK_HID], tokMu[N_LAYERS][TOK_HID], tokMd[N_LAYERS][L];
 static mult_t chMg[N_LAYERS][CH_HID], chMu[N_LAYERS][CH_HID], chMd[N_LAYERS][D];
 struct SQ {
@@ -116,6 +119,10 @@ void load_params(const ap_int<32>* wmem) {
     ld<wq_t, TOK_HID, ML_PAD>(r, tokWu[l]);
     ld<wq_t, L, TOK_HID>(r, tokWd[l]);
     ld_lut(r, tokLut[l]);
+#ifdef TRM_WS
+    for (int i = 0; i < 256; ++i)
+      for (int c = 0; c < MV_PE; ++c) wsLut[0][l][c][i] = tokLut[l][0][i];
+#endif
     ld<mult_t, TOK_HID>(r, tokMg[l]);
     ld<mult_t, TOK_HID>(r, tokMu[l]);
     ld<mult_t, L>(r, tokMd[l]);
@@ -124,6 +131,10 @@ void load_params(const ap_int<32>* wmem) {
     ld<wq_t, CH_HID, D>(r, chWu[l]);
     ld<wq_t, D, CH_HID>(r, chWd[l]);
     ld_lut(r, chLut[l]);
+#ifdef TRM_WS
+    for (int i = 0; i < 256; ++i)
+      for (int c = 0; c < MV_PE; ++c) wsLut[1][l][c][i] = chLut[l][0][i];
+#endif
     ld<mult_t, CH_HID>(r, chMg[l]);
     ld<mult_t, CH_HID>(r, chMu[l]);
     ld<mult_t, D>(r, chMd[l]);
@@ -252,7 +263,7 @@ inline q16_t res_shift(q16_t v, ap_uint<4> s) {
   return s == 0 ? v : q16_t(rshift_round((long long)v, (int)s));
 }
 
-#ifndef TRM_SHARED  // per-call-site datapath; TRM_SHARED uses mix() below instead
+#if !defined(TRM_SHARED) && !defined(TRM_WS)  // per-call-site datapath; TRM_SHARED / TRM_WS replace it
 // Token mixing: PP channels d0..d0+PP-1 of every slot share each weight
 // fetch (lane s*PP + k is channel d0 + k of slot s). D is a multiple of PP.
 void tok_mix(q16_t H[NS][L][D], int l) {
@@ -533,6 +544,259 @@ grp:
 }
 #endif  // TRM_SHARED
 
+#ifdef TRM_WS
+// ---------------------------------------------------------------------------
+// Weight-stationary engine (branch "larger", technique L1 from EECS298 lec8
+// p34-57 (weight-stationary systolic array) and lec9 p5-23 (filter reuse,
+// weight-stationary dataflow)). Claude, 2026-12-03.
+//
+// One T x T array (T = MV_PE). A T x T weight tile stays in registers while
+// all N streams (positions in channel mixing, channels in token mixing) pass
+// through it, one stream word (T int8) per cycle; each of the T rows
+// accumulates into its own small accumulator memory indexed by the stream.
+// There are no runtime-indexed per-lane arrays inside the MAC loop, which is
+// what made the PP engine need 185% LUTs. The stream word is broadcast to the
+// T rows (fan-out T); a true neighbor-to-neighbor chain is left to HLS
+// register balancing.
+//
+// Integer sums do not depend on the order of the terms, so every result is
+// bit-identical to the golden model (checked in C-sim).
+// ---------------------------------------------------------------------------
+constexpr int T = MV_PE;
+constexpr int WS_N = D;                         // most streams (token mixing: 256 channels)
+constexpr int WS_XW = (D > ML_PAD ? D : ML_PAD) / T;      // words of one input row (gather)
+constexpr int WS_HW = CH_HID / T;               // words of one hidden row (768 / T)
+static_assert(D % T == 0 && ML_PAD % T == 0 && TOK_HID % T == 0 && CH_HID % T == 0, "T must divide the sizes");
+static q8_t wsX[WS_N * WS_XW][T];               // block input, int8, [stream][word][lane]
+static q8_t wsH[(WS_N * TOK_HID > L * CH_HID ? WS_N * TOK_HID : L * CH_HID) / T][T];  // hidden h
+static q16_t wsR[WS_N * (ML_PAD / T)][T];       // token mixing: residual base, then r, transposed [d][p]
+static acc_t wsAccG[T][WS_N], wsAccU[T][WS_N];  // per-row accumulators, indexed by stream
+static long long wsSS[WS_N];                    // sum of squares per stream (RMSNorm)
+
+enum WsMat { W_G = 0, W_U = 1, W_D = 2 };
+
+inline wq_t ws_w(bool tok, int m, int l, int o, int i) {
+#pragma HLS INLINE
+  if (tok) return m == W_G ? tokWg[l][o][i] : m == W_U ? tokWu[l][o][i] : tokWd[l][o < L ? o : L - 1][i];
+  return m == W_G ? chWg[l][o][i] : m == W_U ? chWu[l][o][i] : chWd[l][o][i];
+}
+
+// acc[r][n] = sum_i W[ot*T + r][i] * X[n][i] for one output tile, all streams.
+// X is wsX (gate/up) or wsH (down); nw = words per stream row. The result goes
+// to wsAccU for m == W_U, else to wsAccG (value selection, no pointer
+// selection, so there is one instance of the T x T array).
+void ws_tile(bool tok, int m, int l, int ot, int N, int nw, int OUT) {
+#pragma HLS INLINE off
+  wq_t wt[T][T];
+#pragma HLS ARRAY_PARTITION variable = wt complete dim = 0
+  const bool fromH = m == W_D;
+it:
+  for (int it = 0; it < nw; ++it) {
+#pragma HLS LOOP_TRIPCOUNT min = 4 max = 48
+  load:
+    for (int r = 0; r < T; ++r) {
+#pragma HLS PIPELINE II = 1
+      const int o = ot * T + r;
+      for (int c = 0; c < T; ++c) {
+#pragma HLS UNROLL
+        wt[r][c] = o < OUT ? ws_w(tok, m, l, o, it * T + c) : wq_t(0);
+      }
+    }
+  stream:
+    for (int n = 0; n < N; ++n) {
+#pragma HLS PIPELINE II = 1
+#pragma HLS LOOP_TRIPCOUNT min = 97 max = 256
+#pragma HLS DEPENDENCE variable = wsAccG inter false
+#pragma HLS DEPENDENCE variable = wsAccU inter false
+      q8_t xv[T];
+#pragma HLS ARRAY_PARTITION variable = xv complete
+      for (int c = 0; c < T; ++c) {
+#pragma HLS UNROLL
+        xv[c] = fromH ? wsH[n * nw + it][c] : wsX[n * nw + it][c];
+      }
+      for (int r = 0; r < T; ++r) {
+#pragma HLS UNROLL
+        acc_t part = 0;
+        for (int c = 0; c < T; ++c) {
+#pragma HLS UNROLL
+          part += wt[r][c] * xv[c];
+        }
+        if (m == W_U) wsAccU[r][n] = (it == 0 ? acc_t(0) : wsAccU[r][n]) + part;
+        else wsAccG[r][n] = (it == 0 ? acc_t(0) : wsAccG[r][n]) + part;
+      }
+    }
+  }
+}
+
+inline void ws_rms(long long ss, gain_t g, long long& rg, int& sh, bool& zero) {
+#pragma HLS INLINE
+  int e = 0;
+  for (int b = 0; b < 48; ++b) {
+#pragma HLS UNROLL
+    if ((ss >> b) & 1) e = b;
+  }
+  const int k = e & ~1;
+  const long long m = (k >= 8) ? (ss >> (k - 8)) : (ss << (8 - k));
+  zero = ss == 0;
+  rg = zero ? 0LL : (long long)RSQRT_LUT[(int)m - 256] * (long long)g;
+  sh = 15 + (int)gShift + (k >> 1);
+}
+
+// One mixing block of slot s with the weight-stationary array.
+void mix_ws(q16_t H[NS][L][D], int s, int l, bool tok) {
+  const SQ q = tok ? tokQ[l] : chQ[l];
+  const int N = tok ? D : L;                 // streams
+  const int XW = tok ? ML_PAD / T : D / T;   // input words per stream
+  const int HW = tok ? TOK_HID / T : CH_HID / T;
+  const int HID = tok ? TOK_HID : CH_HID;
+  const int OUT = tok ? L : D;
+  const int OT = (OUT + T - 1) / T;
+  const gain_t g = tok ? gTok : gCh;
+  // gather: requant to int8 (token mixing also transposes and keeps the residual base)
+  if (!tok) {
+  gch:
+    for (int p = 0; p < L; ++p)
+      for (int w = 0; w < D / T; ++w) {
+#pragma HLS PIPELINE II = 1
+        for (int c = 0; c < T; ++c) {
+#pragma HLS UNROLL
+          wsX[p * (D / T) + w][c] = requant<8>(acc_t(H[s][p][w * T + c]), q.m_in, q.s_in);
+        }
+      }
+  } else {
+    // transpose through a T x T register tile: T rows of H (positions) in,
+    // T rows of wsX / wsR (channels) out, whole words on both sides
+  gtok:
+    for (int pt = 0; pt < ML_PAD / T; ++pt)
+      for (int w = 0; w < D / T; ++w) {
+        q8_t t8[T][T];
+        q16_t t16[T][T];
+#pragma HLS ARRAY_PARTITION variable = t8 complete dim = 0
+#pragma HLS ARRAY_PARTITION variable = t16 complete dim = 0
+      tin:
+        for (int k = 0; k < T; ++k) {
+#pragma HLS PIPELINE II = 1
+          const int p = pt * T + k;
+          for (int c = 0; c < T; ++c) {
+#pragma HLS UNROLL
+            q16_t hv = p < L ? H[s][p < L ? p : L - 1][w * T + c] : q16_t(0);
+            t8[k][c] = p < L ? requant<8>(acc_t(hv), q.m_in, q.s_in) : q8_t(0);
+            t16[k][c] = res_shift(hv, q.rsh);
+          }
+        }
+      tout:
+        for (int c = 0; c < T; ++c) {
+#pragma HLS PIPELINE II = 1
+          const int d = w * T + c;
+          for (int k = 0; k < T; ++k) {
+#pragma HLS UNROLL
+            wsX[d * (ML_PAD / T) + pt][k] = t8[k][c];
+            wsR[d * (ML_PAD / T) + pt][k] = t16[k][c];
+          }
+        }
+      }
+  }
+  for (int n = 0; n < N; ++n) wsSS[n] = 0;
+  // gate, up (then SwiGLU into wsH) and down (then residual and sum of
+  // squares): one call site of the array, in a single job loop
+  const int HO = HID / T;
+jobs:
+  for (int j = 0; j < 2 * HO + OT; ++j) {
+#pragma HLS LOOP_TRIPCOUNT min = 36 max = 56
+    const bool down = j >= 2 * HO;
+    const int m = down ? (int)W_D : (j & 1) ? (int)W_U : (int)W_G;
+    const int ot = down ? j - 2 * HO : j >> 1;
+    ws_tile(tok, m, l, ot, N, down ? HW : XW, down ? OUT : HID);
+    if (m == W_U) {
+    act:
+      for (int n = 0; n < N; ++n) {
+#pragma HLS PIPELINE II = 1
+#pragma HLS LOOP_TRIPCOUNT min = 97 max = 256
+        for (int r = 0; r < T; ++r) {
+#pragma HLS UNROLL
+          const int o = ot * T + r;
+          q8_t gq = requant<8>(wsAccG[r][n], tok ? tokMg[l][o] : chMg[l][o], q.sg);
+          q8_t uq = requant<8>(wsAccU[r][n], tok ? tokMu[l][o] : chMu[l][o], q.su);
+          acc_t v = wsLut[tok ? 0 : 1][l][r][(int)gq + 128] * uq;
+          wsH[n * HW + ot][r] = requant<8>(v, q.mh, q.sh);
+        }
+      }
+    }
+    if (down) {
+    res:
+      for (int n = 0; n < N; ++n) {
+#pragma HLS PIPELINE II = 1
+#pragma HLS LOOP_TRIPCOUNT min = 97 max = 256
+        long long add = 0;
+        for (int r = 0; r < T; ++r) {
+#pragma HLS UNROLL
+          const int o = ot * T + r;
+          if (o < OUT) {
+            q16_t t = requant<16>(wsAccG[r][n], tok ? tokMd[l][o < L ? o : L - 1] : chMd[l][o], q.sd);
+            q16_t base = tok ? wsR[n * (ML_PAD / T) + ot][r] : res_shift(H[s][tok ? 0 : n][o], q.rsh);
+            q16_t rv = sat<16>((long long)base + (long long)t);
+            if (tok) wsR[n * (ML_PAD / T) + ot][r] = rv;
+            else H[s][n][o] = rv;
+            add += (long long)rv * (long long)rv;
+          }
+        }
+        wsSS[n] += add;
+      }
+    }
+  }
+  // RMSNorm scale and write back
+  if (!tok) {
+  sch:
+    for (int p = 0; p < L; ++p) {
+      long long rg; int sh; bool zero;
+      ws_rms(wsSS[p], g, rg, sh, zero);
+      for (int w = 0; w < D / T; ++w) {
+#pragma HLS PIPELINE II = 1
+        for (int c = 0; c < T; ++c) {
+#pragma HLS UNROLL
+          const int j = w * T + c;
+          H[s][p][j] = zero ? q16_t(0) : sat<16>(rshift_round((long long)H[s][p][j] * rg, sh));
+        }
+      }
+    }
+  } else {
+  stok:
+    for (int w = 0; w < D / T; ++w) {
+      long long rg[T]; int sh[T]; bool zero[T];
+#pragma HLS ARRAY_PARTITION variable = rg complete
+#pragma HLS ARRAY_PARTITION variable = sh complete
+#pragma HLS ARRAY_PARTITION variable = zero complete
+      for (int c = 0; c < T; ++c) {
+#pragma HLS UNROLL
+        ws_rms(wsSS[w * T + c], g, rg[c], sh[c], zero[c]);
+      }
+      for (int pt = 0; pt < (L + T - 1) / T; ++pt) {
+        q16_t tt[T][T];
+#pragma HLS ARRAY_PARTITION variable = tt complete dim = 0
+      rin:
+        for (int c = 0; c < T; ++c) {  // channel rows in
+#pragma HLS PIPELINE II = 1
+          for (int k = 0; k < T; ++k) {
+#pragma HLS UNROLL
+            tt[c][k] = wsR[(w * T + c) * (ML_PAD / T) + pt][k];
+          }
+        }
+      rout:
+        for (int k = 0; k < T; ++k) {  // position rows out
+#pragma HLS PIPELINE II = 1
+          const int p = pt * T + k;
+          for (int c = 0; c < T; ++c) {
+#pragma HLS UNROLL
+            if (p < L)
+              H[s][p][w * T + c] = zero[c] ? q16_t(0) : sat<16>(rshift_round((long long)tt[c][k] * rg[c], sh[c]));
+          }
+        }
+      }
+    }
+  }
+}
+#endif  // TRM_WS
+
 // zmode: H = Z, O = Y, injection = sat(y + x). Otherwise H = Y, O = Z, injection = z.
 // Same values as trm_top's INJ array, so the result is bit-identical.
 void net(q16_t H[NS][L][D], q16_t O[NS][L][D], bool zmode) {
@@ -549,7 +813,10 @@ add:
     }
 layers:
   for (int l = 0; l < N_LAYERS; ++l) {
-#ifdef TRM_SHARED
+#if defined(TRM_WS)
+    for (int s = 0; s < NS; ++s)
+      for (int m = 0; m < 2; ++m) mix_ws(H, s, l, m == 0);  // slots one after another
+#elif defined(TRM_SHARED)
     for (int m = 0; m < 2; ++m) mix(H, l, m == 0);  // one call site: one shared datapath
 #else
     tok_mix(H, l);
@@ -703,6 +970,23 @@ void trm_multi(int mode, const ap_int<32>* wmem, const ap_uint<32>* jobs, int n_
 #pragma HLS ARRAY_PARTITION variable = Y dim = 3 type = cyclic factor = PP
 #pragma HLS ARRAY_PARTITION variable = Z dim = 2 type = cyclic factor = PP
 #pragma HLS ARRAY_PARTITION variable = Z dim = 3 type = cyclic factor = PP
+#endif
+#ifdef TRM_WS
+  // weight-stationary engine: lane memories and T banks per state row
+#pragma HLS ARRAY_PARTITION variable = wsX dim = 2 complete
+#pragma HLS ARRAY_PARTITION variable = wsH dim = 2 complete
+#pragma HLS ARRAY_PARTITION variable = wsR dim = 2 complete
+#pragma HLS ARRAY_PARTITION variable = wsAccG dim = 1 complete
+#pragma HLS ARRAY_PARTITION variable = wsAccU dim = 1 complete
+#pragma HLS ARRAY_PARTITION variable = wsLut dim = 3 complete
+#pragma HLS ARRAY_PARTITION variable = Y dim = 3 type = cyclic factor = MV_PE
+#pragma HLS ARRAY_PARTITION variable = Z dim = 3 type = cyclic factor = MV_PE
+#pragma HLS ARRAY_PARTITION variable = tokMg dim = 2 type = cyclic factor = MV_PE
+#pragma HLS ARRAY_PARTITION variable = tokMu dim = 2 type = cyclic factor = MV_PE
+#pragma HLS ARRAY_PARTITION variable = tokMd dim = 2 type = cyclic factor = MV_PE
+#pragma HLS ARRAY_PARTITION variable = chMg dim = 2 type = cyclic factor = MV_PE
+#pragma HLS ARRAY_PARTITION variable = chMu dim = 2 type = cyclic factor = MV_PE
+#pragma HLS ARRAY_PARTITION variable = chMd dim = 2 type = cyclic factor = MV_PE
 #endif
 #pragma HLS ARRAY_PARTITION variable = embW dim = 1 complete
 #pragma HLS ARRAY_PARTITION variable = puzW dim = 1 complete
