@@ -168,7 +168,12 @@ def quant_mult(ratio, max_shift: int = 62):
 
 def quant_weight(W, qmax=127):
     """Per-output-row symmetric quantization to [-qmax, qmax] (127: int8, 7: int4).
-    Returns (Wq int64, scale per row)."""
+    qmax = 1 is ternary {-1, 0, 1} with the absmean scale of BitNet b1.58 / TeLLMe
+    (scale = mean |W| per row), because the absmax scale would round almost every
+    weight to 0. Returns (Wq int64, scale per row)."""
+    if qmax == 1:
+        sc = np.maximum(np.mean(np.abs(W), axis=1), 1e-12)
+        return np.clip(np.floor(W / sc[:, None] + 0.5), -1, 1).astype(np.int64), sc
     sc = np.maximum(np.max(np.abs(W), axis=1), 1e-12) / float(qmax)
     return np.clip(np.floor(W / sc[:, None] + 0.5), -qmax, qmax).astype(np.int64), sc
 

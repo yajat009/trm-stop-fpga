@@ -39,7 +39,7 @@ def main():
     ap.add_argument("--batch", type=int, default=1024)
     ap.add_argument("--limit", type=int, default=None, help="only the first n puzzles (smoke test)")
     ap.add_argument("--qcache", default=None)
-    ap.add_argument("--wbits", type=int, default=8, help="SwiGLU weight bits: 8 or 4 (P5)")
+    ap.add_argument("--wbits", type=int, default=8, help="SwiGLU weight bits: 8, 4 (P5) or 2 (= ternary, absmean scale)")
     ap.add_argument("--source", default="sym", choices=("sym", "y", "sym+y"),
                     help="restart source for copies 1..k-1: symmetry copy (sym), GAR answer "
                          "resampling on the plain puzzle (y), or both (sym+y)")
