@@ -36,6 +36,7 @@ the Vivado vectorless power model. No board was used.
 | P3 | Is a finer check, or a smarter give-up, better? | A check after every y update saves 9% to 16% of passes. A restart with a new copy every 4 rounds gives 94.3% (from 91.2%) at the same work. A violation-based give-up is not better than a fixed limit. |
 | P4 | When does on-chip stopping matter? | Only when a round takes less than about 20 ms (Linux host) or 1 ms (bare-metal host). Our engines need 0.46 to 1.04 s per round. |
 | GAR | Does our method beat Gated Answer Resampling (GAR, arXiv 2610.16427) at matched work? | Yes, on our int8 model. Restarts with a symmetry copy and the checker gate: 98.6% at 4.9 copy-rounds, 0 wrong answers. GAR as published (resampled y, halting-head gate): 96.6% at 22.3 copy-rounds, 27.7 wrong answers per 1,000. Resampled y with the checker gate: 97.2% at 6.1 copy-rounds. Symmetry + resampled y is no better than symmetry alone. |
+| N1 | Do the results hold on a second checkpoint (extC)? | Yes. Bit-exact again. Symmetry copies beat resampled y by +2.4 points (check gate, d4: 98.4% against 96.0%). 0 wrong certificates. GAR's gate accepts 6.0 wrong grids per 1,000 (extA: 27.7). int4 with 8 copies: 98.6%. |
 | N4 | Can weight reuse across positions bring a round near 20 ms? | Not yet measured. The engine is bit-exact in C simulation for PP = 1 to 16. A cycle model (calibrated to csynth within 0.02%) estimates 107 ms per round for the largest design that fits as coded, and 32 to 35 ms with a shared MAC array (pe64, PP = 16). 20 ms needs about 1,100 MACs per cycle; DSPs are the limit. Synthesis waits for the VPN. |
 | P5 | Is int4 safe with the checker? | Yes. 1 copy falls to 86.3%, but 8 copies give 98.6% (int8: 98.6%). 0 wrong certificates. int4 frees memory for twice the slots (pe64 with 4 slots fits; with int8 it does not), but energy per correct puzzle does not improve. |
 
@@ -211,6 +212,48 @@ the model never saw in training. This is our explanation, not a tested cause.
   already carries the digit map and the cell map). A resampled y needs
   81 x 256 int16 values per restart from the host, or an on-chip Gaussian
   generator. Neither is built.
+
+## N1: second checkpoint (extC)
+
+Added 2026-12-03. extC is a second Sudoku-Extreme model, trained like extA
+with another seed (float accuracy 92.3% after 16 rounds, EMA weights). Same
+int8 quantization, same 1,000 test puzzles, same scripts
+(`results/novelty/extC/`, logs in `results/novelty/logs/hpc3/n1-*.out`).
+
+* **Bit-exact GPU path.** 320 of 320 int8 states and 32 of 32 int4 states
+  match the golden model.
+* **One copy (int8):** 90.8% after 16 rounds (extA: 91.2%).
+
+GAR comparison on extC (3 seeds, 16 retries; work in copy-rounds):
+
+| Method | Accuracy | Wrong accepts per 1,000 | Work |
+|---|---|---|---|
+| GAR as published (y, halt gate, d16) | 97.0% | 6.0 | 26.6 |
+| y, check gate, d16 | 97.3% | 0 | 14.2 |
+| y, check gate, d4 | 96.0% | 0 | 6.9 |
+| sym, halt gate, d16 | 99.1% | 3.3 | 21.5 |
+| sym, check gate, d16 | 99.4% | 0 | 8.5 |
+| sym, check gate, d4 | 98.4% | 0 | 5.2 |
+| sym+y, check gate, d4 | 98.6% | 0 | 5.1 |
+| race k = 4: sym / y | 97.2% / 94.8% | 0 | 9.2 / 10.5 |
+
+Paired differences (95% bootstrap interval over puzzle x seed):
+
+* sym - y, check gate, d4: +2.40 points [+1.77, +3.07], with less work (5.2 against 6.9).
+* sym - y, race k = 4: +2.40 points [+1.77, +3.03].
+* sym+y - sym, check gate, d4: +0.13 points [-0.27, +0.53] (no gain).
+* check gate - halt gate (GAR), y source, d16: +0.33 points [+0.13, +0.57] at about half the work (14.2 against 26.6).
+
+int4 on extC: 1 copy 84.4%, 8 copies 98.6%, 16 copies 99.5%; 0 wrong
+certificates in 921,600 checks (extA int4: 86.3%, 98.6%, 99.1%).
+
+**What replicates.** Symmetry copies beat resampled y on both models
+(+1.3 to +2.4 points at matched or lower work). The checker gate accepts no
+wrong grid and needs less work. int4 with an 8-copy race matches int8.
+**What changes.** On extC the halting head accepts fewer wrong grids (6.0
+per 1,000 with resampled y, against 27.7 on extA), so the accuracy gap of the
+checker gate over GAR's gate is small on extC (+0.3 points); the work saving
+stays (about 2x).
 
 ## P2: multi-slot engine
 
