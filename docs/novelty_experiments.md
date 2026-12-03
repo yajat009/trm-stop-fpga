@@ -73,8 +73,11 @@ the Vivado vectorless power model. No board was used.
 * **Accuracy by round, 1 copy, int8**: 28.4%, 71.2%, 80.4%, ... 91.2% at
   round 16. Float: 93.7% came from the training-time evaluation (2,000
   puzzles, seed 123, bf16), not from this 1,000-puzzle test split; the
-  matched float number on the same split is in `results/novelty/float_p0.json`
-  (see N-fixes below).
+  matched float number on the same split (fp32 numpy, `float_p0.py`,
+  `results/novelty/float_p0.json`) is **93.8%** at round 16 (45.0% at round 1),
+  so int8 costs 2.6 points. Float with the checker stop: 93.8% at 3.04 rounds
+  on average, 0 wrong certificates; the halting head (stop at the first
+  q > 0) accepts 9 wrong answers per 1,000.
 * **Checker stop**: 91.2% at 3.59 rounds on average. A stop on the checker
   never loses a correct answer, because a certified answer is correct.
 * **Wrong certificates**: 0 in all three seeds (2.76 M checker calls).
