@@ -18,16 +18,64 @@ Terms:
   a position (97). In token mixing a stream is a channel (256).
 * **Round**: 21 network passes, then the heads and the checker.
 
-## Results
+## Where the FPGA numbers come from (no board)
+
+There is no board yet, so every FPGA number comes from the AMD tools on
+balboa, not from a measurement:
+
+1. **Correctness: Vitis HLS C simulation.** The C++ design runs on the CPU
+   and must match the golden Python model bit for bit (every answer and
+   halting logit). This is real: the design computes exactly the int8 model.
+2. **Cycles: HLS synthesis report** (`csynth.rpt`). HLS schedules every loop
+   and reports its latency in clock cycles. Our cycle model reproduces these
+   reports (within 0.02% for P2, 1% for the WS array).
+3. **Clock and resources: Vivado place and route** (`export_impl.rpt`). Vivado
+   places and wires the design on the real K26 chip model and reports the
+   LUTs, DSPs, BRAM and URAM it uses and the fastest clock that meets timing.
+4. **Power: Vivado vectorless power estimate** (`power.rpt`, confidence
+   "Medium"). Vivado assumes default switching activity; a board measurement
+   can differ by tens of percent.
+
+Time per round = cycles / routed clock. Energy = estimated power x time. The
+GPU and CPU numbers are measured (A100 energy from NVML). The board test later
+replaces items 3–4 with measurements.
+
+## Single puzzle at a time (batch 1): the main comparison
+
+One puzzle, one copy, the checker stops it at its first certificate (mean
+3.59 rounds, 91.2% correct with the int8 model over 3 seeds; the same trace
+for every platform, so all rows do the same work). Latency = mean time per
+puzzle. Energy per correct puzzle = energy for all puzzles / correct puzzles.
+
+| Platform | Time per round | Latency per puzzle | Power | Energy per correct puzzle | Source |
+|---|---|---|---|---|---|
+| A100, bf16, batch 1 | 9.6 ms | 34 ms | about 96 W (measured) | 3.64 J | measured |
+| Apple M4 CPU, fp32, batch 1 | 18.3 ms | 66 ms | not measured | – | measured (time) |
+| Xeon CPU (HPC3), fp32, batch 1 | 36.3 ms | 130 ms | not measured | – | measured (time) |
+| FPGA P2 pe64, 1 slot | 457 ms | 1.64 s | 1.06 W (est.) | 1.91 J (est.) | place and route |
+| **FPGA WS T = 16 (L1)** | **119 ms** | **0.43 s** | **1.29 W (est.)** | **0.60 J (est.)** | place and route |
+| FPGA WS T = 16 + prefetch (L1 + L2) | 108 ms | 0.39 s | 2.28 W (est.) | 0.97 J (est.) | place and route |
+| FPGA WS T = 32 (model only, does not fit) | 32–44 ms | 0.11–0.16 s | – | – | cycle model |
+
+* At batch 1 the A100 is still 13x faster per puzzle (34 ms against 0.43 s),
+  but the WS T = 16 engine needs about 6x less energy per correct puzzle
+  (0.60 J against 3.64 J, estimate against measurement).
+* The prefetch build is 9% faster but its estimated power almost doubles
+  (2.28 W), so it costs more energy per puzzle. For latency it is the best
+  routed design; for energy the plain T = 16 build is.
+* A 20 ms round (where on-chip stopping starts to matter, P4) needs the
+  T = 32 array, which does not fit (see L1).
+
+## All builds (resources)
 
 | Technique | Lecture source | Design | Time per round | Clock | Power (est.) | LUT | DSP | BRAM18 | URAM |
 |---|---|---|---|---|---|---|---|---|---|
 | (baseline, P2) | – | pe64, 1 slot | 457 ms | 200 MHz | 1.06 W | 30% | 15% | 58% | 100% |
 | L1 weight-stationary array | lec8 p34–57 (systolic, weight-stationary), lec9 p5–23 (filter reuse) | T = 16 | about 119 ms (HLS loops; model 23.6 M cycles) | 198.5 MHz (5.04 ns) | 1.29 W | 88,737 (76%) | 517 (41%) | 288 (100%) | 48 (75%) |
 | L1 | same | T = 32 | about 37 ms (model) | – | – | needs 198,860 (170%): does not fit | – | – | – |
-| L1 + L2 prefetch | TeLLMe p17 (function-level pipelining) | T = 16, prefetch | about 104 ms (model) | running | running | running | | | |
-| L1 + L2 + narrow epilogue | TeLLMe p17; this work | T = 32, prefetch, 8 epilogue lanes | about 37 ms (model) | running | running | running | | | |
-| L1 + L2 + narrow epilogue | same | T = 32, prefetch, 4 epilogue lanes | about 44 ms (model) | running | running | running | | | |
+| L1 + L2 prefetch | TeLLMe p17 (function-level pipelining) | T = 16, prefetch | about 108 ms (model, routed clock) | 191.9 MHz (5.21 ns) | 2.28 W | 96,410 (82%) | 519 (42%) | 272 (94%) | 48 (75%) |
+| L1 + L2 + narrow epilogue | TeLLMe p17; this work | T = 32, prefetch, 8 epilogue lanes | about 37 ms (model) | – | – | needs 184,427 (157%): does not fit | 902 (72%, csynth) | – | – |
+| L1 + L2 + narrow epilogue | same | T = 32, prefetch, 4 epilogue lanes | about 44 ms (model) | – | – | needs 179,505 (153%): does not fit | 858 (68%, csynth) | – | – |
 | P2 multi-position (N4) | – | pe32 PP8 | about 111 ms (csynth) | – | – | 185% (csynth): placement failed | 68% | 102% | – |
 | P2 shared array (N4) | – | pe64 PP8 / PP16 | – | – | – | HLS ran out of memory (PP16) or did not finish in 5 h (PP8) | | | |
 
@@ -78,7 +126,7 @@ multipliers are not the limit; the element-wise path is.
   further fusion gains little time; the issue is LUTs (see L1).
 * **Narrow epilogue** (`-DTRM_WS_E=E`): E lanes instead of T, time-shared over
   T / E cycles per stream. This trades epilogue time for LUTs, so that
-  T = 32 may fit. Bit-exact. Builds are running.
+  T = 32 may fit. Bit-exact. **It does not help enough:** T = 32 needs 198,860 LUTs with 32 epilogue lanes, 184,427 with 8 and 179,505 with 4. So the epilogue is not the main LUT cost at T = 32; the rest grows with T x T (the double-buffered weight tile, the transposes and the multiplexers in front of the T-lane memories).
 
 ## L3: URAM-aware weight packing (TeLLMe p19–22)
 
@@ -121,4 +169,27 @@ an N-Queens checker between tasks), which is not a speed problem.
 
 ## How this could change the project direction
 
-Pending the running builds; filled in when they finish.
+* **Batch 1 (Yajat's focus).** The weight-stationary engine makes the FPGA
+  3.8x faster per round than P2 and gives the best estimated energy per
+  correct puzzle of all platforms at batch 1 (0.60 J against 3.64 J on the
+  A100). The A100 still has 13x lower latency. A latency claim needs the
+  T = 32 array (about 32–44 ms per round, 0.11–0.16 s per puzzle) to fit; it
+  needs about 1.6x the LUTs of the K26 now.
+* **H3 (on-chip stopping matters below about 20 ms per round)** stays
+  untestable on the K26 with this engine: the best routed design is 108 ms.
+  Getting near 20 ms needs T = 32 or larger plus a LUT-lean design (for
+  example, a true neighbor-to-neighbor systolic chain instead of broadcast
+  and multiplexers, or a bigger device).
+* **Bigger on-chip model.** Packed int4 weights fit D = 320 and D = 384 in
+  URAM (L3), and int4 keeps 98.5% with an 8-copy race. Training is not
+  started (Yajat's instruction). D = 512 would need ternary, and post-training
+  ternary collapses (L4).
+* **Checker and low precision.** The checker never certified a wrong grid,
+  even for the collapsed ternary model (0 of 2.76 M checks). So exact
+  certification makes aggressive quantization safe, but not useful by itself;
+  usefulness needs quantization-aware training.
+* **Racing at batch 1.** P2 ran k racing copies in k slots at no extra time
+  per round. The WS engine uses all its MACs for one copy, so k copies cost k
+  times the time. At batch 1, P2 with racing gives more accuracy per second of
+  latency; WS gives lower latency and energy per copy. This is the main
+  trade-off to decide before the board test.
