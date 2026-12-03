@@ -180,11 +180,21 @@ def gpu_sim(cert, B, policy, at, budget=BUDGET):
                 j, ms = at(act)
                 E += j * act; T += ms / 1000
             lat[b0:b0 + B] = T - 0  # completion time of the batch (from stream start)
-    else:  # refill: occupancy stays B while work remains; per-step cost at B
-        work = r.sum()
-        steps = int(np.ceil(work / B))
-        j, ms = at(B)
-        E = j * work; T = steps * ms / 1000
+    else:  # refill: closed queue, round by round, like the FPGA controller. Each
+        # step runs the puzzles in the B slots (fewer in the tail, when the queue is
+        # empty); a puzzle leaves after its certificate round (or the budget) and the
+        # next queued puzzle takes its slot before the next step. (Fixed 2026-12-03:
+        # the earlier version charged ceil(work / B) full steps and ignored the tail.)
+        nxt, rem = 0, []
+        while nxt < N and len(rem) < B:
+            rem.append(int(r[nxt])); nxt += 1
+        while rem:
+            act = len(rem)
+            j, ms = at(act)
+            E += j * act; T += ms / 1000
+            rem = [x - 1 for x in rem if x > 1]
+            while nxt < N and len(rem) < B:
+                rem.append(int(r[nxt])); nxt += 1
     return {"energy_per_correct_J": E / ok.sum(), "makespan_s": T, "correct_per_s": ok.sum() / T,
             "acc": float(ok.mean())}
 

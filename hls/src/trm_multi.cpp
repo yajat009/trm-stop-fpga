@@ -252,6 +252,7 @@ inline q16_t res_shift(q16_t v, ap_uint<4> s) {
   return s == 0 ? v : q16_t(rshift_round((long long)v, (int)s));
 }
 
+#ifndef TRM_SHARED  // per-call-site datapath; TRM_SHARED uses mix() below instead
 // Token mixing: PP channels d0..d0+PP-1 of every slot share each weight
 // fetch (lane s*PP + k is channel d0 + k of slot s). D is a multiple of PP.
 void tok_mix(q16_t H[NS][L][D], int l) {
@@ -348,6 +349,7 @@ ch_pos:
     }
   }
 }
+#endif  // !TRM_SHARED
 
 #ifdef TRM_SHARED
 // ---------------------------------------------------------------------------
