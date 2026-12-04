@@ -955,7 +955,30 @@ it:
   }
 }
 
+// SwiGLU epilogue for both blocks (one instance, S1-D). tok: stream n = hidden row o,
+// lane r = channel; ch: stream n = position, lane r = hidden row ot*T + r.
+void ws2_act(bool tok, int l, int ot, int N, const SQ& q) {
+#pragma HLS INLINE off
+act2:
+  for (int n = 0; n < N; ++n)
+    for (int rg = 0; rg < T / WS_E; ++rg) {
+#pragma HLS PIPELINE II = 1
+#pragma HLS LOOP_TRIPCOUNT min = 97 max = 512
+      for (int e = 0; e < WS_E; ++e) {
+#pragma HLS UNROLL
+        const int r = rg * WS_E + e;
+        const int o = tok ? n : ot * T + r;
+        q8_t gq = requant<8>(a2G[r][n], tok ? tokMg[l][o] : chMg[l][o], q.sg);
+        q8_t uq = requant<8>(a2U[r][n], tok ? tokMu[l][o] : chMu[l][o], q.su);
+        acc_t v = wsLut[tok ? 0 : 1][l][e][(int)gq + 128] * uq;
+        h2[tok ? n : n * (CH_HID / T) + ot][r] = requant<8>(v, q.mh, q.sh);
+      }
+    }
+}
+
 void mix_ws2(int hi, int s, int l, bool tok) {
+#pragma HLS ALLOCATION function instances = ws2_act limit = 1
+#pragma HLS ALLOCATION function instances = ws2_tile limit = 1
   const SQ q = tok ? tokQ[l] : chQ[l];
   const gain_t g = tok ? gTok : gCh;
   // gather (same for both blocks): row words of requant8(H)
@@ -977,19 +1000,7 @@ g2:
     for (int dt = 0; dt < D / T; ++dt) {
       ws2_tile(true, W_G, l, dt, TOK_HID, ML_PAD / T, 0);
       ws2_tile(true, W_U, l, dt, TOK_HID, ML_PAD / T, 0);
-    tact:
-      for (int o = 0; o < TOK_HID; ++o)
-        for (int rg = 0; rg < T / WS_E; ++rg) {
-#pragma HLS PIPELINE II = 1
-          for (int e = 0; e < WS_E; ++e) {
-#pragma HLS UNROLL
-            const int r = rg * WS_E + e;
-            q8_t gq = requant<8>(a2G[r][o], tokMg[l][o], q.sg);
-            q8_t uq = requant<8>(a2U[r][o], tokMu[l][o], q.su);
-            acc_t v = wsLut[0][l][e][(int)gq + 128] * uq;
-            h2[o][r] = requant<8>(v, q.mh, q.sh);
-          }
-        }
+      ws2_act(true, l, dt, TOK_HID, q);
       ws2_tile(true, W_D, l, dt, L, TOK_HID / T, 0);
       long long ss[T];
 #pragma HLS ARRAY_PARTITION variable = ss complete
@@ -1014,8 +1025,9 @@ g2:
 #pragma HLS ARRAY_PARTITION variable = rgn complete
 #pragma HLS ARRAY_PARTITION variable = sh complete
 #pragma HLS ARRAY_PARTITION variable = zero complete
-      for (int r = 0; r < T; ++r) {
-#pragma HLS UNROLL
+    trms:
+      for (int r = 0; r < T; ++r) {  // one rsqrt table and one multiplier, T cycles (S1-D)
+#pragma HLS PIPELINE II = 1
         ws_rms(ss[r], g, rgn[r], sh[r], zero[r]);
       }
     tsc:
@@ -1044,20 +1056,7 @@ cjobs:
     const int ot = down ? j - 2 * HO : j >> 1;
     ws2_tile(false, m, l, ot, L, down ? CH_HID / T : D / T, down ? D : CH_HID);
     if (m == W_U) {
-    cact:
-      for (int p = 0; p < L; ++p)
-        for (int rg = 0; rg < T / WS_E; ++rg) {
-#pragma HLS PIPELINE II = 1
-          for (int e = 0; e < WS_E; ++e) {
-#pragma HLS UNROLL
-            const int r = rg * WS_E + e;
-            const int o = ot * T + r;
-            q8_t gq = requant<8>(a2G[r][p], chMg[l][o], q.sg);
-            q8_t uq = requant<8>(a2U[r][p], chMu[l][o], q.su);
-            acc_t v = wsLut[1][l][e][(int)gq + 128] * uq;
-            h2[p * (CH_HID / T) + ot][r] = requant<8>(v, q.mh, q.sh);
-          }
-        }
+      ws2_act(false, l, ot, L, q);
     }
     if (down) {
       long long add = 0;
@@ -1137,12 +1136,12 @@ layers:
 void net2(int hi, bool zmode) {
 add2:
   for (int p = 0; p < L; ++p)
-    for (int w = 0; w < D / MV_PE; ++w) {
+    for (int w = 0; w < D / WS_E; ++w) {  // WS_E lanes (S1-D)
 #pragma HLS PIPELINE II = 1
       for (int s = 0; s < NS; ++s)
-        for (int c = 0; c < MV_PE; ++c) {
+        for (int c = 0; c < WS_E; ++c) {
 #pragma HLS UNROLL
-          const int j = w * MV_PE + c;
+          const int j = w * WS_E + c;
           q16_t xv = p < PUZ_EMB ? puzW[s][p][j] : embW[s][(int)clues[s][p - PUZ_EMB] + 1][j];
           q16_t ov = S2[1 - hi][s][p][j];
           q16_t inj = zmode ? q16_t(sat<16>((long long)ov + (long long)xv)) : ov;
