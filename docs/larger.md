@@ -266,3 +266,23 @@ puzzles, 3 seeds, `results/novelty/pow2_summary.txt`):
 0 wrong certificates in both. The accuracy loss is large, so shift-only
 requant is not usable without retraining; the LUT/DSP saving (a few
 multipliers in 8 shared lanes) is small anyway.
+
+### S1-E fits (2026-12-04)
+
+The DSP multiply-add chain (`-DTRM_WS -DTRM_WS2 -DTRM_WS_CHAIN`, T = 32) passes
+place and route on balboa (`reports/trm_multi_s1e_t32`; estimates):
+
+| Design | Time per round | Clock | Power (PL, Vivado) | J per round (PL) | J per correct puzzle (PL) | LUT | DSP | BRAM18 | URAM |
+|---|---|---|---|---|---|---|---|---|---|
+| WS T = 16 | about 119 ms | 198.5 MHz | 1.29 W | 0.15 | 0.61 | 88,737 (76%) | 517 (41%) | 288 (100%) | 48 |
+| **S1-E, 32 x 32 DSP chain** | **about 51 ms** | **173 MHz (5.78 ns)** | **1.74 W** | **0.089** | **0.35** | **70,799 (60%)** | **1,203 (96%)** | 288 (100%) | 48 |
+
+Time per round comes from the csynth loop latencies with the real trip counts
+(8.9 M cycles per round). It is 9x faster than the P2 engine (457 ms) and
+2.3x faster than WS T = 16, but still 2.6x slower than the bit-exact int8 C++
+on the M4 (19.8 ms) and about 20x slower than the A30 with torch.compile
+(2.2 ms). Where the cycles go: each reduction tile restarts the stream
+pipeline (32 load cycles + 36 cycles of DSP-chain fill per tile), so channel
+mixing does 97 useful cycles out of about 172. Next step (S4): one flattened
+pipeline over tiles and streams with tile prefetch (model: about 6.4 M cycles,
+37 ms per round at 173 MHz), then overlap of the element-wise steps.

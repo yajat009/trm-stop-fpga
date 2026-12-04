@@ -1,0 +1,155 @@
+
+
+================================================================
+== Vitis HLS Report for 'trm_multi_Pipeline_VITIS_LOOP_1416_3'
+================================================================
+* Date:           Thu Dec  3 23:20:39 2026
+
+* Version:        2026.1 (Build 6493734 on Jun 16 2026)
+* Project:        hls_trm_multi
+* Solution:       sol1 (Vivado IP Flow Target)
+* Product family: zynquplus
+* Target device:  xck26-sfvc784-2LV-c
+
+
+================================================================
+== Performance Estimates
+================================================================
++ Timing: 
+    * Summary: 
+    +--------+---------+----------+------------+
+    |  Clock |  Target | Estimated| Uncertainty|
+    +--------+---------+----------+------------+
+    |ap_clk  |  5.00 ns|  2.188 ns|     1.35 ns|
+    +--------+---------+----------+------------+
+
++ Latency: 
+    * Summary: 
+    +---------+---------+----------+----------+-----+-----+-------------------+
+    |  Latency (cycles) |  Latency (absolute) |  Interval |      Pipeline     |
+    |   min   |   max   |    min   |    max   | min | max |        Type       |
+    +---------+---------+----------+----------+-----+-----+-------------------+
+    |       83|       83|  0.415 us|  0.415 us|    0|    0|  loop pipeline stp|
+    +---------+---------+----------+----------+-----+-----+-------------------+
+
+    + Detail: 
+        * Instance: 
+        N/A
+
+        * Loop: 
+        +---------------------+---------+---------+----------+-----------+-----------+------+----------+
+        |                     |  Latency (cycles) | Iteration|  Initiation Interval  | Trip |          |
+        |      Loop Name      |   min   |   max   |  Latency |  achieved |   target  | Count| Pipelined|
+        +---------------------+---------+---------+----------+-----------+-----------+------+----------+
+        |- VITIS_LOOP_1416_3  |       81|       81|         2|          1|        N/A|    81|       yes|
+        +---------------------+---------+---------+----------+-----------+-----------+------+----------+
+
+
+
+================================================================
+== Utilization Estimates
+================================================================
+* Summary: 
++-----------------+---------+------+--------+--------+-----+
+|       Name      | BRAM_18K|  DSP |   FF   |   LUT  | URAM|
++-----------------+---------+------+--------+--------+-----+
+|DSP              |        -|     -|       -|       -|    -|
+|Expression       |        -|     -|       0|      46|    -|
+|FIFO             |        -|     -|       -|       -|    -|
+|Instance         |        -|     -|       -|       -|    -|
+|Memory           |        -|     -|       -|       -|    -|
+|Multiplexer      |        -|     -|       0|      45|    -|
+|Register         |        -|     -|      19|       -|    -|
++-----------------+---------+------+--------+--------+-----+
+|Total            |        0|     0|      19|      91|    0|
++-----------------+---------+------+--------+--------+-----+
+|Available        |      288|  1248|  234240|  117120|   64|
++-----------------+---------+------+--------+--------+-----+
+|Utilization (%)  |        0|     0|      ~0|      ~0|    0|
++-----------------+---------+------+--------+--------+-----+
+
++ Detail: 
+    * Instance: 
+    N/A
+
+    * DSP: 
+    N/A
+
+    * Memory: 
+    N/A
+
+    * FIFO: 
+    N/A
+
+    * Expression: 
+    +-----------------------+----------+----+---+----+------------+------------+
+    |     Variable Name     | Operation| DSP| FF| LUT| Bitwidth P0| Bitwidth P1|
+    +-----------------------+----------+----+---+----+------------+------------+
+    |add_ln1416_fu_112_p2   |         +|   0|  0|  14|           7|           1|
+    |ap_condition_185       |       and|   0|  0|   2|           1|           1|
+    |same_1_fu_135_p2       |       and|   0|  0|   2|           1|           1|
+    |icmp_ln1416_fu_106_p2  |      icmp|   0|  0|  14|           7|           7|
+    |icmp_ln1417_fu_129_p2  |      icmp|   0|  0|  12|           4|           4|
+    |ap_enable_pp0          |       xor|   0|  0|   2|           1|           2|
+    +-----------------------+----------+----+---+----+------------+------------+
+    |Total                  |          |   0|  0|  46|          21|          16|
+    +-----------------------+----------+----+---+----+------------+------------+
+
+    * Multiplexer: 
+    +-------------------------+----+-----------+-----+-----------+
+    |           Name          | LUT| Input Size| Bits| Total Bits|
+    +-------------------------+----+-----------+-----+-----------+
+    |ap_done_int              |   9|          2|    1|          2|
+    |ap_enable_reg_pp0_iter1  |   9|          2|    1|          2|
+    |ap_sig_allocacmp_i_2     |   9|          2|    7|         14|
+    |i_fu_38                  |   9|          2|    7|         14|
+    |same_reg_86              |   9|          2|    1|          2|
+    +-------------------------+----+-----------+-----+-----------+
+    |Total                    |  45|         10|   17|         34|
+    +-------------------------+----+-----------+-----+-----------+
+
+    * Register: 
+    +-------------------------+---+----+-----+-----------+
+    |           Name          | FF| LUT| Bits| Const Bits|
+    +-------------------------+---+----+-----+-----------+
+    |ap_CS_fsm                |  1|   0|    1|          0|
+    |ap_done_reg              |  1|   0|    1|          0|
+    |ap_enable_reg_pp0_iter1  |  1|   0|    1|          0|
+    |i_fu_38                  |  7|   0|    7|          0|
+    |icmp_ln1416_reg_148      |  1|   0|    1|          0|
+    |prevAns_addr_reg_157     |  7|   0|    7|          0|
+    |same_reg_86              |  1|   0|    1|          0|
+    +-------------------------+---+----+-----+-----------+
+    |Total                    | 19|   0|   19|          0|
+    +-------------------------+---+----+-----+-----------+
+
+
+
+================================================================
+== Interface
+================================================================
+* Summary: 
++-------------------+-----+-----+------------+--------------------------------------+--------------+
+|     RTL Ports     | Dir | Bits|  Protocol  |             Source Object            |    C Type    |
++-------------------+-----+-----+------------+--------------------------------------+--------------+
+|ap_clk             |   in|    1|  ap_ctrl_hs|  trm_multi_Pipeline_VITIS_LOOP_1416_3|  return value|
+|ap_rst             |   in|    1|  ap_ctrl_hs|  trm_multi_Pipeline_VITIS_LOOP_1416_3|  return value|
+|ap_start           |   in|    1|  ap_ctrl_hs|  trm_multi_Pipeline_VITIS_LOOP_1416_3|  return value|
+|ap_done            |  out|    1|  ap_ctrl_hs|  trm_multi_Pipeline_VITIS_LOOP_1416_3|  return value|
+|ap_idle            |  out|    1|  ap_ctrl_hs|  trm_multi_Pipeline_VITIS_LOOP_1416_3|  return value|
+|ap_ready           |  out|    1|  ap_ctrl_hs|  trm_multi_Pipeline_VITIS_LOOP_1416_3|  return value|
+|icmp13             |   in|    1|     ap_none|                                icmp13|        scalar|
+|ans_address0       |  out|    7|   ap_memory|                                   ans|         array|
+|ans_ce0            |  out|    1|   ap_memory|                                   ans|         array|
+|ans_q0             |   in|    4|   ap_memory|                                   ans|         array|
+|same_1_out         |  out|    1|      ap_vld|                            same_1_out|       pointer|
+|same_1_out_ap_vld  |  out|    1|      ap_vld|                            same_1_out|       pointer|
+|prevAns_address0   |  out|    7|   ap_memory|                               prevAns|         array|
+|prevAns_ce0        |  out|    1|   ap_memory|                               prevAns|         array|
+|prevAns_we0        |  out|    1|   ap_memory|                               prevAns|         array|
+|prevAns_d0         |  out|    4|   ap_memory|                               prevAns|         array|
+|prevAns_address1   |  out|    7|   ap_memory|                               prevAns|         array|
+|prevAns_ce1        |  out|    1|   ap_memory|                               prevAns|         array|
+|prevAns_q1         |   in|    4|   ap_memory|                               prevAns|         array|
++-------------------+-----+-----+------------+--------------------------------------+--------------+
+
