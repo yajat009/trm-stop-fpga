@@ -943,12 +943,24 @@ flat:
     q8_t xv[T], nv[T];
 #pragma HLS ARRAY_PARTITION variable = xv complete
 #pragma HLS ARRAY_PARTITION variable = nv complete
+    // exactly one read of the weight store and one read of each activation
+    // memory per cycle: the block decides which side (stream or prefetch) uses it
+    const int itn = it + 1 < nw ? it + 1 : it;
+    const int wrow = tok ? n : ot * T + nk;                  // weight row
+    const int wword = tok ? it : itn;                         // weight word in that row
+    const bool wok = tok || ot * T + nk < OUT;
+    const int ap = tok ? itn * T + nk : n;                    // activation row (x2: position; h2: row)
+    const int xaddr = (ap < L ? ap : 0) * (D / T) + (tok ? ot : it);
+    const int haddr = tok ? (ap < TOK_HID ? ap : 0) : n * hstride + it;
+    const bool aok = !tok || m == W_D || ap < L;
+    const int in = tok ? (m == W_D ? TOK_HID : ML_PAD) : (m == W_D ? CH_HID : D);
+    const int wbase = ws_base(tok, m, l) + (wrow < (tok && m == W_D ? L : 1 << 20) ? wrow : L - 1) * (in / T) + wword;
     for (int c = 0; c < T; ++c) {
 #pragma HLS UNROLL
-      const q8_t sw = q8_t(ws_w(true, m, l, n, it * T + c));
-      const q8_t sa = fromH ? h2[n * hstride + it][c] : x2[n * (D / T) + it][c];
-      xv[c] = tok ? sw : sa;
-      nv[c] = ws2_tile_word(tok, m, l, ot, it + 1 < nw ? it + 1 : it, nk, c, OUT);
+      const q8_t wv = wok ? q8_t(wAll[wbase][c]) : q8_t(0);
+      const q8_t av = aok ? (fromH ? h2[haddr][c] : x2[xaddr][c]) : q8_t(0);
+      xv[c] = tok ? wv : av;
+      nv[c] = tok ? av : wv;
     }
     for (int c = 0; c < T; ++c) {
 #pragma HLS UNROLL
