@@ -19,9 +19,24 @@ typedef ap_int<4> wq_t;  // int4 weights (values -7..7), novelty P5: half the we
 #else
 typedef q8_t wq_t;
 #endif
+#ifndef TRM_WS
 static wq_t tokWg[N_LAYERS][TOK_HID][ML_PAD], tokWu[N_LAYERS][TOK_HID][ML_PAD];
 static wq_t tokWd[N_LAYERS][L][TOK_HID];
 static wq_t chWg[N_LAYERS][CH_HID][D], chWu[N_LAYERS][CH_HID][D], chWd[N_LAYERS][D][CH_HID];
+#else
+// S1 / L3 (TeLLMe address mapping): all SwiGLU weights in one store of
+// MV_PE-wide words, row-major per matrix, at fixed offsets. One read port
+// feeds the array; no multiplexer between six memories.
+constexpr int WS_TW = (TOK_HID * ML_PAD) / MV_PE;  // words of tok Wg (= tok Wu)
+constexpr int WS_TDW = (L * TOK_HID) / MV_PE;      // words of tok Wd
+constexpr int WS_CW = (CH_HID * D) / MV_PE;        // words of ch Wg (= Wu = Wd)
+constexpr int WS_LW = 2 * WS_TW + WS_TDW + 3 * WS_CW;  // words per layer
+static wq_t wAll[N_LAYERS * WS_LW][MV_PE];
+inline int ws_base(bool tok, int m, int l) {
+#pragma HLS INLINE
+  return l * WS_LW + (tok ? m * WS_TW : 2 * WS_TW + WS_TDW + m * WS_CW);
+}
+#endif
 static q8_t tokLut[N_LAYERS][NL][256], chLut[N_LAYERS][NL][256];  // one copy per lane (one read port each)
 #ifdef TRM_WS
 static q8_t wsLut[2][N_LAYERS][MV_PE][256];  // TRM_WS: one SiLU LUT copy per epilogue lane (first WS_E used)
@@ -99,6 +114,17 @@ void ld_lut(Reader& r, q8_t a[NL][256]) {
   }
 }
 
+#ifdef TRM_WS
+template <int A, int B>
+void ld_w(Reader& r, int base) {
+  for (int i = 0; i < A; ++i)
+    for (int j = 0; j < B; ++j) {
+#pragma HLS PIPELINE II = 1
+      wAll[base + i * (B / MV_PE) + j / MV_PE][j % MV_PE] = r.next();
+    }
+}
+#endif
+
 void ld_q(Reader& r, SQ& q) {
   q.mh = r.next(); q.sg = r.next(); q.su = r.next(); q.sh = r.next(); q.sd = r.next();
   q.m_in = r.next(); q.s_in = r.next(); q.rsh = r.next();
@@ -115,9 +141,15 @@ void load_params(const ap_int<32>* wmem) {
   qBias = r.next(); mHead = r.next(); sHead = r.next();
   gTok = r.next(); gCh = r.next(); gShift = r.next();
   for (int l = 0; l < N_LAYERS; ++l) {
+#ifdef TRM_WS
+    ld_w<TOK_HID, ML_PAD>(r, ws_base(true, 0, l));
+    ld_w<TOK_HID, ML_PAD>(r, ws_base(true, 1, l));
+    ld_w<L, TOK_HID>(r, ws_base(true, 2, l));
+#else
     ld<wq_t, TOK_HID, ML_PAD>(r, tokWg[l]);
     ld<wq_t, TOK_HID, ML_PAD>(r, tokWu[l]);
     ld<wq_t, L, TOK_HID>(r, tokWd[l]);
+#endif
     ld_lut(r, tokLut[l]);
 #ifdef TRM_WS
     for (int i = 0; i < 256; ++i)
@@ -127,9 +159,15 @@ void load_params(const ap_int<32>* wmem) {
     ld<mult_t, TOK_HID>(r, tokMu[l]);
     ld<mult_t, L>(r, tokMd[l]);
     ld_q(r, tokQ[l]);
+#ifdef TRM_WS
+    ld_w<CH_HID, D>(r, ws_base(false, 0, l));
+    ld_w<CH_HID, D>(r, ws_base(false, 1, l));
+    ld_w<D, CH_HID>(r, ws_base(false, 2, l));
+#else
     ld<wq_t, CH_HID, D>(r, chWg[l]);
     ld<wq_t, CH_HID, D>(r, chWu[l]);
     ld<wq_t, D, CH_HID>(r, chWd[l]);
+#endif
     ld_lut(r, chLut[l]);
 #ifdef TRM_WS
     for (int i = 0; i < 256; ++i)
@@ -566,7 +604,7 @@ constexpr int T = MV_PE;
 #ifdef TRM_WS_E
 constexpr int WS_E = TRM_WS_E;  // epilogue lanes (LUT saver): T / WS_E cycles per stream
 #else
-constexpr int WS_E = MV_PE;
+constexpr int WS_E = MV_PE >= 32 ? 8 : MV_PE;  // S1: shared rescaling units at T >= 32
 #endif
 static_assert(MV_PE % WS_E == 0, "WS_E must divide T");
 constexpr int WS_N = D;                         // most streams (token mixing: 256 channels)
@@ -581,10 +619,12 @@ static long long wsSS[WS_N];                    // sum of squares per stream (RM
 
 enum WsMat { W_G = 0, W_U = 1, W_D = 2 };
 
+// weight (row o, column i) of matrix m: one word of the unified store per (o, i / T)
 inline wq_t ws_w(bool tok, int m, int l, int o, int i) {
 #pragma HLS INLINE
-  if (tok) return m == W_G ? tokWg[l][o][i] : m == W_U ? tokWu[l][o][i] : tokWd[l][o < L ? o : L - 1][i];
-  return m == W_G ? chWg[l][o][i] : m == W_U ? chWu[l][o][i] : chWd[l][o][i];
+  const int in = tok ? (m == W_D ? TOK_HID : ML_PAD) : (m == W_D ? CH_HID : D);
+  const int oo = (tok && m == W_D && o >= L) ? L - 1 : o;
+  return wAll[ws_base(tok, m, l) + oo * (in / T) + i / T][i % T];
 }
 
 // acc[r][n] = sum_i W[ot*T + r][i] * X[n][i] for one output tile, all streams.
@@ -983,6 +1023,7 @@ void trm_multi(int mode, const ap_int<32>* wmem, const ap_uint<32>* jobs, int n_
 #pragma HLS INTERFACE s_axilite port = cfg
 #pragma HLS INTERFACE s_axilite port = st
 #pragma HLS INTERFACE s_axilite port = return
+#ifndef TRM_WS
 #pragma HLS ARRAY_RESHAPE variable = tokWg type = cyclic factor = MV_PE dim = 3
 #pragma HLS BIND_STORAGE variable = tokWg type = ram_1p impl = uram
 #pragma HLS ARRAY_RESHAPE variable = tokWu type = cyclic factor = MV_PE dim = 3
@@ -995,6 +1036,10 @@ void trm_multi(int mode, const ap_int<32>* wmem, const ap_uint<32>* jobs, int n_
 #pragma HLS BIND_STORAGE variable = chWu type = ram_1p impl = uram
 #pragma HLS ARRAY_RESHAPE variable = chWd type = cyclic factor = MV_PE dim = 3
 #pragma HLS BIND_STORAGE variable = chWd type = ram_1p impl = uram
+#else
+#pragma HLS ARRAY_RESHAPE variable = wAll dim = 2 complete
+#pragma HLS BIND_STORAGE variable = wAll type = ram_1p impl = uram
+#endif
 #pragma HLS ARRAY_PARTITION variable = Y dim = 1 complete
 #pragma HLS ARRAY_PARTITION variable = Z dim = 1 complete
 #ifdef TRM_STATE_URAM
