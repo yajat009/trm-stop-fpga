@@ -903,24 +903,22 @@ static acc_t a2G[T][W2_N], a2U[T][W2_N];
 //   stream n = weight row, word W[n][it].
 #ifdef TRM_WS_FLAT
 // S4: one flattened pipeline over (tile, stream) with a double-buffered tile.
-// Rows/columns of tile it+1 are written during the first T streams of tile it,
-// so the array waits only for the first tile of a call and the DSP chain fills
-// once per call instead of once per tile.
+// Vector k of tile it+1 is written during stream k of tile it, so the array
+// waits only for the first tile of a call and the DSP chain fills once per call.
+// The buffer always holds loaded vectors as rows, B[k][j]; channel mixing uses
+// B[r][c] (weight rows), token mixing uses B[c][r] (state rows are columns).
 inline q8_t ws2_tile_word(bool tok, int m, int l, int ot, int it, int k, int c, int OUT) {
 #pragma HLS INLINE
-  // element (k, c) of the k-th loaded vector of tile it (row k for ch, column k for tok)
-  if (!tok) {
-    const int o = ot * T + k;
-    return o < OUT ? q8_t(ws_w(false, m, l, o, it * T + c)) : q8_t(0);
-  }
-  const int p = it * T + k;
-  return m == W_D ? h2[p][c] : (p < L ? x2[p * (D / T) + ot][c] : q8_t(0));
+  const int o = ot * T + k, p = it * T + k;
+  const q8_t wv = q8_t(ws_w(false, m, l, o < OUT ? o : 0, it * T + c));
+  const q8_t av = m == W_D ? h2[p < TOK_HID ? p : 0][c] : x2[(p < L ? p : 0) * (D / T) + ot][c];
+  return tok ? (m == W_D || p < L ? av : q8_t(0)) : (o < OUT ? wv : q8_t(0));
 }
 
 void ws2_tile(bool tok, int m, int l, int ot, int N, int nw, int OUT) {
 #pragma HLS INLINE off
-  q8_t wt[2][T][T];
-#pragma HLS ARRAY_PARTITION variable = wt complete dim = 0
+  q8_t B[2][T][T];
+#pragma HLS ARRAY_PARTITION variable = B complete dim = 0
   const bool fromH = m == W_D;
   const int hstride = tok ? 1 : CH_HID / T;
 first:
@@ -928,8 +926,7 @@ first:
 #pragma HLS PIPELINE II = 1
     for (int c = 0; c < T; ++c) {
 #pragma HLS UNROLL
-      q8_t v = ws2_tile_word(tok, m, l, ot, 0, k, c, OUT);
-      if (tok) wt[0][c][k] = v; else wt[0][k][c] = v;
+      B[0][k][c] = ws2_tile_word(tok, m, l, ot, 0, k, c, OUT);
     }
   }
   int it = 0, n = 0;
@@ -939,21 +936,23 @@ flat:
 #pragma HLS LOOP_TRIPCOUNT min = 776 max = 2048
 #pragma HLS DEPENDENCE variable = a2G inter false
 #pragma HLS DEPENDENCE variable = a2U inter false
-#pragma HLS DEPENDENCE variable = wt inter false
+#pragma HLS DEPENDENCE variable = B inter false
     const int cur = it & 1;
-    q8_t xv[T];
+    const bool pf = n < T && it + 1 < nw;
+    const int nk = n < T ? n : 0;
+    q8_t xv[T], nv[T];
 #pragma HLS ARRAY_PARTITION variable = xv complete
+#pragma HLS ARRAY_PARTITION variable = nv complete
     for (int c = 0; c < T; ++c) {
 #pragma HLS UNROLL
-      xv[c] = tok ? q8_t(ws_w(true, m, l, n, it * T + c))
-                  : (fromH ? h2[n * hstride + it][c] : x2[n * (D / T) + it][c]);
+      const q8_t sw = q8_t(ws_w(true, m, l, n, it * T + c));
+      const q8_t sa = fromH ? h2[n * hstride + it][c] : x2[n * (D / T) + it][c];
+      xv[c] = tok ? sw : sa;
+      nv[c] = ws2_tile_word(tok, m, l, ot, it + 1 < nw ? it + 1 : it, nk, c, OUT);
     }
-    if (n < T && it + 1 < nw) {  // prefetch vector n of tile it+1 (N >= T for every call)
-      for (int c = 0; c < T; ++c) {
+    for (int c = 0; c < T; ++c) {
 #pragma HLS UNROLL
-        q8_t v = ws2_tile_word(tok, m, l, ot, it + 1, n, c, OUT);
-        if (tok) wt[cur ^ 1][c][n] = v; else wt[cur ^ 1][n][c] = v;
-      }
+      if (pf) B[cur ^ 1][nk][c] = nv[c];
     }
     for (int r = 0; r < T; ++r) {
 #pragma HLS UNROLL
@@ -962,20 +961,23 @@ flat:
 #pragma HLS EXPRESSION_BALANCE off
       for (int c = 0; c < T; ++c) {
 #pragma HLS UNROLL
-        acc_t prod = wt[cur][r][c] * xv[c];
+        acc_t prod = (tok ? B[cur][c][r] : B[cur][r][c]) * xv[c];
 #pragma HLS BIND_OP variable = prod op = mul impl = dsp
         part = part + prod;
       }
 #else
       for (int c = 0; c < T; ++c) {
 #pragma HLS UNROLL
-        part += wt[cur][r][c] * xv[c];
+        part += (tok ? B[cur][c][r] : B[cur][r][c]) * xv[c];
       }
 #endif
-      if (m == W_U) a2U[r][n] = (it == 0 ? acc_t(0) : a2U[r][n]) + part;
-      else a2G[r][n] = (it == 0 ? acc_t(0) : a2G[r][n]) + part;
+      const acc_t prevG = a2G[r][n], prevU = a2U[r][n];
+      if (m == W_U) a2U[r][n] = (it == 0 ? acc_t(0) : prevU) + part;
+      else a2G[r][n] = (it == 0 ? acc_t(0) : prevG) + part;
     }
-    if (n == N - 1) { n = 0; ++it; } else { ++n; }
+    const bool last = n == N - 1;
+    n = last ? 0 : n + 1;
+    it = last ? it + 1 : it;
   }
 }
 #else
