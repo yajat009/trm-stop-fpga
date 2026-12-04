@@ -901,6 +901,84 @@ static acc_t a2G[T][W2_N], a2U[T][W2_N];
 // ch (weight-stationary): tile[r][c] = W[ot*T + r][it*T + c], stream n = position, word x2/h2[n][it].
 // tok (activation-stationary): tile[r][c] = X[it*T + c][dt*T + r] (X = x2 for gate/up, h2 for down),
 //   stream n = weight row, word W[n][it].
+#ifdef TRM_WS_FLAT
+// S4: one flattened pipeline over (tile, stream) with a double-buffered tile.
+// Rows/columns of tile it+1 are written during the first T streams of tile it,
+// so the array waits only for the first tile of a call and the DSP chain fills
+// once per call instead of once per tile.
+inline q8_t ws2_tile_word(bool tok, int m, int l, int ot, int it, int k, int c, int OUT) {
+#pragma HLS INLINE
+  // element (k, c) of the k-th loaded vector of tile it (row k for ch, column k for tok)
+  if (!tok) {
+    const int o = ot * T + k;
+    return o < OUT ? q8_t(ws_w(false, m, l, o, it * T + c)) : q8_t(0);
+  }
+  const int p = it * T + k;
+  return m == W_D ? h2[p][c] : (p < L ? x2[p * (D / T) + ot][c] : q8_t(0));
+}
+
+void ws2_tile(bool tok, int m, int l, int ot, int N, int nw, int OUT) {
+#pragma HLS INLINE off
+  q8_t wt[2][T][T];
+#pragma HLS ARRAY_PARTITION variable = wt complete dim = 0
+  const bool fromH = m == W_D;
+  const int hstride = tok ? 1 : CH_HID / T;
+first:
+  for (int k = 0; k < T; ++k) {
+#pragma HLS PIPELINE II = 1
+    for (int c = 0; c < T; ++c) {
+#pragma HLS UNROLL
+      q8_t v = ws2_tile_word(tok, m, l, ot, 0, k, c, OUT);
+      if (tok) wt[0][c][k] = v; else wt[0][k][c] = v;
+    }
+  }
+  int it = 0, n = 0;
+flat:
+  for (int idx = 0; idx < nw * N; ++idx) {
+#pragma HLS PIPELINE II = 1
+#pragma HLS LOOP_TRIPCOUNT min = 776 max = 2048
+#pragma HLS DEPENDENCE variable = a2G inter false
+#pragma HLS DEPENDENCE variable = a2U inter false
+#pragma HLS DEPENDENCE variable = wt inter false
+    const int cur = it & 1;
+    q8_t xv[T];
+#pragma HLS ARRAY_PARTITION variable = xv complete
+    for (int c = 0; c < T; ++c) {
+#pragma HLS UNROLL
+      xv[c] = tok ? q8_t(ws_w(true, m, l, n, it * T + c))
+                  : (fromH ? h2[n * hstride + it][c] : x2[n * (D / T) + it][c]);
+    }
+    if (n < T && it + 1 < nw) {  // prefetch vector n of tile it+1 (N >= T for every call)
+      for (int c = 0; c < T; ++c) {
+#pragma HLS UNROLL
+        q8_t v = ws2_tile_word(tok, m, l, ot, it + 1, n, c, OUT);
+        if (tok) wt[cur ^ 1][c][n] = v; else wt[cur ^ 1][n][c] = v;
+      }
+    }
+    for (int r = 0; r < T; ++r) {
+#pragma HLS UNROLL
+      acc_t part = 0;
+#ifdef TRM_WS_CHAIN
+#pragma HLS EXPRESSION_BALANCE off
+      for (int c = 0; c < T; ++c) {
+#pragma HLS UNROLL
+        acc_t prod = wt[cur][r][c] * xv[c];
+#pragma HLS BIND_OP variable = prod op = mul impl = dsp
+        part = part + prod;
+      }
+#else
+      for (int c = 0; c < T; ++c) {
+#pragma HLS UNROLL
+        part += wt[cur][r][c] * xv[c];
+      }
+#endif
+      if (m == W_U) a2U[r][n] = (it == 0 ? acc_t(0) : a2U[r][n]) + part;
+      else a2G[r][n] = (it == 0 ? acc_t(0) : a2G[r][n]) + part;
+    }
+    if (n == N - 1) { n = 0; ++it; } else { ++n; }
+  }
+}
+#else
 void ws2_tile(bool tok, int m, int l, int ot, int N, int nw, int OUT) {
 #pragma HLS INLINE off
   q8_t wt[T][T];  // int8 container: holds int8 activations (tok) or int8/int4 weights (ch)
@@ -967,6 +1045,8 @@ it:
     }
   }
 }
+
+#endif  // TRM_WS_FLAT
 
 // SwiGLU epilogue for both blocks (one instance, S1-D). tok: stream n = hidden row o,
 // lane r = channel; ch: stream n = position, lane r = hidden row ot*T + r.
