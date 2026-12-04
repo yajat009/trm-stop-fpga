@@ -39,7 +39,13 @@ inline int ws_base(bool tok, int m, int l) {
 #endif
 static q8_t tokLut[N_LAYERS][NL][256], chLut[N_LAYERS][NL][256];  // one copy per lane (one read port each)
 #ifdef TRM_WS
-static q8_t wsLut[2][N_LAYERS][MV_PE][256];  // TRM_WS: one SiLU LUT copy per epilogue lane (first WS_E used)
+#ifdef TRM_WS_E
+constexpr int WS_E = TRM_WS_E;  // epilogue lanes (LUT saver): T / WS_E cycles per stream
+#else
+constexpr int WS_E = MV_PE >= 32 ? 8 : MV_PE;  // S1: shared rescaling units at T >= 32
+#endif
+static_assert(MV_PE % WS_E == 0, "WS_E must divide T");
+static q8_t wsLut[2][N_LAYERS][WS_E][256];  // TRM_WS: one SiLU LUT copy per epilogue lane
 #endif
 static mult_t tokMg[N_LAYERS][TOK_HID], tokMu[N_LAYERS][TOK_HID], tokMd[N_LAYERS][L];
 static mult_t chMg[N_LAYERS][CH_HID], chMu[N_LAYERS][CH_HID], chMd[N_LAYERS][D];
@@ -62,7 +68,11 @@ static shift_t gShift;
 
 // Slot state. x and y + x are not stored: x comes from the clues and the
 // embedding tables, which saves two 97 x 256 int16 arrays per slot.
+#ifdef TRM_WS2
+static q16_t S2[2][NS][L][D];  // S1: y = S2[0], z = S2[1]; the half is an address bit, not a multiplexer
+#else
 static q16_t Y[NS][L][D], Z[NS][L][D];
+#endif
 static digit_t clues[NS][CELLS], prevAns[NS][CELLS], invPerm[NS][10];
 static ap_uint<7> srcMap[NS][CELLS];  // cell map of the job symmetry (0..80)
 static ap_uint<5> roundNo[NS], stableCnt[NS];
@@ -153,7 +163,7 @@ void load_params(const ap_int<32>* wmem) {
     ld_lut(r, tokLut[l]);
 #ifdef TRM_WS
     for (int i = 0; i < 256; ++i)
-      for (int c = 0; c < MV_PE; ++c) wsLut[0][l][c][i] = tokLut[l][0][i];
+      for (int c = 0; c < WS_E; ++c) wsLut[0][l][c][i] = tokLut[l][0][i];
 #endif
     ld<mult_t, TOK_HID>(r, tokMg[l]);
     ld<mult_t, TOK_HID>(r, tokMu[l]);
@@ -171,7 +181,7 @@ void load_params(const ap_int<32>* wmem) {
     ld_lut(r, chLut[l]);
 #ifdef TRM_WS
     for (int i = 0; i < 256; ++i)
-      for (int c = 0; c < MV_PE; ++c) wsLut[1][l][c][i] = chLut[l][0][i];
+      for (int c = 0; c < WS_E; ++c) wsLut[1][l][c][i] = chLut[l][0][i];
 #endif
     ld<mult_t, CH_HID>(r, chMg[l]);
     ld<mult_t, CH_HID>(r, chMu[l]);
@@ -601,12 +611,6 @@ grp:
 // bit-identical to the golden model (checked in C-sim).
 // ---------------------------------------------------------------------------
 constexpr int T = MV_PE;
-#ifdef TRM_WS_E
-constexpr int WS_E = TRM_WS_E;  // epilogue lanes (LUT saver): T / WS_E cycles per stream
-#else
-constexpr int WS_E = MV_PE >= 32 ? 8 : MV_PE;  // S1: shared rescaling units at T >= 32
-#endif
-static_assert(MV_PE % WS_E == 0, "WS_E must divide T");
 constexpr int WS_N = D;                         // most streams (token mixing: 256 channels)
 constexpr int WS_XW = (D > ML_PAD ? D : ML_PAD) / T;      // words of one input row (gather)
 constexpr int WS_HW = CH_HID / T;               // words of one hidden row (768 / T)
@@ -951,19 +955,21 @@ it:
   }
 }
 
-void mix_ws2(q16_t H[NS][L][D], int s, int l, bool tok) {
+void mix_ws2(int hi, int s, int l, bool tok) {
   const SQ q = tok ? tokQ[l] : chQ[l];
   const gain_t g = tok ? gTok : gCh;
   // gather (same for both blocks): row words of requant8(H)
 g2:
   for (int p = 0; p < L; ++p)
-    for (int w = 0; w < D / T; ++w) {
+    for (int w = 0; w < D / T; ++w)
+      for (int rg = 0; rg < T / WS_E; ++rg) {
 #pragma HLS PIPELINE II = 1
-      for (int c = 0; c < T; ++c) {
+        for (int e = 0; e < WS_E; ++e) {
 #pragma HLS UNROLL
-        x2[p * (D / T) + w][c] = requant<8>(acc_t(H[s][p][w * T + c]), q.m_in, q.s_in);
+          const int c = rg * WS_E + e;
+          x2[p * (D / T) + w][c] = requant<8>(acc_t(S2[hi][s][p][w * T + c]), q.m_in, q.s_in);
+        }
       }
-    }
   if (tok) {
     // per channel tile dt: gate, up (tile = state, stream = 512 weight rows), SwiGLU,
     // down (tile = h, stream = 97 weight rows), residual, RMSNorm over positions
@@ -999,8 +1005,8 @@ g2:
 #pragma HLS UNROLL
             const int r = rg * WS_E + e;
             q16_t t = requant<16>(a2G[r][p], tokMd[l][p], q.sd);
-            q16_t rv = sat<16>((long long)res_shift(H[s][p][dt * T + r], q.rsh) + (long long)t);
-            H[s][p][dt * T + r] = rv;
+            q16_t rv = sat<16>((long long)res_shift(S2[hi][s][p][dt * T + r], q.rsh) + (long long)t);
+            S2[hi][s][p][dt * T + r] = rv;
             ss[r] += (long long)rv * (long long)rv;
           }
         }
@@ -1013,12 +1019,14 @@ g2:
         ws_rms(ss[r], g, rgn[r], sh[r], zero[r]);
       }
     tsc:
-      for (int p = 0; p < L; ++p) {
+      for (int p = 0; p < L; ++p)
+        for (int rg = 0; rg < T / WS_E; ++rg) {
 #pragma HLS PIPELINE II = 1
-        for (int r = 0; r < T; ++r) {
+        for (int e = 0; e < WS_E; ++e) {
 #pragma HLS UNROLL
-          q16_t rv = H[s][p][dt * T + r];
-          H[s][p][dt * T + r] = zero[r] ? q16_t(0) : sat<16>(rshift_round((long long)rv * rgn[r], sh[r]));
+          const int r = rg * WS_E + e;
+          q16_t rv = S2[hi][s][p][dt * T + r];
+          S2[hi][s][p][dt * T + r] = zero[r] ? q16_t(0) : sat<16>(rshift_round((long long)rv * rgn[r], sh[r]));
         }
       }
     }
@@ -1063,8 +1071,8 @@ cjobs:
             const int r = rg * WS_E + e;
             const int o = ot * T + r;
             q16_t t = requant<16>(a2G[r][p], chMd[l][o], q.sd);
-            q16_t rv = sat<16>((long long)res_shift(H[s][p][o], q.rsh) + (long long)t);
-            H[s][p][o] = rv;
+            q16_t rv = sat<16>((long long)res_shift(S2[hi][s][p][o], q.rsh) + (long long)t);
+            S2[hi][s][p][o] = rv;
             add += (long long)rv * (long long)rv;
           }
           if (rg == T / WS_E - 1) ssp[p] += add;
@@ -1075,12 +1083,13 @@ csc:
   for (int p = 0; p < L; ++p) {
     long long rg; int sh; bool zero;
     ws_rms(ssp[p], g, rg, sh, zero);
-    for (int w = 0; w < D / T; ++w) {
+    for (int w = 0; w < D / T; ++w)
+      for (int cg = 0; cg < T / WS_E; ++cg) {
 #pragma HLS PIPELINE II = 1
-      for (int c = 0; c < T; ++c) {
+      for (int e = 0; e < WS_E; ++e) {
 #pragma HLS UNROLL
-        const int jj = w * T + c;
-        H[s][p][jj] = zero ? q16_t(0) : sat<16>(rshift_round((long long)H[s][p][jj] * rg, sh));
+        const int jj = w * T + cg * WS_E + e;
+        S2[hi][s][p][jj] = zero ? q16_t(0) : sat<16>(rshift_round((long long)S2[hi][s][p][jj] * rg, sh));
       }
     }
   }
@@ -1088,6 +1097,7 @@ csc:
 #endif  // TRM_WS2
 #endif  // TRM_WS
 
+#ifndef TRM_WS2
 // zmode: H = Z, O = Y, injection = sat(y + x). Otherwise H = Y, O = Z, injection = z.
 // Same values as trm_top's INJ array, so the result is bit-identical.
 void net(q16_t H[NS][L][D], q16_t O[NS][L][D], bool zmode) {
@@ -1120,6 +1130,31 @@ layers:
   }
 }
 
+#endif  // !TRM_WS2
+
+#ifdef TRM_WS2
+// net() for the merged state: H = S2[hi], O = S2[1 - hi]
+void net2(int hi, bool zmode) {
+add2:
+  for (int p = 0; p < L; ++p)
+    for (int w = 0; w < D / MV_PE; ++w) {
+#pragma HLS PIPELINE II = 1
+      for (int s = 0; s < NS; ++s)
+        for (int c = 0; c < MV_PE; ++c) {
+#pragma HLS UNROLL
+          const int j = w * MV_PE + c;
+          q16_t xv = p < PUZ_EMB ? puzW[s][p][j] : embW[s][(int)clues[s][p - PUZ_EMB] + 1][j];
+          q16_t ov = S2[1 - hi][s][p][j];
+          q16_t inj = zmode ? q16_t(sat<16>((long long)ov + (long long)xv)) : ov;
+          S2[hi][s][p][j] = sat<16>((long long)S2[hi][s][p][j] + (long long)inj);
+        }
+    }
+  for (int l = 0; l < N_LAYERS; ++l)
+    for (int s = 0; s < NS; ++s)
+      for (int m = 0; m < 2; ++m) mix_ws2(hi, s, l, m == 0);
+}
+#endif
+
 void run_round(const MultiCfg& cfg) {
 rec:
   for (int t = 0; t < (int)cfg.t_rec; ++t) {
@@ -1127,9 +1162,15 @@ rec:
   lat:
     for (int i = 0; i < (int)cfg.n_lat; ++i) {
 #pragma HLS LOOP_TRIPCOUNT min = 1 max = 6 avg = 6
+#ifdef TRM_WS2
+      net2(1, true);
+    }
+    net2(0, false);
+#else
       net(Z, Y, true);
     }
     net(Y, Z, false);
+#endif
   }
 }
 
@@ -1145,7 +1186,11 @@ rows:
   quant:
     for (int j = 0; j < D; ++j) {
 #pragma HLS PIPELINE II = 1
+#ifdef TRM_WS2
+      a[j] = requant<8>(acc_t(S2[0][s][p][j]), mHead, sHead);
+#else
       a[j] = requant<8>(acc_t(Y[s][p][j]), mHead, sHead);
+#endif
     }
     if (p == 0) {
       qh = qBias;
@@ -1194,8 +1239,13 @@ init:
   for (int p = 0; p < L; ++p)
     for (int k = 0; k < D; ++k) {
 #pragma HLS PIPELINE II = 1
+#ifdef TRM_WS2
+      S2[0][s][p][k] = yInit[k];
+      S2[1][s][p][k] = zInit[k];
+#else
       Y[s][p][k] = yInit[k];
       Z[s][p][k] = zInit[k];
+#endif
     }
   roundNo[s] = 0;
   stableCnt[s] = 0;
@@ -1252,8 +1302,10 @@ void trm_multi(int mode, const ap_int<32>* wmem, const ap_uint<32>* jobs, int n_
 #pragma HLS ARRAY_RESHAPE variable = wAll dim = 2 complete
 #pragma HLS BIND_STORAGE variable = wAll type = ram_1p impl = uram
 #endif
+#ifndef TRM_WS2
 #pragma HLS ARRAY_PARTITION variable = Y dim = 1 complete
 #pragma HLS ARRAY_PARTITION variable = Z dim = 1 complete
+#endif
 #ifdef TRM_STATE_URAM
   // Slot states in UltraRAM: 4 int16 per 64-bit word, so one 97 x 256 state
   // takes 2 URAM blocks instead of 25 BRAM18 (needed for NS >= 4 on the K26).
@@ -1286,8 +1338,13 @@ void trm_multi(int mode, const ap_int<32>* wmem, const ap_uint<32>* jobs, int n_
 #pragma HLS ARRAY_PARTITION variable = wsAccU dim = 1 complete
 #endif
 #pragma HLS ARRAY_PARTITION variable = wsLut dim = 3 complete
+#ifdef TRM_WS2
+#pragma HLS ARRAY_PARTITION variable = S2 dim = 2 complete
+#pragma HLS ARRAY_PARTITION variable = S2 dim = 4 type = cyclic factor = MV_PE
+#else
 #pragma HLS ARRAY_PARTITION variable = Y dim = 3 type = cyclic factor = MV_PE
 #pragma HLS ARRAY_PARTITION variable = Z dim = 3 type = cyclic factor = MV_PE
+#endif
 #pragma HLS ARRAY_PARTITION variable = tokMg dim = 2 type = cyclic factor = MV_PE
 #pragma HLS ARRAY_PARTITION variable = tokMu dim = 2 type = cyclic factor = MV_PE
 #pragma HLS ARRAY_PARTITION variable = tokMd dim = 2 type = cyclic factor = MV_PE
