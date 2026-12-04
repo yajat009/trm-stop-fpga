@@ -878,6 +878,214 @@ jobs:
     }
   }
 }
+#ifdef TRM_WS2
+// ---------------------------------------------------------------------------
+// S1-B: no transposes. Channel mixing stays weight-stationary (a T x T weight
+// tile in the array, positions stream). Token mixing is activation-stationary:
+// a T x T tile of the state (T positions x T channels) sits in the array and
+// the weight rows stream through it (lec9 p11-23: the same array, another
+// stationary operand). Both read and write the state only as row words
+// (one position, T channels), so the register transposes and their muxes go.
+// Bit-identical (integer sums do not depend on order).
+// ---------------------------------------------------------------------------
+constexpr int W2_N = TOK_HID;                        // most streams (token gate/up: 512 weight rows)
+static q8_t x2[L * (D / T)][T];                      // requant8(H), row words [p][d-word]
+static q8_t h2[(L * (CH_HID / T) > TOK_HID ? L * (CH_HID / T) : TOK_HID)][T];  // hidden
+static acc_t a2G[T][W2_N], a2U[T][W2_N];
+
+// One pass of the array over all reduction tiles.
+// ch (weight-stationary): tile[r][c] = W[ot*T + r][it*T + c], stream n = position, word x2/h2[n][it].
+// tok (activation-stationary): tile[r][c] = X[it*T + c][dt*T + r] (X = x2 for gate/up, h2 for down),
+//   stream n = weight row, word W[n][it].
+void ws2_tile(bool tok, int m, int l, int ot, int N, int nw, int OUT) {
+#pragma HLS INLINE off
+  q8_t wt[T][T];  // int8 container: holds int8 activations (tok) or int8/int4 weights (ch)
+#pragma HLS ARRAY_PARTITION variable = wt complete dim = 0
+  const bool fromH = m == W_D;
+  const int hstride = tok ? 1 : CH_HID / T;
+it:
+  for (int it = 0; it < nw; ++it) {
+#pragma HLS LOOP_TRIPCOUNT min = 4 max = 24
+  load:
+    for (int k = 0; k < T; ++k) {
+#pragma HLS PIPELINE II = 1
+      if (!tok) {  // row k of a weight tile
+        const int o = ot * T + k;
+        for (int c = 0; c < T; ++c) {
+#pragma HLS UNROLL
+          wt[k][c] = o < OUT ? q8_t(ws_w(false, m, l, o, it * T + c)) : q8_t(0);
+        }
+      } else {  // column k of an activation tile: row (it*T + k) of x2 or h2, word ot (= d-tile)
+        const int p = it * T + k;
+        for (int r = 0; r < T; ++r) {
+#pragma HLS UNROLL
+          q8_t v = fromH ? h2[p][r] : (p < L ? x2[p * (D / T) + ot][r] : q8_t(0));
+          wt[r][k] = v;
+        }
+      }
+    }
+  stream:
+    for (int n = 0; n < N; ++n) {
+#pragma HLS PIPELINE II = 1
+#pragma HLS LOOP_TRIPCOUNT min = 97 max = 512
+#pragma HLS DEPENDENCE variable = a2G inter false
+#pragma HLS DEPENDENCE variable = a2U inter false
+      q8_t xv[T];
+#pragma HLS ARRAY_PARTITION variable = xv complete
+      for (int c = 0; c < T; ++c) {
+#pragma HLS UNROLL
+        xv[c] = tok ? q8_t(ws_w(true, m, l, n, it * T + c))
+                    : (fromH ? h2[n * hstride + it][c] : x2[n * (D / T) + it][c]);
+      }
+      for (int r = 0; r < T; ++r) {
+#pragma HLS UNROLL
+        acc_t part = 0;
+        for (int c = 0; c < T; ++c) {
+#pragma HLS UNROLL
+          part += wt[r][c] * xv[c];
+        }
+        if (m == W_U) a2U[r][n] = (it == 0 ? acc_t(0) : a2U[r][n]) + part;
+        else a2G[r][n] = (it == 0 ? acc_t(0) : a2G[r][n]) + part;
+      }
+    }
+  }
+}
+
+void mix_ws2(q16_t H[NS][L][D], int s, int l, bool tok) {
+  const SQ q = tok ? tokQ[l] : chQ[l];
+  const gain_t g = tok ? gTok : gCh;
+  // gather (same for both blocks): row words of requant8(H)
+g2:
+  for (int p = 0; p < L; ++p)
+    for (int w = 0; w < D / T; ++w) {
+#pragma HLS PIPELINE II = 1
+      for (int c = 0; c < T; ++c) {
+#pragma HLS UNROLL
+        x2[p * (D / T) + w][c] = requant<8>(acc_t(H[s][p][w * T + c]), q.m_in, q.s_in);
+      }
+    }
+  if (tok) {
+    // per channel tile dt: gate, up (tile = state, stream = 512 weight rows), SwiGLU,
+    // down (tile = h, stream = 97 weight rows), residual, RMSNorm over positions
+  dts:
+    for (int dt = 0; dt < D / T; ++dt) {
+      ws2_tile(true, W_G, l, dt, TOK_HID, ML_PAD / T, 0);
+      ws2_tile(true, W_U, l, dt, TOK_HID, ML_PAD / T, 0);
+    tact:
+      for (int o = 0; o < TOK_HID; ++o)
+        for (int rg = 0; rg < T / WS_E; ++rg) {
+#pragma HLS PIPELINE II = 1
+          for (int e = 0; e < WS_E; ++e) {
+#pragma HLS UNROLL
+            const int r = rg * WS_E + e;
+            q8_t gq = requant<8>(a2G[r][o], tokMg[l][o], q.sg);
+            q8_t uq = requant<8>(a2U[r][o], tokMu[l][o], q.su);
+            acc_t v = wsLut[0][l][e][(int)gq + 128] * uq;
+            h2[o][r] = requant<8>(v, q.mh, q.sh);
+          }
+        }
+      ws2_tile(true, W_D, l, dt, L, TOK_HID / T, 0);
+      long long ss[T];
+#pragma HLS ARRAY_PARTITION variable = ss complete
+      for (int r = 0; r < T; ++r) {
+#pragma HLS UNROLL
+        ss[r] = 0;
+      }
+    tres:
+      for (int p = 0; p < L; ++p)
+        for (int rg = 0; rg < T / WS_E; ++rg) {
+#pragma HLS PIPELINE II = 1
+          for (int e = 0; e < WS_E; ++e) {
+#pragma HLS UNROLL
+            const int r = rg * WS_E + e;
+            q16_t t = requant<16>(a2G[r][p], tokMd[l][p], q.sd);
+            q16_t rv = sat<16>((long long)res_shift(H[s][p][dt * T + r], q.rsh) + (long long)t);
+            H[s][p][dt * T + r] = rv;
+            ss[r] += (long long)rv * (long long)rv;
+          }
+        }
+      long long rgn[T]; int sh[T]; bool zero[T];
+#pragma HLS ARRAY_PARTITION variable = rgn complete
+#pragma HLS ARRAY_PARTITION variable = sh complete
+#pragma HLS ARRAY_PARTITION variable = zero complete
+      for (int r = 0; r < T; ++r) {
+#pragma HLS UNROLL
+        ws_rms(ss[r], g, rgn[r], sh[r], zero[r]);
+      }
+    tsc:
+      for (int p = 0; p < L; ++p) {
+#pragma HLS PIPELINE II = 1
+        for (int r = 0; r < T; ++r) {
+#pragma HLS UNROLL
+          q16_t rv = H[s][p][dt * T + r];
+          H[s][p][dt * T + r] = zero[r] ? q16_t(0) : sat<16>(rshift_round((long long)rv * rgn[r], sh[r]));
+        }
+      }
+    }
+    return;
+  }
+  // channel mixing: weight-stationary over output tiles
+  long long ssp[L];
+  for (int p = 0; p < L; ++p) ssp[p] = 0;
+  const int HO = CH_HID / T, OT = D / T;
+cjobs:
+  for (int j = 0; j < 2 * HO + OT; ++j) {
+#pragma HLS LOOP_TRIPCOUNT min = 56 max = 56
+    const bool down = j >= 2 * HO;
+    const int m = down ? (int)W_D : (j & 1) ? (int)W_U : (int)W_G;
+    const int ot = down ? j - 2 * HO : j >> 1;
+    ws2_tile(false, m, l, ot, L, down ? CH_HID / T : D / T, down ? D : CH_HID);
+    if (m == W_U) {
+    cact:
+      for (int p = 0; p < L; ++p)
+        for (int rg = 0; rg < T / WS_E; ++rg) {
+#pragma HLS PIPELINE II = 1
+          for (int e = 0; e < WS_E; ++e) {
+#pragma HLS UNROLL
+            const int r = rg * WS_E + e;
+            const int o = ot * T + r;
+            q8_t gq = requant<8>(a2G[r][p], chMg[l][o], q.sg);
+            q8_t uq = requant<8>(a2U[r][p], chMu[l][o], q.su);
+            acc_t v = wsLut[1][l][e][(int)gq + 128] * uq;
+            h2[p * (CH_HID / T) + ot][r] = requant<8>(v, q.mh, q.sh);
+          }
+        }
+    }
+    if (down) {
+      long long add = 0;
+    cres:
+      for (int p = 0; p < L; ++p)
+        for (int rg = 0; rg < T / WS_E; ++rg) {
+#pragma HLS PIPELINE II = 1
+          if (rg == 0) add = 0;
+          for (int e = 0; e < WS_E; ++e) {
+#pragma HLS UNROLL
+            const int r = rg * WS_E + e;
+            const int o = ot * T + r;
+            q16_t t = requant<16>(a2G[r][p], chMd[l][o], q.sd);
+            q16_t rv = sat<16>((long long)res_shift(H[s][p][o], q.rsh) + (long long)t);
+            H[s][p][o] = rv;
+            add += (long long)rv * (long long)rv;
+          }
+          if (rg == T / WS_E - 1) ssp[p] += add;
+        }
+    }
+  }
+csc:
+  for (int p = 0; p < L; ++p) {
+    long long rg; int sh; bool zero;
+    ws_rms(ssp[p], g, rg, sh, zero);
+    for (int w = 0; w < D / T; ++w) {
+#pragma HLS PIPELINE II = 1
+      for (int c = 0; c < T; ++c) {
+#pragma HLS UNROLL
+        const int jj = w * T + c;
+        H[s][p][jj] = zero ? q16_t(0) : sat<16>(rshift_round((long long)H[s][p][jj] * rg, sh));
+      }
+    }
+  }
+}
+#endif  // TRM_WS2
 #endif  // TRM_WS
 
 // zmode: H = Z, O = Y, injection = sat(y + x). Otherwise H = Y, O = Z, injection = z.
@@ -898,7 +1106,11 @@ layers:
   for (int l = 0; l < N_LAYERS; ++l) {
 #if defined(TRM_WS)
     for (int s = 0; s < NS; ++s)
+#ifdef TRM_WS2
+      for (int m = 0; m < 2; ++m) mix_ws2(H, s, l, m == 0);  // S1-B: no transposes
+#else
       for (int m = 0; m < 2; ++m) mix_ws(H, s, l, m == 0);  // slots one after another
+#endif
 #elif defined(TRM_SHARED)
     for (int m = 0; m < 2; ++m) mix(H, l, m == 0);  // one call site: one shared datapath
 #else
@@ -1061,11 +1273,18 @@ void trm_multi(int mode, const ap_int<32>* wmem, const ap_uint<32>* jobs, int n_
 #endif
 #ifdef TRM_WS
   // weight-stationary engine: lane memories and T banks per state row
+#ifdef TRM_WS2
+#pragma HLS ARRAY_PARTITION variable = x2 dim = 2 complete
+#pragma HLS ARRAY_PARTITION variable = h2 dim = 2 complete
+#pragma HLS ARRAY_PARTITION variable = a2G dim = 1 complete
+#pragma HLS ARRAY_PARTITION variable = a2U dim = 1 complete
+#else
 #pragma HLS ARRAY_PARTITION variable = wsX dim = 2 complete
 #pragma HLS ARRAY_PARTITION variable = wsH dim = 2 complete
 #pragma HLS ARRAY_PARTITION variable = wsR dim = 2 complete
 #pragma HLS ARRAY_PARTITION variable = wsAccG dim = 1 complete
 #pragma HLS ARRAY_PARTITION variable = wsAccU dim = 1 complete
+#endif
 #pragma HLS ARRAY_PARTITION variable = wsLut dim = 3 complete
 #pragma HLS ARRAY_PARTITION variable = Y dim = 3 type = cyclic factor = MV_PE
 #pragma HLS ARRAY_PARTITION variable = Z dim = 3 type = cyclic factor = MV_PE
