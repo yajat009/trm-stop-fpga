@@ -193,3 +193,76 @@ an N-Queens checker between tasks), which is not a speed problem.
   times the time. At batch 1, P2 with racing gives more accuracy per second of
   latency; WS gives lower latency and energy per copy. This is the main
   trade-off to decide before the board test.
+
+## Update 2026-12-04: baselines, S1 lean 32 x 32, energy, shift-only requant
+
+### Batch-1 baselines, int8 against int8 (time per round = 21 network passes)
+
+Measured; Mac on AC power with Low Power Mode off (`results/baselines_m4_ac.jsonl`,
+battery runs kept as `*_INVALID`); Xeon Gold 6326 (16 cores of an HPC3 node);
+GPU with NVML energy. "Per puzzle" = 3.59 rounds (checker stop, 1 copy).
+
+| Platform | Implementation | Precision | Threads | ms per round | ms per puzzle | Bit-exact with our int8 model |
+|---|---|---|---|---|---|---|
+| M4 | C++ (`experiments/baselines/cpu_int8.cpp`, NEON sdot) | int8 | 4 | 19.8 | 71 | yes |
+| M4 | ONNX Runtime | fp32 | 4 | 15.9 | 57 | no (float) |
+| M4 | ONNX Runtime, dynamic quantization | int8 | 4 | 16.8 | 60 | no (own quantization, random weights) |
+| M4 | PyTorch | fp32 | 4 | 18.3 | 66 | no |
+| M4 | PyTorch dynamic quantization (qnnpack) | int8 | 1 | 107 | 384 | no |
+| Xeon 6326 | C++ (AVX-512 VNNI) | int8 | 16 | 22.5 | 81 | yes |
+| Xeon 6326 | ONNX Runtime | fp32 / int8 dynamic | 16 | 20.4 / 20.6 | 73 / 74 | no |
+| Xeon 6326 | PyTorch | fp32 / int8 dynamic | 4 / 16 | 40.4 / 34.0 | 145 / 122 | no |
+| A30 | PyTorch eager | bf16 | – | 9.96 (0.67 J) | 36 | no |
+| A30 | CUDA Graph of one round | bf16 | – | 3.33 (0.28 J) | 12 | no |
+| A30 | torch.compile (reduce-overhead) | bf16 | – | 2.16 (0.19 J) | 7.8 | no |
+| A100 | PyTorch eager (earlier run) | bf16 | – | 9.6 (0.92 J) | 34 | no |
+
+The eager GPU number is mostly kernel-launch overhead; the fair GPU batch-1
+number is about 2–3 ms per round. The A100 CUDA Graph job is still queued.
+
+### Board-level energy (WS T = 16, 0.119 s per round, estimate)
+
+No published idle measurement of the KR260/KV260 was found. Sources used:
+the K26 SOM is rated 7.5 W typical, 15 W max (CNX Software, 2021); a KV260
+running a vision AI app drew about 15–16 W at the wall (HotHardware review);
+AMD's KR260 guide (UG1092) only gives the 12 V, 3 A supply.
+
+| Power basis | J per round | J per correct puzzle |
+|---|---|---|
+| PL only, Vivado estimate, 1.29 W | 0.15 | 0.61 |
+| Board, 7.5 W (K26 typical) | 0.89 | 3.5 |
+| Board, 15 W (KV260 measured at the wall, other app) | 1.8 | 7.0 |
+| A30, torch.compile (GPU card power, NVML) | 0.19 | 0.77 |
+
+At board level the FPGA does not beat a compiled GPU on energy per puzzle.
+
+### S1: lean 32 x 32 array (all bit-exact in C-sim)
+
+| Step | Change | Place-and-route result |
+|---|---|---|
+| WS T = 32 (before S1) | – | needs 198,860 LUTs |
+| + 8 shared epilogue lanes | | needs 184,427 |
+| S1-A | one weight store (no 6-way weight mux) | needs 156,120 |
+| S1-B | no transposes (token mixing activation-stationary) | needs 146,709 |
+| S1-C | merged y/z state, gather and scale at 8 lanes | needs 125,173 |
+| S1-D | one RMSNorm unit, one shared SwiGLU epilogue | 124,357 synth LUTs: passes the LUT check, placement fails (4,431 CLBs needed, 3,580 free) |
+| S1-E | DSP multiply-add chain instead of LUT adder trees (1,024 DSPs) | place and route running |
+
+Measured breakdown of S1-D (Vivado hierarchical utilization after synthesis):
+array 64.1k LUTs (adder trees 54.4k, tile load 9.6k), element-wise units 33.1k,
+mixing glue 4k, rest 22k. The adder trees dominate, not the element-wise lanes.
+
+### Shift-only (power-of-two) requantization, no retraining
+
+Every requant multiplier rounded to the nearest power of two (extA, 1,000 test
+puzzles, 3 seeds, `results/novelty/pow2_summary.txt`):
+
+| Copies k | int8 | shift-only requant |
+|---|---|---|
+| 1 | 91.2% | 27.5% |
+| 8 | 98.7% | 75.8% |
+| 16 | 99.5% | 89.2% |
+
+0 wrong certificates in both. The accuracy loss is large, so shift-only
+requant is not usable without retraining; the LUT/DSP saving (a few
+multipliers in 8 shared lanes) is small anyway.
