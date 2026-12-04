@@ -944,10 +944,23 @@ it:
       for (int r = 0; r < T; ++r) {
 #pragma HLS UNROLL
         acc_t part = 0;
+#ifdef TRM_WS_CHAIN
+        // S1-E (lec8 systolic column): keep the sum a chain of multiply-adds, so
+        // each step maps to one DSP48E2 (A*B + PCIN) and the partial sum moves
+        // DSP to DSP; no LUT adder tree.
+#pragma HLS EXPRESSION_BALANCE off
+        for (int c = 0; c < T; ++c) {
+#pragma HLS UNROLL
+          acc_t prod = wt[r][c] * xv[c];
+#pragma HLS BIND_OP variable = prod op = mul impl = dsp
+          part = part + prod;
+        }
+#else
         for (int c = 0; c < T; ++c) {
 #pragma HLS UNROLL
           part += wt[r][c] * xv[c];
         }
+#endif
         if (m == W_U) a2U[r][n] = (it == 0 ? acc_t(0) : a2U[r][n]) + part;
         else a2G[r][n] = (it == 0 ? acc_t(0) : a2G[r][n]) + part;
       }
