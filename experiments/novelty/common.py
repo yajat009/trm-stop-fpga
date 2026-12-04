@@ -38,3 +38,26 @@ def split(data):
     """(val, test): lists of (puzzle, solution) digit arrays."""
     allp = sr.extreme_puzzles(data, N_VAL + N_TEST, 31337)
     return allp[:N_VAL], allp[N_VAL:]
+
+
+def pow2_requant(q):
+    """Shift-only requantization (branch larger): every requant multiplier m is
+    replaced by the nearest power of two in the log domain, so requant(acc) =
+    sat((acc << k + rnd) >> s) needs no multiplier. Shifts and all weights stay.
+    Returns a new dict; the RMSNorm gain and the heads' multiplier are included."""
+    import copy
+    import numpy as np
+    q = copy.deepcopy(q)
+
+    def p2(m):
+        m = np.asarray(m, dtype=np.int64)
+        e = np.round(np.log2(np.maximum(m, 1))).astype(np.int64)
+        return (np.int64(1) << e) if m.ndim else int(1 << int(e))
+    for lq in q["layers"]:
+        for blk in ("tok", "ch"):
+            sp = lq[blk]
+            for k in ("mg", "mu", "md", "mh", "m_in"):
+                sp[k] = p2(sp[k])
+    q["m_head"] = p2(q["m_head"])
+    return q
+

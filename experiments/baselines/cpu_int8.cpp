@@ -29,6 +29,8 @@
 #include "../../hls/include/rsqrt_lut.h"
 #if defined(__ARM_FEATURE_DOTPROD)
 #include <arm_neon.h>
+#elif defined(__AVX512BW__)
+#include <immintrin.h>
 #endif
 
 namespace {
@@ -125,6 +127,43 @@ void gemm_impl(const int8_t* A, int N, int K, const int8_t* W, int O, int32_t* C
       }
       for (int i = 0; i < nn; ++i)
         for (int j = 0; j < on; ++j) C[(size_t)(n0 + i) * O + o0 + j] = hsum(acc[i][j]);
+    }
+  }
+}
+#elif defined(__AVX512BW__)
+// AVX-512 micro-kernel (Xeon): int8 -> int16, then VNNI vpdpwssd (or madd + add),
+// 4 streams x 4 outputs, 32 k per step (K is a multiple of 32 for every matrix).
+double g_gemm_s = 0;
+inline __m512i dot16(__m512i acc, __m512i a, __m512i w) {
+#if defined(__AVX512VNNI__)
+  return _mm512_dpwssd_epi32(acc, a, w);
+#else
+  return _mm512_add_epi32(acc, _mm512_madd_epi16(a, w));
+#endif
+}
+void gemm_impl(const int8_t* A, int N, int K, const int8_t* W, int O, int32_t* C) {
+  const int Ob = (O + 3) / 4;
+#pragma omp parallel for schedule(static)
+  for (int ob = 0; ob < Ob; ++ob) {
+    const int o0 = ob * 4, on = O - o0 < 4 ? O - o0 : 4;
+    const int8_t* w[4];
+    for (int j = 0; j < 4; ++j) w[j] = W + (size_t)(o0 + (j < on ? j : 0)) * K;
+    for (int n0 = 0; n0 < N; n0 += 4) {
+      const int nn = N - n0 < 4 ? N - n0 : 4;
+      const int8_t* a[4];
+      for (int i = 0; i < 4; ++i) a[i] = A + (size_t)(n0 + (i < nn ? i : 0)) * K;
+      __m512i acc[4][4];
+      for (int i = 0; i < 4; ++i)
+        for (int j = 0; j < 4; ++j) acc[i][j] = _mm512_setzero_si512();
+      for (int k = 0; k < K; k += 32) {
+        __m512i av[4], wv[4];
+        for (int i = 0; i < 4; ++i) av[i] = _mm512_cvtepi8_epi16(_mm256_loadu_si256((const __m256i*)(a[i] + k)));
+        for (int j = 0; j < 4; ++j) wv[j] = _mm512_cvtepi8_epi16(_mm256_loadu_si256((const __m256i*)(w[j] + k)));
+        for (int i = 0; i < 4; ++i)
+          for (int j = 0; j < 4; ++j) acc[i][j] = dot16(acc[i][j], av[i], wv[j]);
+      }
+      for (int i = 0; i < nn; ++i)
+        for (int j = 0; j < on; ++j) C[(size_t)(n0 + i) * O + o0 + j] = _mm512_reduce_add_epi32(acc[i][j]);
     }
   }
 }

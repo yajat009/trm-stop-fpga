@@ -44,10 +44,13 @@ def main():
                     help="restart source for copies 1..k-1: symmetry copy (sym), GAR answer "
                          "resampling on the plain puzzle (y), or both (sym+y)")
     ap.add_argument("--out", required=True)
+    ap.add_argument("--pow2", action="store_true", help="shift-only requant (multipliers rounded to powers of two)")
     a = ap.parse_args()
     dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     torch.backends.cuda.matmul.allow_tf32 = False
     q = common.load_q(a.weights, a.data, a.qcache, wqmax=(1 << (a.wbits - 1)) - 1)
+    if a.pow2:
+        q = common.pow2_requant(q)
     val, test = common.split(a.data)
     allp = (val + test)[:a.limit]
     N, K = len(allp), a.copies
